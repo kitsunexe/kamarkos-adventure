@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.6</title>
+<title>Kamarkos' Adventures 7.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -82,6 +82,10 @@ try {
 } catch (e) {}
 try {
   best = +ld('best') || 0;
+} catch (e) {}
+try {
+ 
+  if (!ld('opt') && /^de\b/i.test(navigator.language || '')) opt.lang = 'de';
 } catch (e) {}
 if (opt.lang != 'de') opt.lang = 'en';
 if ('snd' in opt) {
@@ -19488,6 +19492,35 @@ function versSeen() {
   save();
 }
  
+const fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+ 
+const fullF11 = () => !fullOn() && matchMedia('(display-mode: fullscreen)').matches;
+const escKeep = () => {
+  try {
+    if (fullOn() && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+  } catch (e) {}
+};
+function fullTog() {
+  if (fullF11()) return;
+  opt.full = fullOn() ? 0 : 1;
+  if (opt.full) goFull();
+  else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+}
+document.addEventListener('fullscreenchange', () => {
+  escKeep();
+  if (touch) return;
+ 
+  opt.full = fullOn() ? 1 : 0;
+  save();
+});
+ 
+const fullBack = (e) => {
+  if (e.key == 'F11' || e.key == 'Escape') return;
+  removeEventListener('keydown', fullBack), removeEventListener('pointerup', fullBack);
+  if (opt.full && !touch && canFull() && !fullF11()) goFull();
+};
+addEventListener('keydown', fullBack), addEventListener('pointerup', fullBack);
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -22720,6 +22753,7 @@ function tipDone(k) {
 }
 const TIP_TX = {
   move: () => (touch ? thWalk() + _(': walk', ': laufen') : klWalk() + (padOn ? _(': walk', ': laufen') : _(' or arrow keys: walk', ' oder Pfeiltasten: laufen'))),
+  door: () => _('Walk through a door', 'Geh durch eine Tür'),
   auto: () => _('Your weapons strike by themselves', 'Deine Waffen schlagen von selbst zu'),
   dash: () => (touch ? _('Tap on the ', '') + thTap() + _(': dash, nothing can hurt you', ' tippen: Dash, dabei unverwundbar') : (kd('dash') == ' ' && !padOn ? _('SPACE', 'LEERTASTE') : kl('dash')) + _(': dash, nothing can hurt you', ': Dash, dabei unverwundbar')),
   smash: () => (touch ? _('Tap SMASH: a great blast', 'SMASH antippen: große Druckwelle') : kl('smash') + _(': SMASH, a great blast', ': SMASH, eine große Druckwelle')),
@@ -22734,6 +22768,12 @@ function updTips(dt) {
   else TIP.idle += dt;
   if (P.dash > 0) tipDone('dash');
   const show = (k, t) => ((TIP.k = k), (TIP.t = t));
+ 
+  if (!s.door) {
+    if (sv.st.runs || (DG && CUR && CUR !== DG.rooms[0] && CUR !== TIP.r0)) tipDone('door');
+    else if (!TIP.r0) (TIP.r0 = CUR), (TIP.rt = 0);
+    else if ((TIP.rt += dt) > 7 && s.move && !TIP.k) show('door', 30);
+  }
   if (TIP.k) {
     if ((TIP.t -= dt) <= 0) tipDone(TIP.k);
     return;
@@ -30969,6 +31009,7 @@ const optAll = () => [
     ic: 'zoom',
   },
   ...(ret == 'pause' ? [] : [{ l: _('Progress', 'Spielstand'), v: _('COPY / LOAD', 'SICHERN / LADEN'), f: saveSheet, ic: 'trophy' }]),
+  ...(document.fullscreenEnabled ? [{ kb: 1, l: _('Full screen', 'Vollbild'), v: fullF11() ? 'F11' : fullOn() ? _('ON', 'AN') : _('OFF', 'AUS'), f: fullTog, ic: 'zoom' }] : []),
   { kb: 1, l: _('Keys', 'Tasten'), v: opt.keys ? _('YOURS', 'EIGENE') : _('USUAL', 'ÜBLICH'), f: keyScreen, ic: 'play' },
   { l: _('BACK (Esc)', 'ZURÜCK (Esc)'), f: backSub, c: '#ffe14d', back: 1 },
 ];
