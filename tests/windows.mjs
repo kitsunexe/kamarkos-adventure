@@ -41,6 +41,7 @@ for (const [m, v] of Object.entries(seen.views)) {
   if (m != 'window') check(v.content[0] == v.screen.width && v.content[1] == v.screen.height, m + ': does not cover the screen');
   check(v.full == (m == 'full'), m + ': full screen is ' + v.full);
 }
+check(seen.views.window.max, 'window: no longer as large as before');
 const again = await run('restart', 'http://127.0.0.1:8098/', '999.1');
 check(again.views.start.mode == 'borderless', 'the choice is forgotten');
 check(again.bye == 'saved', 'the page is not told that the app closes');

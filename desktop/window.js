@@ -69,6 +69,8 @@ function set(kind) {
   // between a normal window and full screen the same one can stay
   if (old && mode != 'borderless' && kind != 'borderless') {
     old.setFullScreen(kind == 'full');
+    // it may have been built for full screen and never been a normal window before
+    if (kind == 'window') !normal || normal.max ? old.maximize() : old.setBounds(normal.bounds);
   } else {
     if (old) {
       old.removeAllListeners('close');
@@ -135,4 +137,4 @@ function front() {
   win.focus();
 }
 
-module.exports = { open, front, set, state: () => ({ mode, bounds: win.getBounds(), content: win.getContentSize(), full: win.isFullScreen(), screen: screen.getDisplayMatching(win.getBounds()).bounds }) };
+module.exports = { open, front, set, state: () => ({ mode, bounds: win.getBounds(), content: win.getContentSize(), full: win.isFullScreen(), max: win.isMaximized(), screen: screen.getDisplayMatching(win.getBounds()).bounds }) };
