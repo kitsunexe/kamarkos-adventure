@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 8.4</title>
+<title>Kamarkos' Adventures 8.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19348,12 +19348,23 @@ function smashGo() {
   snd('ult_' + CHAR);
 }
  
+const ULT_BOSS = 0.34;
+ 
 function ultHit(e, f, ux, uy, v) {
   if (!e.a || e.dy || e.sum > 0) return;
   if (tk('smashFire')) ignite(e, 3 + lvl);
   if (tk('smashIce')) e.fz = Math.max(e.fz, e.boss ? 1 : 2.5);
+  if (e.boss) {
+    const left = e.mhp * ULT_BOSS - (ULT ? ULT.bd || 0 : 0),
+      h = e.hp;
+    if (left <= 0) return;
+ 
+    hitE(e, Math.min(ultDmg(f) * (CHAR == 'lux' ? 0.7 : 1), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
+    if (ULT) ULT.bd = (ULT.bd || 0) + h - e.hp;
+    return;
+  }
   hitE(e, ultDmg(f) * (e.mini ? 1.3 : 1), 'smash', ux * v, uy * v);
-  if (e.boss || e.mini) return;
+  if (e.mini) return;
   if (e.dy) launch(e, ux, uy, 380);
   else if (v > 150) plungeSmash(e, ux, uy);
 }
@@ -19695,7 +19706,8 @@ function ultOver(ox, oy) {
       const w = Math.max(1, Math.round((17 + 2 * Math.sin(P.t * 30)) * on));
       for (const [k, c, a] of [[1.35, HK.qt[1], 0.4], [1, HK.qt[0], 0.55], [0.62, HK.qt[2], 0.75], [0.28, '#ffffff', 0.95]]) {
         const q = Math.max(1, Math.round(w * k));
-        g.globalAlpha = a * fxA();
+ 
+        g.globalAlpha = a * fxA() * (Math.abs(U.x - P.x) < 30 && P.y < U.y + 10 ? 0.45 : 1);
         g.fillStyle = c;
         g.fillRect(X - q, top + 20, 2 * q, Y - top - 20);
         g.fillRect(X - q - 3, Y - 3, 2 * q + 6, 5), g.fillRect(X - q + 2, Y + 2, 2 * q - 4, 3);
@@ -19863,14 +19875,29 @@ function trainTick() {
  
     TRAIN.P = P;
     L.length = 0;
-    for (let i = 0; i < 40; i++) L.push([P.x - P.fx * Math.min(i * TR_STEP, 6), P.y + Math.min(i, 3)]);
+ 
+    let best = [0, 0], n = -1;
+    for (const [a, b] of [[-P.fx, 0], [-P.fx * 0.7, 0.7], [-P.fx * 0.7, -0.7], [0, 1], [0, -1], [P.fx, 0]]) {
+      let i = 0;
+      while (i < 24 && boxFree(P.x + a * i * TR_STEP, P.y + b * i * TR_STEP + 7, 6, 3, 'h')) i++;
+      if (i > n) (n = i), (best = [a, b]);
+      if (i >= 24) break;
+    }
+    for (let i = 0; i < 40; i++) L.push([P.x + best[0] * Math.min(i, n - 1) * TR_STEP, P.y + best[1] * Math.min(i, n - 1) * TR_STEP]);
     return;
   }
   if (Math.hypot(P.x - q[0], P.y - q[1]) >= TR_STEP) L.unshift([P.x, P.y]);
   if (L.length > 90) L.length = 90;
 }
  
-const trainAt = (n) => TRAIN.L[Math.min(TRAIN.L.length - 1, Math.round(((n + 1) * TR_GAP) / TR_STEP))] || [P.x, P.y];
+function trainAt(n) {
+  const q = TRAIN.L[Math.min(TRAIN.L.length - 1, Math.round(((n + 1) * TR_GAP) / TR_STEP))] || [P.x, P.y], dx = q[0] - P.x, dy = q[1] - P.y, need = 19 + n * 4;
+  if (Math.abs(dx) >= need || Math.abs(dy) >= need + 6) return q;
+ 
+  const l = dx < 0 || (dx == 0 && P.fx > 0) ? -1 : 1, side = n & 1 && Math.abs(dx) < 8 ? -l : l;
+  for (const s of [side, -side]) if (boxFree(P.x + s * need, P.y + 7 + dy * 0.5, 6, 3, 'h')) return [P.x + s * need, P.y + dy * 0.5];
+  return q;
+}
 const golemThere = () => !!(golemOn(CHAR) && GO && GO.p === P && GO.m != 'fall');
 const luvCd = (lv) => Math.max(0.35, 1.3 - 0.18 * lv);
 const luvMeal = (lv) => Math.max(4, 9 - lv);
@@ -25936,6 +25963,18 @@ function goFull() {
 const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !(document.fullscreenElement || document.webkitFullscreenElement);
  
 const SR = 34;
+const DASHB = {};
+function dashBadge(S) {
+  if (DASHB[S]) return DASHB[S];
+  const cut = Math.round(S * 0.29), shape = (c, m) => mk(S, S, (x, r) => { for (let j = m; j < S - m; j++) { const q = Math.max(0, cut - j, cut - (S - 1 - j)) + m; r(c, q, j, S - 2 * q, 1); } });
+  return (DASHB[S] = { o: shape('#0d0a1a', 0), r: shape('#5a4a8a', 1), rf: shape('#b8f4ff', 1), b: shape('#1a1230', 3), f: shape('#1c7f9c', 3), d: shape('#17475e', 3) });
+}
+ 
+const DASH_IC = ol(mk(19, 14, (x, r) => {
+  r('#8a5a34', 8, 1, 6, 8), r('#a8723f', 9, 1, 2, 8), r('#8a5a34', 8, 8, 10, 4), r('#a8723f', 9, 8, 7, 1), r('#5c3822', 13, 2, 1, 6);
+  r('#e8d2a0', 7, 1, 8, 2), r('#c9a86a', 7, 2, 8, 1), r('#3a2418', 8, 12, 10, 1), r('#ffd35c', 11, 7, 2, 2);
+  r('#d8fbff', 1, 4, 5, 1), r('#d8fbff', 3, 7, 3, 1), r('#d8fbff', 0, 10, 6, 1);
+}));
 function drawTouch() {
   if (!touch || st != 'play') return;
   g.save();
@@ -25968,20 +26007,23 @@ function drawTouch() {
  
   const cx = hx(W - 58),
     cy = H - 62,
-    p = 1 - Math.max(0, P.dcd) / dashCd();
+    p = Math.max(0, Math.min(1, 1 - Math.max(0, P.dcd) / dashCd())),
+    on = p >= 1,
+    DS = 60,
+    DB = dashBadge(DS),
+    dx = Math.round(cx - DS / 2),
+    dy = Math.round(cy - DS / 2),
+    dn = Math.round((DS - 6) * p);
   g.save();
-  g.globalAlpha = 0.85;
-  g.fillStyle = p >= 1 ? 'rgba(77,227,255,.32)' : 'rgba(255,255,255,.1)';
-  g.beginPath();
-  g.arc(cx, cy, 30, 0, PI2);
-  g.fill();
-  g.strokeStyle = p >= 1 ? '#4de3ff' : '#8d99ae';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.arc(cx, cy, 30, -Math.PI / 2, -Math.PI / 2 + PI2 * Math.min(1, p));
-  g.stroke();
+  g.globalAlpha = 0.9;
+  g.drawImage(DB.o, dx, dy);
+  g.drawImage(on ? DB.rf : DB.r, dx, dy);
+  g.drawImage(DB.b, dx, dy);
+  if (dn > 0) g.drawImage(on ? DB.f : DB.d, 0, DS - 3 - dn, DS, dn, dx, dy + DS - 3 - dn, DS, dn);
+  g.globalAlpha = on ? 1 : 0.5;
+  g.drawImage(DASH_IC, Math.round(cx - DASH_IC.width), Math.round(cy - DASH_IC.height) - 6, DASH_IC.width * 2, DASH_IC.height * 2);
   g.restore();
-  T('DASH', cx, cy + 4, 8, p >= 1 ? '#fff' : '#8d99ae', 'center');
+  T('DASH', cx, cy + 20, 8, on ? '#fff' : '#8d99ae', 'center');
  
   box(W - 42, 70, 32, 26, '#b48cff');
   g.fillStyle = '#fff';
