@@ -14,7 +14,7 @@
   "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0" },
   "build": {
     "appId": "io.github.kitsunexe.kamarkos",
-    "files": ["main.js", "update.js", "start.html", "game/**"],
+    "files": ["main.js", "update.js", "window.js", "preload.js", "smoke.js", "start.html", "game/**"],
     "electronLanguages": ["de", "en-US"],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
     "nsis": { "oneClick": true, "perMachine": false, "artifactName": "KamarkosAdventure-Setup.${ext}", "deleteAppDataOnUninstall": false },

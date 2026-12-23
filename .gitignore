@@ -9,4 +9,4 @@ local.properties
 *.pem
 android/app/src/main/assets/game/
 desktop/game/
-desktop/smoke.*
+desktop/smoke.json
