@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 8.0</title>
+<title>Kamarkos' Adventures 8.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4498,13 +4498,13 @@ function updateWeapons(dt) {
 }
  
  
-const EVO_POW = { qt: { blaster: 1.45, scatter: 1.7 }, juno: { pipe: 1.2, herbs: 2 }, lux: { frost: 1.4, nova: 1.4 } };
+const EVO_POW = { qt: { blaster: 1.15, scatter: 1.35 }, juno: { pipe: 1.2, herbs: 2 }, lux: { frost: 1.4, nova: 1.4 } };
 function evoPow(src) {
   const f = (EVO_POW[CHAR] || 0)[src];
-  if (!f) return 1;
+  if (!f) return CHAR == 'qt' && src != 'smash' && src != 'turret' ? 0.8 : 1;
   if (P.wp.some((w) => w.id == src && w.evo)) return f;
   if (CHAR == 'lux') return FEAT.tower ? 1.2 : 1.1; 
-  return CHAR == 'qt' ? 1.25 : src == 'herbs' ? 1.6 : 1; 
+  return src == 'herbs' ? 1.6 : 1; 
 }
 function orbAt(w, i) {
   const m = w.evo ? Math.ceil(w.n / 3) : 0,
@@ -4623,6 +4623,7 @@ function update(dt) {
     updIntro(dt);
     return;
   }
+  if (ultStep(dt)) return;
   time += dt;
   P.t += dt;
   if (P.inv > 0) P.inv -= dt;
@@ -4694,7 +4695,7 @@ function update(dt) {
     sfx.dash();
   }
   P.trv = Math.max(0, Math.min(1, (P.trv || 0) + (FIGHT || !P.mv ? -4 : 1.2) * dt));
-  const spd = P.sp * (1 + 0.35 * P.trv) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1);
+  const spd = P.sp * (1 + 0.35 * P.trv) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1) * (ultOn() ? (ULT.h == 'kam' ? 1.35 : ULT.h == 'juno' ? 1.7 : 1) : 1);
   if (P.dash > 0) {
     P.dash -= dt;
     moveBox(P, P.dvx * P.sp * CONFIG.dashMul * dt, P.dvy * P.sp * CONFIG.dashMul * dt, 7, 5, 'h');
@@ -5944,7 +5945,7 @@ function golemLight(Ls, CS, X0, Y0) {
 const GQ_REACH = 4; 
 const GQ = {
   kam: [
-    { n: 1, w: 'smash', d: ['SMASH beside the mound of earth', 'SMASH neben dem Erdhügel'] },
+    { n: 1, w: 'smash', d: ['Ultimate beside the mound of earth', 'Ultimate neben dem Erdhügel'] },
     { n: 5, w: 'kill', d: ['Fell 5 monsters beside the mound', 'Besiege 5 Monster neben dem Erdhügel'] },
     { n: 10, w: 'stay', d: ['Stay by the mound for 10 seconds of fighting', 'Bleib im Kampf 10 Sekunden beim Erdhügel'] },
   ],
@@ -8366,7 +8367,7 @@ function newFloor(fl, seed) {
   for (const a of [E, PR, NUM, Z, BOLT, PK]) for (const o of a) o.a = 0;
   EVOB.list.length = 0;
   DTR.length = 0;
-  SMX = null;
+  ULT = UBL = null;
   WAVES.length = 0;
   BMARK.length = 0;
   BZ.length = 0;
@@ -9453,148 +9454,6 @@ function pondSorted(e, list, ox, oy) {
     px('#5aa8c8', x - 5, y + 1, 10, 1);
   }]);
 }
- 
- 
-let SMX = null;
-const SMX_LIFE = 0.62;
-function smashShow(rad) {
-  const [tx, ty] = tileOf(P.x, P.y + 7),
-    n = Math.round(rad / RT),
-    at = [];
-  for (let y = -n; y <= n; y++)
-    for (let x = -n; x <= n; x++) {
-      const k = Math.max(Math.abs(x), Math.abs(y));
-      if (k < 2 || (x * 2 + y + 60) % 5 > 1 || (x + y * 3 + 60) % 3 == 0 || Math.hypot(x, y) > n + 0.4 || tileSolid(tx + x, ty + y, 'w')) continue;
-      at.push([(tx + x) * RT + 8 + ((x * 7 + y * 3) % 4), (ty + y) * RT + 11 + ((x * 5 + y) % 3), k * 0.032, Math.abs(x * 3 + y * 5) % 4]);
-    }
-  SMX = { t: 0, at, h: CHAR, P };
-  snd('sm_' + CHAR);
-}
-const SMX_PIC = (() => {
-  const pic = (w, h, fn) =>
-      mk(w + 2, h + 2, (x) => {
- 
-        const c = mk(w, h, (y) => fn((f, a, b, u, v) => ((y.fillStyle = f), y.fillRect(a, b, u, v)))),
-          d = tint(c, '#0d0a14');
-        for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2]]) x.drawImage(d, i, j);
-        x.drawImage(c, 1, 1);
-      }),
-    K = HK.kam,
-    Q = HK.qt,
-    J = HK.juno,
-    L = HK.lux;
-  return {
-    kam: [0, 1, 2, 3].map((f) =>
-      pic(15, 26, (q) => {
- 
-        const s = [0, 1, 0, -1][f];
-        for (const [c, m, h0] of [[K[1], 0, 25], [K[0], 1, 21], ['#ff9a3a', 3, 15], ['#ffe27a', 5, 9]])
-          for (let y = 0; y < h0; y++) {
-            const u = y / h0, 
-              w = Math.max(1, Math.round((7 - m) * Math.pow(1 - u, 0.7) * (1 + 0.25 * Math.sin(u * 9 + f * 1.6)))),
-              x = 7 + Math.round(Math.sin(u * 4 + f * 1.6) * u * 2.4) + (u > 0.6 ? s : 0);
-            q(c, x - w, 25 - y, 2 * w, 1);
-          }
-        q(K[2], 2 + f, 4 + f * 2, 1, 2), q('#ffe27a', 12 - f, 8 - f, 1, 1);
-      }),
-    ),
-    qt: [0, 1, 2, 3].map((f) =>
-      pic(17, 30, (q) => {
- 
-        q(Q[1], 3, 27, 11, 2), q(Q[0], 5, 28, 7, 1);
-        let x = 8;
-        const T = [[3, -4, 5, -3, 4], [-4, 5, -3, 4, -3], [4, -3, -3, 5, -4], [-3, -2, 6, -4, 3]][f];
-        for (let i = 0; i < 5; i++) {
-          const y = 27 - i * 5,
-            d = T[i];
-          for (let j = 0; j < 5; j++) {
-            const X = Math.round(x + (d * j) / 5);
-            q(Q[0], X - 1, y - j, 4, 1), q('#ffffff', X, y - j, 2, 1);
-          }
-          x = Math.max(3, Math.min(12, x + d));
-        }
-        q(Q[2], 2 + f * 3, 20 - f * 3, 2, 1), q(Q[2], 14 - f * 2, 10 + f * 2, 1, 2), q('#ffffff', x - 1, 2, 4, 2);
-      }),
-    ),
-    juno: [0, 1, 2, 3].map((f) =>
-      pic(11, 25, (q) => {
- 
-        const s = [0, 1, 0, -1][f];
-        for (let y = 7; y < 23; y++) {
-          const X = 5 + Math.round((s * (23 - y)) / 16);
-          q('#a8692a', X - 1, y, 2, 1), q('#dca04a', X - 1, y, 1, 1);
-        }
-        const X = 5 + s;
-        q(J[0], X - 4, 1, 3, 8), q(J[0], X + 1, 1, 3, 8), q(J[2], X - 4, 1, 1, 7), q(J[2], X + 1, 2, 1, 6), q(J[1], X - 2, 3, 1, 6), q(J[1], X + 3, 3, 1, 5);
-        q('#dca04a', X - 1, 0, 2, 8);
-        q('#c8d0dc', 3, 21, 4, 2), q('#7c879a', 4, 23, 2, 1);
-        q('#5a5268', 1, 23, 2, 2), q('#5a5268', 8, 23, 2, 2), q('#7a7290', 1, 23, 2, 1);
-      }),
-    ),
-    lux: [0, 1, 2, 3].map((f) =>
-      pic(17, 27, (q) => {
- 
-        const m = f & 1 ? -1 : 1,
-          bend = f > 1 ? 1.25 : 1;
-        for (let y = 0; y < 22; y++) {
-          const u = y / 21,
-            w = Math.round(3.4 - 2.2 * u),
-            x = 8 + Math.round(m * bend * (Math.sin(u * 3.6) * 3.4 - u * 1.5));
-          q('#5a3a24', x - w, 26 - y, 2 * w, 1), q('#8a5e38', x - w, 26 - y, w, 1), q('#b08050', x - w, 26 - y, 1, 1);
-          if (y % 5 == 3) q(L[0], x + (y % 10 == 3 ? w : -w - 2), 25 - y, 2, 1), q(L[2], x + (y % 10 == 3 ? w + 1 : -w - 2), 24 - y, 1, 1);
-          if (y == 21) {
-            if (f % 2) q('#c8285a', x - 3, 1, 6, 5), q('#ff6a90', x - 2, 1, 4, 2), q('#ffb0c8', x - 1, 2, 2, 1), q('#8a1a40', x - 2, 5, 4, 1);
-            else q(L[1], x - 3, 2, 6, 3), q(L[0], x - 3, 2, 3, 2), q(L[2], x - 3, 2, 1, 1);
-          }
-        }
-        q('#3a2c24', 3, 25, 3, 2), q('#3a2c24', 11, 25, 3, 2), q(L[1], 1, 24, 3, 2);
-      }),
-    ),
-  };
-})();
-function smashSorted(list, ox, oy) {
-  if (!SMX) return;
-  if (SMX.P !== P || SMX.t > 1.1) return void (SMX = null);
-  SMX.t += FDT;
-  for (const [x, y, d, v] of SMX.at) {
-    const t = SMX.t - d;
-    if (t <= 0 || t >= SMX_LIFE) continue;
-    const X = Math.round(x - ox + W / 2),
-      Y = Math.round(y - oy + H / 2);
-    if (X < -12 || X > W + 12 || Y < -4 || Y > H + 32) continue;
-    list.push([y, () => {
-      const h = SMX ? SMX.h : CHAR,
-        still = h == 'juno' || h == 'lux',
-        im = SMX_PIC[h][still && t > 0.2 ? v : ((t * 22) | 0) % 4 == 0 ? v : (v + ((t * 22) | 0)) & 3],
-        up = Math.min(1, t / 0.07),
-        out = Math.min(1, (SMX_LIFE - t) / 0.2);
-      if (h == 'juno') {
- 
-        g.globalAlpha = Math.min(1, out * 1.4) * fxA();
-        g.drawImage(im, X - (im.width >> 1), Y - im.height + 2 - Math.round((1 - up) * 46));
-      } else if (h == 'qt') {
-        if (((t * 30) | 0) % 5 == 4) return;
-        g.globalAlpha = Math.min(1, out * 1.5) * fxA();
-        g.drawImage(im, X - (im.width >> 1), Y - im.height + 2);
-      } else {
- 
-        const k = Math.min(up, out),
-          n = Math.max(1, Math.round(im.height * k));
-        g.globalAlpha = fxA();
-        if (h == 'kam') g.drawImage(im, 0, 0, im.width, im.height, X - (im.width >> 1), Y - n + 2, im.width, n);
-        else g.drawImage(im, 0, 0, im.width, n, X - (im.width >> 1), Y - n + 2, im.width, n);
-      }
-      g.globalAlpha = 1;
-    }]);
-  }
-}
- 
-Object.assign(SD, {
-  sm_kam: [['n', 260, 1500, 0.42, 0.16, 0.04, 0.09, 0.1], ['n', 1800, 500, 0.3, 0.07, 0.2, 0.05]],
-  sm_qt: [['q', 900, 180, 0.12, 0.03, 0.04], ['q', 1500, 260, 0.1, 0.026, 0.13], ['n', 5200, 2400, 0.26, 0.06, 0.05, 0.004, 0, 'highpass']],
-  sm_juno: [0.05, 0.1, 0.14, 0.19].flatMap((d, i) => [['n', 3000 - i * 250, 1200, 0.05, 0.07, d], ['s', 210 + i * 24, 120, 0.06, 0.06, d + 0.04]]),
-  sm_lux: [['n', 240, 620, 0.4, 0.14, 0.04, 0.08, 0, 'lowpass'], ['t', 120, 210, 0.3, 0.06, 0.05, 0.05], ['t', 1320, 1760, 0.14, 0.018, 0.24, 0.02, 0.2]],
-});
  
  
 const DTR = [];
@@ -15373,7 +15232,7 @@ function midStars(e, x, by) {
 function midHint() {
   const e = E.find((e) => e.a && e.boss && !e.dy && (e.mid > 0 || e.diz > 0));
   if (!e || st != 'play') return;
-  const s = e.diz > 0 ? _('DAZED: STRIKE NOW!', 'BENOMMEN: JETZT ZUSCHLAGEN!') : (P.sm || 0) >= 1 ? _('A SMASH BREAKS THE SHIELD', 'EIN SMASH BRICHT DEN SCHUTZ') : _('SHIELDED: DODGE THE FLOOR', 'GESCHÜTZT: WEICH DEM BODEN AUS');
+  const s = e.diz > 0 ? _('DAZED: STRIKE NOW!', 'BENOMMEN: JETZT ZUSCHLAGEN!') : (P.sm || 0) >= 1 ? _('YOUR ULTIMATE BREAKS THE SHIELD', 'DEINE ULTIMATE BRICHT DEN SCHUTZ') : _('SHIELDED: DODGE THE FLOOR', 'GESCHÜTZT: WEICH DEM BODEN AUS');
   g.fillStyle = 'rgba(13,10,26,.8)';
   g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14);
   T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
@@ -19406,67 +19265,6 @@ function towerShine(ox, oy) {
   g.restore();
 }
  
-const BEATFX = { L: [], t: 9 };
- 
-function beatGrid(tr) {
-  const b = tr.beat || 16;
-  return b == 14 ? [0, 4, 8] : b == 12 ? (tr.kp && tr.kp[6] == 'x' && tr.kp[4] != 'x' ? [0, 6] : [0, 4, 8]) : b == 10 ? [0, 5] : [0, 4, 8, 12];
-}
- 
-function beatNow() {
-  const c = MU.cur;
-  if (!AC || AC.state != 'running' || !c || !(opt.vm > 0)) {
-    const iv = 0.64, a = P.t % iv;
-    return { a, b: iv - a };
-  }
-  const B = c.tr.beat || 16, G = beatGrid(c.tr), lag = Math.min(0.25, AC.outputLatency || AC.baseLatency || 0),
-    q = (((c.s - (c.t - (AC.currentTime - lag)) / c.sd) % B) + B) % B;
-  let l = G[0], n = B;
-  for (const x of G) if (x <= q) l = x;
-  for (const x of G) if (x > q) { n = x; break; }
-  return { a: (q - l) * c.sd, b: (n - q) * c.sd };
-}
- 
-function beatHit() {
-  const o = beatNow(), w = Math.min(0.1, 0.17 * (o.a + o.b));
-  return o.b <= w || o.a <= w + 0.03;
-}
-const beatPulse = () => Math.max(0, 1 - beatNow().a * 4.5);
-function beatSmash() {
-  tipDone('takt');
-  sv.st.takt = (sv.st.takt | 0) + 1;
-  snd('takt', P.x, P.y, 0.9);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * PI2 + 0.3;
-    BEATFX.L.push({ x: P.x, y: P.y - 6, vx: Math.cos(a) * 95, vy: Math.sin(a) * 70, t: 0, c: i & 1 });
-  }
-}
- 
-const beatPic = (c) => ol(mk(8, 11, (x, r) => (r(c, 4, 1, 1, 7), r(c, 1, 7, 4, 2), r(c, 2, 6, 2, 1), r(c, 2, 9, 2, 1), r(c, 5, 1, 1, 2), r(c, 6, 2, 1, 3), r('#ffffff', 2, 7, 1, 1), r('#ffffff', 4, 2, 1, 2)))),
-  beatNote = () => (BEATFX.im && BEATFX.im[0] == hc(2) ? BEATFX.im : (BEATFX.im = [hc(2), beatPic(hc(2)), beatPic('#ffe28a')]));
-function beatDraw(ox, oy) {
-  const L = BEATFX.L;
-  for (let i = L.length - 1; i >= 0; i--) {
-    const n = L[i];
-    if ((n.t += FDT) > 0.9) { L.splice(i, 1); continue; }
-    n.x += n.vx * FDT, n.y += n.vy * FDT, n.vx *= 1 - 3 * FDT, n.vy = n.vy * (1 - 3 * FDT) - 40 * FDT;
-    g.globalAlpha = Math.min(1, (0.9 - n.t) * 3);
-    const im = beatNote()[1 + n.c];
-    g.drawImage(im, Math.round(n.x - ox + W / 2 - im.width / 2), Math.round(n.y - oy + H / 2 - im.height / 2));
-  }
-  g.globalAlpha = 1;
-  if ((P.sm || 0) < 1 || !FIGHT || dead || INTRO || TRANS || sogAway()) return;
-  const o = beatNow(), iv = o.a + o.b, k = Math.min(1, o.b / Math.min(0.5, iv)), hit = o.a < 0.09,
-    x = Math.round(P.x - ox + W / 2), y = Math.round(P.y - oy + H / 2) + 17, d = hit ? 0 : Math.round(k * 20);
-  for (const s of [-1, 1]) {
-    const X = x + s * (14 + d) - 1;
-    g.fillStyle = '#07050e';
-    g.fillRect(X - 1, y - 2, 4, 7);
-    g.fillStyle = hit ? '#ffffff' : hc(2);
-    g.fillRect(X, y - 1, 2, 5);
-  }
-}
- 
 function drawBuild2(x, y) {
   const all = Math.max(1, P.wp.reduce((a, w) => a + (sumW[w.id] || 0), 0));
  
@@ -19584,6 +19382,542 @@ function wutFront(e, x, by, w, h) {
   }
   g.globalAlpha = 1;
 }
+ 
+ 
+ 
+ 
+let ULT = null,
+  padSmash = false,
+  smashFlash = 0;
+const ULT_IN = 0.95,
+  ULT_D = {
+    kam: { n: ['HELLFIRE BALLAD', 'HÖLLENBALLADE'], d: ['7 seconds of rage: unhurt, faster, with a sword of fire', '7 Sekunden Raserei: unverwundbar, schneller, mit Flammenschwert'], t: 7 },
+    qt: { n: ['MOONFALL', 'MONDSTURZ'], d: ['A moonbeam hunts your foes, then the moon falls on them', 'Ein Mondstrahl jagt die Gegner, dann stürzt der Mond auf sie'], t: 5.4 },
+    juno: { n: ['ARROW STORM', 'PFEILSTURM'], d: ['She leaps up, arrows hit everyone. Steer to where she lands', 'Sie springt hoch, Pfeile treffen alle. Du lenkst, wo sie landet'], t: 4.2 },
+    lux: { n: ['WILD HUNT', 'WILDE JAGD'], d: ['A herd of forest spirits tramples through the room', 'Eine Herde Waldgeister trampelt durch den Raum'], t: 4.6 },
+  };
+const smashNeed = () => 900 * (DG ? fm() : 1);
+const ultOn = () => !!(ULT && ULT.P === P && ULT.t >= ULT_IN);
+const ultDur = () => ULT_D[CHAR].t * (1 + tk('smashR'));
+const ultDmg = (f) => (45 + 10 * lvl) * (1 + tk('smashD')) * f;
+function smashCharge(d) {
+  if ((ULT && ULT.P === P) || (P.sm || 0) >= 1) return;
+  P.sm = Math.min(1, (P.sm || 0) + d / smashNeed());
+  if (P.sm >= 1) {
+    num(P.x, P.y - 30, _('ULTIMATE READY', 'ULTIMATE BEREIT'), hc(2));
+    sfx.ready();
+    ULTB.p = 1;
+  }
+}
+const ultFoes = () => E.filter((e) => e.a && !e.dy && !(e.sum > 0) && !e.under);
+function smashGo() {
+  if (st != 'play' || dead || (P.sm || 0) < 1 || INTRO || TRANS || (ULT && ULT.P === P)) return;
+  const by = MOUND && MOUND.p === P && gqBy(P.x, P.y + 7);
+  if (!ultFoes().length && !by) return void num(P.x, P.y - 30, _('NO FOE HERE', 'KEIN GEGNER DA'), '#c9bfe0');
+  P.sm = 0;
+  sv.st.takt = (sv.st.takt | 0) + 1;
+  tipDone('smash');
+  if (tk('smashBat')) qtBat(1);
+  if (tk('furySmash')) P.fuT = KAMF.smashT;
+  if (tk('encore')) P.encT = time + 4;
+  smashFlash = 0.02;
+  P.inv = Math.max(P.inv, 0.6);
+  P.dash = 0;
+  ULT = { P, h: CHAR, t: opt.calm ? ULT_IN - 0.4 : 0, m: ultDur(), nx: 0, L: [], G: [], S: [], x: P.x, y: P.y, k: 0, hit: new Map() };
+  buzz(0.35, 1);
+  snd('ult_in');
+  snd('ult_' + CHAR);
+}
+ 
+function ultHit(e, f, ux, uy, v) {
+  if (!e.a || e.dy || e.sum > 0) return;
+  if (tk('smashFire')) ignite(e, 3 + lvl);
+  if (tk('smashIce')) e.fz = Math.max(e.fz, e.boss ? 1 : 2.5);
+  hitE(e, ultDmg(f) * (e.mini ? 1.3 : 1), 'smash', ux * v, uy * v);
+  if (e.boss || e.mini) return;
+  if (e.dy) launch(e, ux, uy, 380);
+  else if (v > 150) plungeSmash(e, ux, uy);
+}
+ 
+function ultStep(dt) {
+  if (!ULT) return false;
+  if (ULT.P !== P || dead) return (ULT = null), false;
+  if (ULT.t < ULT_IN) {
+    if ((ULT.t += dt) < ULT_IN) return true;
+    shake = 7 * opt.shake;
+    golemSmash();
+    return false;
+  }
+  const U = ULT;
+  U.t += dt;
+  U.k += dt;
+ 
+  if (!ultFoes().length && !U.end && !PB.length) {
+    if ((U.idle = (U.idle || 0) + dt) > 0.8 && U.k < U.m - 0.8) {
+      P.sm = Math.min(0.5, 0.6 * (1 - U.k / U.m));
+      U.m = U.k + 0.45;
+      U.end = 1;
+    }
+  } else U.idle = 0;
+  ULT_ACT[U.h](U, dt);
+  for (const L of [U.L, U.G, U.S]) for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) > L[i].m) L.splice(i, 1);
+  if (U.k >= U.m) {
+    ULT_END[U.h](U);
+    ULT = null;
+  }
+  return false;
+}
+const ultRoom = () => (FIGHT ? [FIGHT.x0 * RT, FIGHT.y0 * RT, (FIGHT.x0 + FIGHT.w) * RT, (FIGHT.y0 + FIGHT.h) * RT] : [P.x - 200, P.y - 120, P.x + 200, P.y + 120]);
+ 
+function ultSweep(x, y, r) {
+  for (let k = 150; k < PR.length; k++) {
+    const p = PR[k];
+    if (p.a && Math.hypot(p.x - x, p.y - y) < r) (p.a = 0), spark(p.x, p.y, hc(2), 2);
+  }
+}
+const ULT_ACT = {
+  kam(U, dt) {
+    P.inv = Math.max(P.inv, 0.12);
+    if ((U.nx -= dt) > 0) return;
+    U.nx = 0.4;
+    U.n = (U.n | 0) + 1;
+    const e = nearest(P.x, P.y, 150),
+      a = e ? Math.atan2(e.y - P.y, e.x - P.x) : P.fx > 0 ? 0 : Math.PI,
+      ux = Math.cos(a), uy = Math.sin(a);
+    if (e) moveBox(P, ux * Math.min(14, Math.max(0, Math.hypot(e.x - P.x, e.y - P.y) - 34)), uy * 10, 7, 5, 'h');
+    P.swT = 0.26, P.swA = a;
+    U.L.push({ t: 0, m: 0.3, a, s: U.n & 1 ? 1 : -1 });
+    for (const q of ultFoes()) {
+      const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 74 + q.r && (d < 26 || Math.cos(Math.atan2(dy, dx) - a) > 0.1)) ultHit(q, 0.42, dx / d, dy / d, 190);
+    }
+    ultSweep(P.x, P.y, 74);
+    breakNear(P.x, P.y, 60);
+    shake = Math.max(shake, 2.5 * opt.shake);
+    snd('ult_sw', null, null, 1, U.n & 1 ? 1 : 1.12);
+  },
+  qt(U, dt) {
+    if (U.k > U.m - 0.7) {
+      if (!U.fall) (U.fall = 1), snd('ult_fall');
+      return;
+    }
+    const e = QMK.e && QMK.e.a && !QMK.e.dy ? QMK.e : nearest(U.x, U.y, 500);
+    if (e) {
+      const dx = e.x - U.x, dy = e.y + e.foot - U.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, 150 * dt);
+      U.x += (dx / d) * s, U.y += (dy / d) * s;
+    }
+    const i = tileOf(U.x, U.y);
+    if (!U.G.some((q) => q.i == i[0] && q.j == i[1])) U.G.push({ i: i[0], j: i[1], t: 0, m: 1.6 });
+    if ((U.nx -= dt) > 0) return;
+    U.nx = 0.2;
+    for (const q of ultFoes()) if (Math.abs(q.x - U.x) < 24 + q.r && Math.abs(q.y + q.foot - U.y) < 22 + q.r) ultHit(q, 0.2, 0, 0, 0);
+    ultSweep(U.x, U.y, 40);
+    breakNear(U.x, U.y, 18);
+    snd('ult_beam', U.x, U.y);
+  },
+  juno(U, dt) {
+    P.inv = Math.max(P.inv, 0.12);
+    if (U.k > U.m - 0.4) return;
+    if ((U.nx -= dt) > 0) return;
+    U.nx = 0.09;
+    const R4 = ultRoom(), F = ultFoes();
+    if (U.k < 0.35) return;
+ 
+    U.n = (U.n | 0) + 1;
+    for (let q = 0; q < 5; q++) U.S.push({ x: R4[0] + 14 + R() * (R4[2] - R4[0] - 28), y: R4[1] + 20 + R() * (R4[3] - R4[1] - 30), t: 0, m: 0.62, v: (R() * 4) | 0 });
+    if (U.n % 3 == 0)
+      for (const e of F) {
+        U.S.push({ x: e.x + (R() - 0.5) * 8, y: e.y + e.foot, t: 0, m: 0.5, v: (R() * 4) | 0 });
+        later(0.13, () => (ultHit(e, 0.25, 0, 0, 0), e.boss || (e.sl = Math.max(e.sl || 0, 0.6))));
+      }
+    if (U.n % 9 == 0) ultSweep((R4[0] + R4[2]) / 2, (R4[1] + R4[3]) / 2, 900);
+    snd('ult_arr');
+  },
+  lux(U, dt) {
+    const R4 = ultRoom();
+    if ((U.nx -= dt) <= 0 && U.k < U.m - 1.3) {
+      U.nx = 1.05;
+      U.n = (U.n | 0) + 1;
+      const F = ultFoes(), l = U.n & 1 ? 1 : -1, h = R4[3] - R4[1] - 34, n = Math.max(4, Math.min(7, Math.round(h / 30)));
+      for (let i = 0; i < n; i++) {
+        const e = F.length && i % 2 == 0 ? F[(U.n * 3 + i) % F.length] : null;
+        U.L.push({ x: l > 0 ? R4[0] - 30 - R() * 90 : R4[2] + 30 + R() * 90, y: e ? e.y + e.foot : R4[1] + 28 + ((i + 0.5) / n) * h, l, t: 0, m: 4, v: 330 + R() * 60, S: new Set(), p: R() * 3 });
+      }
+      snd('ult_herd');
+      shake = Math.max(shake, 4 * opt.shake);
+    }
+    for (const q of U.L) {
+      q.x += q.l * q.v * dt;
+      if (q.x < R4[0] - 140 || q.x > R4[2] + 140) { q.t = 9; continue; }
+      if (q.x > R4[0] && q.x < R4[2]) {
+        const i = tileOf(q.x, q.y);
+        if (!tileSolid(i[0], i[1], 'w') && !U.G.some((b) => b.i == i[0] && b.j == i[1])) U.G.push({ i: i[0], j: i[1], t: 0, m: 2.2 });
+      }
+      for (const e of ultFoes())
+        if (!q.S.has(e) && Math.abs(e.x - q.x) < 16 + e.r && Math.abs(e.y + e.foot - q.y) < 13 + e.r) {
+          q.S.add(e);
+ 
+          const n = (U.hit.get(e) || 0);
+          if (n < U.n * 2) U.hit.set(e, n + 1), ultHit(e, 0.62, q.l, (R() - 0.5) * 0.5, 230);
+          if (e.a && !e.dy) e.fz = Math.max(e.fz, e.boss ? 0.25 : e.mini ? 0.5 : 1.3);
+        }
+      ultSweep(q.x, q.y - 10, 26);
+      breakNear(q.x, q.y, 12);
+    }
+  },
+};
+function ultBlast(x, y, r, f, v) {
+  for (const e of ultFoes()) {
+    const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy) || 1;
+    if (d < r + e.r) ultHit(e, f, dx / d, dy / d, v);
+  }
+  ultSweep(x, y, r + 20);
+  breakNear(x, y, r);
+  shake = 11 * opt.shake;
+  buzz(0.4, 1);
+  smashFlash = 0.07;
+  const [tx, ty] = tileOf(x, y), n = Math.round(r / RT), L = [];
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    const k = Math.hypot(i, j);
+    if (k <= n + 0.3 && !tileSolid(tx + i, ty + j, 'w')) L.push([tx + i, ty + j, k * 0.035]);
+  }
+  UBL = { t: 0, L, h: CHAR, P };
+  snd('ult_boom');
+}
+let UBL = null;
+const ULT_END = {
+  kam: () => ultBlast(P.x, P.y + 6, 96, 1.2, 300),
+  qt: (U) => ultBlast(U.x, U.y, 88, 1.6, 300),
+  juno: () => {
+    ultBlast(P.x, P.y + 6, 64, 0.7, 260);
+    P.inv = Math.max(P.inv, 0.6);
+    if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + 1)), num(P.x, P.y - 24, _('+1 heart', '+1 Herz'), '#7dff8a');
+  },
+  lux: () => 0,
+};
+ 
+const ultPic = (rows, C, s) => ol(mk(Math.max(...rows.map((l) => l.length)) + 2, rows.length + 2, (x, r) => rows.forEach((l, j) => [...l].forEach((q, i) => C[q] && r(C[q], i + 1, j + 1, 1, 1)))));
+const ULT_IC = {
+  kam: ultPic(['............ww.', '...........wrw.', '..........wrkr.', '...r.....wrkr..', '...rr...wrkr...', '..r.rr.wrkr....', '..rr..wrkr..r..', '...r.wrkr..rr..', '.g..wrkr..rr...', '.gg.rkr....r...', '..gggr.........', '..ggg..........', '.bb.ggg........', 'bb...gg........', 'b..............'], { w: '#ffe27a', r: '#ff5a3a', k: '#2a1020', g: '#d8a030', b: '#7a4a2a' }),
+  qt: ultPic(['....vvvvv......', '..vvwwwwwvv....', '.vwwwlwwwwwv...', '.vwllwwwwlwv...', 'vwwllwwwwwwwv..', 'vwwwwwwllwwwv..', 'vwwwwwlllwwwv..', 'vwlwwwwllwwwv..', '.vwwwwwwwwwv...', '.vwwwlwwwwwv...', '..vvwwwwwvv..y.', '....vvvvv...y..', '..........y....', '.......y..yy...', '...........y...'], { v: '#8c5fd0', w: '#f0e4ff', l: '#c0a0e8', y: '#fff0a0' }),
+  juno: ultPic(['w....w....w....', 'b....b....b....', 'bb...bb...bb...', '.b....b....b...', '.wb...wb...wb..', '..w....w....w..', '..w....w....w..', '..ww...ww...ww.', '...w....w....w.', '..sss..sss..sss', '...s....s....s.', '...............', '..g..g.........', '.ggggggg.g.g...', '..g..g..ggg....'], { w: '#f4f8ff', b: '#4a8cff', s: '#c8d0dc', g: '#3ccb6a' }),
+  lux: ultPic(['w..w.......w..w', 'w..w.w...w.w..w', '.w.w.w...w.w.w.', '.wwww.....wwww.', '...ww.....ww...', '....ww...ww....', '.....w...w.....', '..g.ggggggg.g..', '..ggglllllggg..', '....glklklg....', '....glllllg....', '.....glllg.....', '.....ggkgg.....', '......ggg......'], { w: '#f0e4c0', g: '#3ccb6a', l: '#b0f0c0', k: '#123a1c' }),
+};
+ 
+const USW = new Map();
+function ultSickle(a, s, f) {
+  const o = ((Math.round((a / PI2) * 8) % 8) + 8) % 8, k = o + '|' + s + '|' + f;
+  if (USW.has(k)) return USW.get(k);
+  const Z = 156, c = document.createElement('canvas');
+  c.width = c.height = Z;
+  const x = c.getContext('2d'), im = x.createImageData(Z, Z), A = (o * PI2) / 8,
+    C = [[255, 246, 200], [255, 206, 90], [255, 128, 48], [232, 48, 64], [120, 16, 44]],
+    head = [-0.5, 0.7, 1.7, 1.9, 1.9][f], tail = [-1.9, -1.9, -1.7, -0.7, 0.5][f];
+  for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
+    const dx = i - Z / 2 + 0.5, dy = (j - Z / 2 + 0.5) * 1.12, d = Math.hypot(dx, dy);
+    if (d < 24 || d > 77) continue;
+    let q = Math.atan2(dy, dx) - A;
+    q = Math.atan2(Math.sin(q), Math.cos(q)) * s;
+    if (q > head || q < tail) continue;
+    const u = (q - tail) / Math.max(0.01, head - tail), 
+      lick = 4 * Math.sin(q * 11 + f * 2.1) + 3 * Math.sin(q * 23 - f * 1.3),
+      ro = 74 + lick * 0.6 - (1 - u) * 6, ri = 71 - 46 * Math.pow(Math.sin(Math.min(1, u * 1.15) * 1.57), 0.8) + lick;
+    if (d > ro || d < ri) continue;
+    const v = (ro - d) / Math.max(1, ro - ri), n = Math.min(4, Math.floor(v * 3.4 + (1 - u) * 2.2 + ((i + j) & 1) * 0.3)), p = (j * Z + i) * 4;
+    im.data[p] = C[n][0], im.data[p + 1] = C[n][1], im.data[p + 2] = C[n][2], im.data[p + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const r = ol(c);
+  USW.set(k, r);
+  return r;
+}
+ 
+const ULT_MOON = (() =>
+  ol(mk(62, 62, (x, r) => {
+    const K = [[-9, -8, 8], [11, 2, 6], [-4, 12, 7], [7, -15, 4], [-18, 5, 4], [15, 15, 4], [2, 0, 3]];
+    for (let j = -29; j < 29; j++) for (let i = -29; i < 29; i++) {
+      if (i * i + j * j > 28.4 * 28.4) continue;
+      const lit = (-i - j) / 40 + (((i * 7 + j * 13) & 7) / 7 - 0.5) * 0.28;
+      let c = lit > 0.55 ? 4 : lit > 0.05 ? 3 : lit > -0.45 ? 2 : 1;
+      for (const [a, b, q] of K) {
+        const d = Math.hypot(i - a, j - b);
+        if (d < q) c = Math.max(0, c - 1 - (i - a + (j - b) < -q * 0.4 ? 1 : 0));
+        else if (d < q + 1.2 && i - a + (j - b) > 0) c = Math.min(4, c + 1);
+      }
+      r(['#4a3470', '#7a5cae', '#a88cd8', '#d4c0f4', '#f8f0ff'][c], i + 31, j + 31, 1, 1);
+    }
+  })))();
+ 
+const ULT_STAG = [0, 1, 2, 3].map((f) =>
+  ol(mk(50, 42, (x, r) => {
+    const D = '#2a9a58', M = '#74eea0', L = '#c4ffd6', W = '#ffffff',
+      y = [2, 0, 1, 3][f], q = (c, a, b, w, h) => r(c, a, b + y, w, h),
+      leg = (a, b, k, c) => { for (let i = 0; i < 13; i++) q(i > 10 ? D : c, Math.round(a + k * (i < 6 ? i * 0.9 : 5.4 + (i - 6) * 0.35)), b + i, 3 - (i > 5), 1); };
+    const B = [[-1, 1.2], [0.5, -0.4], [1.2, -1], [-0.3, 0.6]][f];
+    leg(13, 25, B[0] * 0.8, D), leg(29, 25, B[1] * 0.8, D);
+ 
+    q(M, 9, 18, 25, 9), q(L, 11, 17, 21, 3), q(W, 13, 17, 14, 1), q(D, 11, 26, 20, 2), q(M, 7, 19, 3, 5), q(L, 5, 16, 3, 4);
+    q(M, 30, 13, 7, 9), q(L, 31, 11, 6, 6), q(M, 34, 8, 7, 7), q(L, 34, 8, 6, 3), q(M, 40, 11, 5, 4), q(W, 44, 12, 1, 1), q(D, 40, 14, 4, 1), q('#ffffff', 38, 10, 2, 2), q(M, 31, 8, 3, 2);
+    q(W, 28, 20, 3, 3), q(W, 17, 21, 2, 2), q(W, 22, 23, 2, 2);
+ 
+    for (const [a, b, w, h] of [[34, 3, 2, 6], [31, 1, 4, 2], [29, 0, 2, 2], [36, 1, 2, 3], [39, 3, 2, 5], [41, 0, 2, 4], [43, 2, 3, 2], [45, 0, 2, 3]]) q(W, a, b, w, h);
+    leg(11, 24, B[1], M), leg(27, 24, B[0], M);
+  })));
+const ULT_ARROW = ol(mk(9, 26, (x, r) => {
+  r('#dca04a', 4, 4, 2, 16), r('#a8692a', 5, 4, 1, 16), r('#e8eef8', 3, 19, 4, 3), r('#ffffff', 3, 19, 1, 2), r('#c8d0dc', 4, 22, 2, 2);
+  r(HK.juno[0], 1, 1, 3, 6), r(HK.juno[2], 1, 1, 1, 5), r(HK.juno[0], 6, 1, 2, 6), r(HK.juno[2], 6, 1, 1, 4), r('#ffffff', 4, 0, 2, 4);
+}));
+const ULT_SPROUT = [0, 1, 2].map((v) => ol(mk(18, 15, (x, r) => {
+  const G = HK.lux;
+  for (const [a, h] of [[3, 5 + v], [6, 9 - v], [10, 7 + v], [13, 5]]) for (let i = 0; i < h; i++) r(i > h - 3 ? G[2] : i & 1 ? G[0] : G[1], a + (((i * (a & 1 ? 1 : -1)) / 3) | 0), 13 - i, i > h - 3 ? 1 : 2, 1);
+  const c = ['#ff6a90', '#fff0a0', '#e0b0ff'][v];
+  r(c, 5, 2 + v, 5, 3), r(c, 6, 1 + v, 3, 5), r('#fff8d0', 7, 3 + v, 1, 1);
+})));
+ 
+function ultFlame(x, y, i, big) {
+  const u = (P.t * (1.3 + (i % 3) * 0.2) + i * 0.37) % 1, im = wutFlame(wutRamp('#ff7a3a'), u < 0.3 ? 0 : u < 0.6 ? 1 : 2);
+  g.drawImage(im, Math.round(x - (im.width >> 1)), Math.round(y - u * big - im.height));
+}
+function ultTile(i, j, ox, oy, c, a) {
+  const X = Math.round(i * RT - ox + W / 2), Y = Math.round(j * RT - oy + H / 2);
+  g.globalAlpha = a;
+  g.fillStyle = c;
+  g.fillRect(X + 1, Y + 1, RT - 2, RT - 2);
+  return [X, Y];
+}
+ 
+function ultFloor(ox, oy) {
+  if (UBL) {
+    if (UBL.P !== P || (UBL.t += FDT) > 0.8) UBL = null;
+    else for (const [i, j, d] of UBL.L) {
+      const t = UBL.t - d;
+      if (t < 0 || t > 0.42) continue;
+      const h = HK[UBL.h], [X, Y] = ultTile(i, j, ox, oy, t < 0.03 ? '#ffffff' : t < 0.14 ? h[2] : t < 0.28 ? h[0] : h[1], (1 - t / 0.42) * 0.85 * fxA());
+      g.fillStyle = h[2];
+      for (let k = 0; k < 3; k++) g.fillRect(X + 2 + ((bedRnd(i, j, k) * 11) | 0), Y + 8 - Math.round(t * (40 + 50 * bedRnd(i, j, k + 4))), 2, 2);
+    }
+  }
+  if (!ultOn()) return void (g.globalAlpha = 1);
+  const U = ULT;
+  if (U.h == 'qt')
+    for (const q of U.G) {
+      const [X, Y] = ultTile(q.i, q.j, ox, oy, q.t < 0.2 ? '#fff' : HK.qt[0], Math.min(0.6, (q.m - q.t) * 0.6));
+      g.fillStyle = HK.qt[2];
+      g.fillRect(X + 3 + ((q.i * 5) % 6), Y + 5, 3, 1), g.fillRect(X + 8, Y + 9 + (q.j % 3), 4, 1);
+    }
+  if (U.h == 'juno') {
+    const [i, j] = tileOf(P.x, P.y + 7), b = 0.35 + 0.25 * Math.sin(P.t * 12);
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if ((x + y) & 1 || !x) ultTile(i + x, j + y, ox, oy, HK.juno[x || y ? 0 : 2], x || y ? b * 0.6 : b + 0.2);
+  }
+  g.globalAlpha = 1;
+}
+function ultSorted(list, ox, oy) {
+  if (!ultOn()) return;
+  const U = ULT, sx = (x) => Math.round(x - ox + W / 2), sy = (y) => Math.round(y - oy + H / 2);
+  for (const q of U.G) if (U.h == 'lux' && (q.i * 3 + q.j * 5) % 2 == 0) list.push([q.j * RT + 12, () => {
+    const im = ULT_SPROUT[(q.i + q.j) % 3], n = Math.max(1, Math.round(im.height * Math.min(1, q.t / 0.12, (q.m - q.t) / 0.25)));
+    g.drawImage(im, 0, 0, im.width, n, sx(q.i * RT + 8) - (im.width >> 1), sy(q.j * RT + 13) - n, im.width, n);
+  }]);
+  if (U.h == 'lux') for (const q of U.L) list.push([q.y, () => {
+    const im = ULT_STAG[Math.floor(P.t * 13 + q.p) & 3];
+    g.save();
+    g.translate(sx(q.x), sy(q.y));
+    if (q.l < 0) g.scale(-1, 1);
+    for (let k = opt.calm ? 0 : 2; k >= 0; k--) {
+      g.globalAlpha = k ? 0.34 - k * 0.1 : 0.94;
+      g.drawImage(k ? wutSil(im, HK.lux[k == 1 ? 2 : 0]) : im, -(im.width >> 1) - k * 13, 2 - im.height);
+    }
+    g.restore();
+  }]);
+  if (U.h == 'juno') for (const q of U.S) list.push([q.y, () => {
+    const f = Math.min(1, q.t / 0.12), X = sx(q.x) - (ULT_ARROW.width >> 1), Y = sy(q.y) - ULT_ARROW.height + 3 - Math.round((1 - f) * 130);
+    if (f < 1) {
+      g.globalAlpha = 0.5, g.fillStyle = HK.juno[2];
+      g.fillRect(X + 4, Y - 46, 2, 46), g.fillRect(X + 5, Y - 70, 1, 24);
+    }
+    g.globalAlpha = Math.min(1, (q.m - q.t) / 0.15);
+    g.drawImage(ULT_ARROW, X + (f == 1 && q.t < 0.3 ? ((q.t * 40) | 0) % 2 : 0), Y);
+    if (f == 1 && q.t < 0.22) {
+      g.fillStyle = '#c9bfe0';
+      const z = Math.round((q.t - 0.12) * 60);
+      g.fillRect(X + 1 - z, Y + 23 - (z >> 1), 2, 2), g.fillRect(X + 8 + z, Y + 23 - (z >> 1), 2, 2);
+    }
+    g.globalAlpha = 1;
+  }]);
+}
+ 
+const ultAway = () => ultOn() && ULT.h == 'juno' && ULT.k > 0.22 && ULT.k < ULT.m - 0.2;
+ 
+const ultLift = () => (ultOn() && ULT.h == 'juno' ? Math.round((ULT.k < 0.22 ? ULT.k / 0.22 : Math.max(0, 1 - (ULT.k - ULT.m + 0.2) / 0.2)) * 210) : 0);
+ 
+function ultAura(im) {
+  if (!ultOn() || ULT.h != 'kam') return;
+  const s = wutSil(im, '#ff3a30'), s2 = wutSil(im, '#ffb040'), a = g.globalAlpha, x = im.ox ? -im.ox : -29, y = im.ox ? 11 - im.height : -35;
+  g.globalAlpha = 0.9;
+  for (const [i, j] of [[-3, 0], [3, 0], [0, -3], [-2, -2], [2, -2]]) g.drawImage(s, x + i, y + j);
+  for (const [i, j] of [[-2, 0], [2, 0], [0, -2]]) g.drawImage(s2, x + i, y + j);
+  g.globalAlpha = 1;
+  for (let i = 0; i < (opt.calm ? 6 : 13); i++) ultFlame(((i * 7) % 26) - 13, 8 - ((i * 5) % 14), i, 30);
+  g.globalAlpha = a > 0.95 ? a : 1;
+}
+ 
+function ultOver(ox, oy) {
+  if (!ultOn()) return;
+  const U = ULT, sx = (x) => Math.round(x - ox + W / 2), sy = (y) => Math.round(y - oy + H / 2);
+  if (U.h == 'kam')
+    for (const q of U.L) {
+      const im = ultSickle(q.a, q.s, Math.min(4, Math.floor((q.t / q.m) * 5)));
+      g.globalAlpha = q.t > q.m * 0.75 ? 0.6 : 1;
+      g.drawImage(im, sx(P.x) - (im.width >> 1), sy(P.y - 2) - (im.height >> 1));
+    }
+  if (U.h == 'qt') {
+    const X = sx(U.x), Y = sy(U.y), left = U.m - U.k, on = Math.min(1, U.k / 0.25) * (left < 0.7 ? Math.max(0, (left - 0.45) / 0.25) : 1), top = Math.min(Y - 60, sy(P.y) - 150);
+    if (on > 0) {
+      const w = Math.max(1, Math.round((17 + 2 * Math.sin(P.t * 30)) * on));
+      for (const [k, c, a] of [[1.35, HK.qt[1], 0.4], [1, HK.qt[0], 0.55], [0.62, HK.qt[2], 0.75], [0.28, '#ffffff', 0.95]]) {
+        const q = Math.max(1, Math.round(w * k));
+        g.globalAlpha = a * fxA();
+        g.fillStyle = c;
+        g.fillRect(X - q, top + 20, 2 * q, Y - top - 20);
+        g.fillRect(X - q - 3, Y - 3, 2 * q + 6, 5), g.fillRect(X - q + 2, Y + 2, 2 * q - 4, 3);
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#fff';
+      for (let i = 0; i < 9; i++) {
+        const u = (P.t * 1.7 + i * 0.137) % 1;
+        g.fillRect(X + Math.round(Math.sin(i * 2.4) * w * 1.4), Y - Math.round(u * (Y - top) * 0.8), 2, 3 + (i % 3));
+      }
+      if (((P.t * 30) | 0) % 2) spark(U.x + (Math.random() - 0.5) * 30, U.y, HK.qt[2], 1);
+    }
+ 
+    const f = left < 0.45 ? Math.pow(1 - left / 0.45, 2) : 0, y = Math.round(top + (Y - 24 - top) * f - 90 * (1 - Math.min(1, U.k / 0.3)));
+    if (f > 0) for (let k = 5; k > 0; k--) (g.globalAlpha = 0.5 - k * 0.08), g.drawImage(wutSil(ULT_MOON, k > 2 ? HK.qt[0] : HK.qt[2]), X - 32, y - 32 - k * 11);
+    g.globalAlpha = 1;
+    g.drawImage(ULT_MOON, X - (ULT_MOON.width >> 1), y - (ULT_MOON.height >> 1));
+  }
+  g.globalAlpha = 1;
+}
+ 
+function ultGlow(ox, oy) {
+  ultOver(ox, oy);
+  if (!ultOn() && !UBL) return;
+  const lit = (x, y, w, h, a) => { g.globalAlpha = a * fxA(); g.drawImage(LT, Math.round(x - ox + W / 2 - w / 2), Math.round(y - oy + H / 2 - h / 2), w, h); };
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  if (UBL && UBL.L.length) { const c = UBL.L[UBL.L.length >> 1]; lit(c[0] * RT + 8, c[1] * RT + 8, 330, 260, Math.max(0, 0.9 - UBL.t * 2)); }
+  if (ultOn()) {
+    const U = ULT;
+    if (U.h == 'kam') lit(P.x, P.y, 230, 190, 0.5 + 0.12 * Math.sin(P.t * 17));
+    if (U.h == 'qt') lit(U.x, U.y, 170, 110, 0.7), lit(U.x, U.y - 90, 90, 240, 0.35);
+    if (U.h == 'juno') for (const q of U.S) if (q.t < 0.3) lit(q.x, q.y - 8, 56, 60, 0.4 * (1 - q.t / 0.3));
+    if (U.h == 'lux') for (const q of U.L) lit(q.x, q.y - 14, 96, 76, 0.42);
+  }
+  g.restore();
+}
+ 
+function ultScene() {
+  if (!ULT || ULT.P !== P || ULT.t >= ULT_IN + 0.12) return;
+  const t = ULT.t, u = Math.min(1, t / 0.14), o = t > ULT_IN - 0.12 ? Math.max(0, (ULT_IN + 0.12 - t) / 0.24) : 1, k = u * o, C = HK[ULT.h], D = ULT_D[ULT.h], y0 = 112, h = Math.round(132 * k);
+  g.save();
+  g.fillStyle = 'rgba(7,4,14,' + (0.68 * k).toFixed(2) + ')';
+  g.fillRect(0, 0, W, H);
+  if (h > 4) {
+    const Y = y0 + 66 - (h >> 1);
+ 
+    for (let i = 0; i < 40; i++) {
+      const e = Math.round((20 - i) * 0.9), X = i * 16;
+      g.fillStyle = '#0d0a1a', g.fillRect(X, Y + e - 6, 16, h + 12);
+      g.fillStyle = C[0], g.fillRect(X, Y + e - 3, 16, 3), g.fillRect(X, Y + e + h, 16, 3);
+      g.fillStyle = mixC(C[1], '#0d0a1a', 0.35), g.fillRect(X, Y + e, 16, h);
+    }
+    g.beginPath(), g.rect(0, Y - 30, W, h + 60), g.clip();
+    for (let i = 0; i < 34; i++) {
+      const v = 500 + (i % 7) * 160, l = 30 + (i % 5) * 26, X = W - ((t * v + i * 97) % (W + l)), yy = Y + 6 + ((i * 41) % Math.max(1, h - 12)) + Math.round((20 - X / 16) * 0.9);
+      g.fillStyle = i % 4 ? mixC(C[1], C[0], 0.5) : C[2];
+      g.globalAlpha = i % 4 ? 0.7 : 0.9;
+      g.fillRect(Math.round(X), yy, l, i % 3 ? 2 : 3);
+    }
+    g.globalAlpha = 1;
+    const im = heroFrameFor(false, ULT.h), s = 1 - Math.pow(1 - Math.min(1, t / 0.26), 3), X = Math.round(-120 + 272 * s + t * 22);
+    const S = 5, by = Y + h + 62;
+    for (const [a, b] of [[-5, 0], [5, 0], [0, -5]]) heroAt(wutSil(im, C[0]), X + a, by + b, S, true);
+    heroAt(im, X, by, S, true);
+    const s2 = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 0.12) / 0.26)), 3), tx = Math.round(W + 260 - 500 * s2 - t * 16) + 30;
+    g.drawImage(ULT_IC[ULT.h], tx - 176, y0 + 40, ULT_IC[ULT.h].width * 3, ULT_IC[ULT.h].height * 3);
+    T(tl(D.n), tx - 116, y0 + 70, 24, '#fff');
+    T(tl(CHARS[ULT.h].n && CHARS[ULT.h].n.map ? CHARS[ULT.h].n : [CHARS[ULT.h].n, CHARS[ULT.h].n]), tx - 116, y0 + 86, 8, C[2]);
+  }
+  g.restore();
+}
+ 
+const ULTB = { p: 0, im: {} };
+function ultBadge(h, S) {
+  const k = h + S;
+  if (ULTB.im[k]) return ULTB.im[k];
+ 
+  const cut = Math.round(S * 0.29), shape = (c, m) => mk(S, S, (x, r) => { for (let j = m; j < S - m; j++) { const q = Math.max(0, cut - j, cut - (S - 1 - j)) + m; r(c, q, j, S - 2 * q, 1); } });
+  return (ULTB.im[k] = { o: shape('#0d0a1a', 0), r: shape('#5a4a8a', 1), rf: shape(HK[h][2], 1), b: shape('#1a1230', 3), f: shape(HK[h][0], 3), d: shape(HK[h][1], 3) });
+}
+function drawSmashUI() {
+  if (st != 'play' || !P) return;
+  const act = ULT && ULT.P === P, f = act ? Math.max(0, 1 - Math.max(0, ULT.k) / ULT.m) : Math.min(1, P.sm || 0), full = f >= 1 && !act,
+    S = touch ? 54 : 42, cx = touch ? hx(W - 58) : W - 34, cy = touch ? H - 134 : H - 42, x = cx - (S >> 1), y = cy - (S >> 1), B = ultBadge(CHAR, S), ic = ULT_IC[CHAR], z = touch ? 2 : 1.5;
+  ULTB.p = Math.max(0, Math.min(1, ULTB.p - FDT * 1.6));
+  g.save();
+  if (full || act) {
+ 
+    const c = wutRamp(hc()), n = opt.calm ? 5 : 12;
+    for (let i = 0; i < n; i++) {
+      const u = (P.t * (1 + (i % 3) * 0.17) + i * 0.29) % 1, im = wutFlame(c, u < 0.35 ? 0 : u < 0.65 ? 1 : 2), a = ((i * 5) % n) / (n - 1);
+      g.drawImage(im, Math.round(x + 3 + a * (S - 6) - (im.width >> 1)), Math.round(y + 12 - 9 * Math.sin(a * Math.PI) - u * 18), im.width, im.height);
+    }
+  }
+  if (ULTB.p > 0) (g.globalAlpha = ULTB.p), g.drawImage(B.rf, x - Math.round((1 - ULTB.p) * 14), y - Math.round((1 - ULTB.p) * 14), S + Math.round((1 - ULTB.p) * 28), S + Math.round((1 - ULTB.p) * 28)), (g.globalAlpha = 1);
+  g.drawImage(B.o, x, y);
+  g.drawImage(full || act ? B.rf : B.r, x, y);
+  g.drawImage(B.b, x, y);
+  const n = Math.round((S - 6) * f);
+  if (n > 0) {
+    const q = y + S - 3 - n;
+    g.drawImage(full || act ? B.f : B.d, 0, S - 3 - n, S, n, x, q, S, n);
+    if (!full && n > 2 && n < S - 10) {
+ 
+      g.fillStyle = hc();
+      const cut = Math.round(S * 0.29), e = Math.max(0, cut - (q - y), cut - (y + S - 1 - q)) + 3;
+      for (let i = e; i < S - e; i += 3) g.fillRect(x + i, q + (Math.sin(P.t * 5 + i) > 0 ? 0 : 1), Math.min(3, S - e - i), 1);
+    }
+  }
+  const iw = Math.round(ic.width * z), ih = Math.round(ic.height * z), by = full ? Math.round(Math.sin(P.t * 6)) : 0;
+  if (!full && !act) g.globalAlpha = 0.55;
+  g.drawImage(ic, cx - (iw >> 1), cy - (ih >> 1) + by - (full || act ? 0 : 3), iw, ih);
+  g.globalAlpha = 1;
+  g.restore();
+  if (!full && !act) T(Math.floor(f * 100 + 0.01) + '%', cx, y + S - 4, 8, '#fff', 'center');
+  if (full && !touch) {
+    const s = kl('smash'), w = Math.max(14, s.length * 8 + 6);
+    g.fillStyle = '#0d0a1a', g.fillRect(cx - (w >> 1) - 1, y + S - 7, w + 2, 13);
+    g.fillStyle = '#f4ecd8', g.fillRect(cx - (w >> 1), y + S - 6, w, 10);
+    g.fillStyle = '#a89878', g.fillRect(cx - (w >> 1), y + S + 3, w, 1);
+    T(s, cx + 1, y + S + 3, 8, '#1a1230', 'center', 1);
+  }
+  nearUI(cx, cy, S >> 1);
+  if (touch || full) BTN.push({ x: x - 6, y: y - 6, w: S + 12, h: S + 12, fn: smashGo });
+}
+ 
+const ultRiff = (k, N, d, v, a, rv) => N.map((f, i) => [k, f, f, i == N.length - 1 ? d * 4 : d * 1.3, v, 0.16 + i * d, a, rv]);
+Object.assign(SD, {
+  ult_in: [['n', 300, 5200, 0.32, 0.2, 0, 0.2, 0.2], ['s', 60, 34, 0.7, 0.5, 0.16]],
+  ult_kam: [...ultRiff('w', [440, 554, 659, 831, 880], 0.085, 0.05, 0.01, 0.35), ...ultRiff('w', [220, 277, 330, 415, 440], 0.085, 0.04, 0.01, 0.2)],
+  ult_qt: [...ultRiff('q', [330, 494, 659, 988, 1319], 0.08, 0.026, 0.002, 0.4), ['s', 82, 82, 0.8, 0.2, 0.5, 0.02]],
+  ult_juno: ultRiff('t', [1175, 1397, 1760, 1568, 2093], 0.085, 0.07, 0.015, 0.4),
+  ult_lux: [['w', 110, 110, 1.1, 0.04, 0.1, 0.12, 0.2], ['w', 165, 165, 1.1, 0.03, 0.1, 0.12, 0.2], ...ultRiff('t', [440, 587, 659, 880], 0.11, 0.07, 0.02, 0.4)],
+  ult_sw: [['n', 500, 2600, 0.2, 0.26, 0, 0.03], ['n', 240, 900, 0.26, 0.2, 0.03, 0.05], ['s', 140, 60, 0.14, 0.24, 0.02]],
+  ult_beam: [['w', 130, 124, 0.24, 0.03, 0, 0.03], ['n', 2600, 1800, 0.22, 0.05, 0, 0.03]],
+  ult_fall: [['t', 1500, 160, 0.65, 0.09, 0, 0.05], ['n', 2600, 260, 0.65, 0.1, 0, 0.3]],
+  ult_arr: [['n', 3600, 1400, 0.06, 0.07], ['s', 190, 110, 0.06, 0.05, 0.05]],
+  ult_herd: [0, 0.09, 0.2, 0.28, 0.4, 0.49, 0.6, 0.69].map((d, i) => ['s', 96 - (i % 3) * 9, 48, 0.1, 0.3, d]).concat([['n', 200, 380, 0.9, 0.16, 0, 0.3, 0, 'lowpass']]),
+  ult_boom: [['s', 120, 26, 1, 0.55], ['n', 2600, 90, 0.9, 0.42, 0, 0.003, 0.35, 'lowpass'], ['n', 5000, 2600, 0.12, 0.14, 0, 0.002, 0, 'highpass']],
+});
  
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
@@ -20172,63 +20506,8 @@ function tileSq(tx, ty, k0, k1, ox, oy, col, fa, la) {
 }
 
  
- 
 const PB = [];
-let blessing = false,
-  padSmash = false,
-  smashFlash = 0;
-const smashNeed = () => 380 * (DG ? fm() : 1);
-function smashCharge(d) {
-  if ((P.sm || 0) < 1) {
-    P.sm = Math.min(1, (P.sm || 0) + d / smashNeed());
-    if (P.sm >= 1) {
-      num(P.x, P.y - 30, _('SMASH READY', 'SMASH BEREIT'), '#ffe14d');
-      sfx.ready();
-    }
-  }
-}
-function smashGo() {
-  if (st != 'play' || dead || (P.sm || 0) < 1) return;
-  P.sm = 0;
-  tipDone('smash');
-  if (tk('smashBat')) qtBat(1);
-  if (tk('furySmash')) P.fuT = KAMF.smashT;
-  if (tk('encore')) P.encT = time + 4;
-  const takt = beatHit(),
-    rad = 96 * (1 + tk('smashR')) * (takt ? 1.1 : 1),
-    dmg = (45 + 10 * lvl) * (1 + tk('smashD')) * (takt ? 1.2 : 1);
-  if (takt) beatSmash();
-  ringFx(P.x, P.y, rad, hc());
-  smashShow(rad);
-  spark(P.x, P.y, hc(2), 20);
-  shake = 10 * opt.shake;
-  hs = 4;
-  smashFlash = 0.18;
-  buzz(0.35, 1);
-  sfx.smash();
-  P.inv = Math.max(P.inv, 0.5);
-  for (const e of E) {
-    if (!e.a || e.dy || e.sum > 0) continue;
-    const dx = e.x - P.x,
-      dy = e.y - P.y,
-      d = Math.hypot(dx, dy) || 1;
-    if (d > rad + e.r) continue;
-    const ux = dx / d,
-      uy = dy / d;
-    hitE(e, e.mini ? dmg * 1.5 : dmg, 'smash', ux * 300, uy * 300);
-    if (tk('smashFire')) ignite(e, 3 + lvl);
-    if (tk('smashIce')) e.fz = Math.max(e.fz, e.boss ? 1 : 2.5);
-    if (e.dy && !e.boss && !e.mini) launch(e, ux, uy, 430);
-    else if (!e.boss && !e.mini) {
-      e.kx += ux * 260;
-      e.ky += uy * 260;
-      plungeSmash(e, ux, uy);
-    }
-  }
-  breakNear(P.x, P.y, rad);
-  num(P.x, P.y - 28, takt ? _('ON THE BEAT!', 'IM TAKT!') : 'SMASH!', takt ? hc(2) : '#ffe14d', true);
-  golemSmash();
-}
+let blessing = false;
  
 function launch(e, ux, uy, sp) {
   if (PB.length >= 30) return;
@@ -20312,42 +20591,6 @@ const lefty = () => !!(touch && opt.lh);
 const hx = (x) => (lefty() ? W - x : x);
 const thWalk = () => (lefty() ? _('Right thumb', 'Rechter Daumen') : _('Left thumb', 'Linker Daumen'));
 const thTap = () => (lefty() ? _('left', 'Links') : _('right', 'Rechts'));
- 
-function drawSmashUI() {
-  if (st != 'play' || !P) return;
-  const f = Math.min(1, P.sm || 0),
-    full = f >= 1,
-    cx = touch ? hx(W - 58) : W - 34,
-    cy = touch ? H - 134 : H - 42,
-    r = touch ? 24 : 17,
-    pu = full ? beatPulse() : 0;
-  g.save();
-  if (full) {
-    g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.5 + 0.3 * pu;
-    g.drawImage(LT, cx - 40, cy - 40, 80, 80);
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 1;
-  }
-  g.fillStyle = full ? mixC(hc(1), '#0d0a1a', 0.3) : 'rgba(13,10,26,.7)';
-  g.beginPath();
-  g.arc(cx, cy, r, 0, PI2);
-  g.fill();
-  g.strokeStyle = '#3a2a4a';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.arc(cx, cy, r, 0, PI2);
-  g.stroke();
-  g.strokeStyle = full ? hc(2) : hc();
-  g.beginPath();
-  g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + PI2 * f);
-  g.stroke();
-  g.restore();
-  T(full ? 'SMASH' : Math.floor(f * 100 + 0.01) + '%', cx, cy + (touch || !full ? 4 : 2), 8, full ? '#fff' : '#c9bfe0', 'center');
-  if (!touch && full) T('[' + kl('smash') + ']', cx, cy + 13, 8, '#ffe14d', 'center');
-  nearUI(cx, cy, r);
-  if (touch || full) BTN.push({ x: cx - r - 8, y: cy - r - 8, w: 2 * r + 16, h: 2 * r + 16, fn: smashGo });
-}
  
 function drawTele(ox, oy) {
   drawBossZones(ox, oy);
@@ -22820,10 +23063,9 @@ const TIP_TX = {
   door: () => _('Walk through a door', 'Geh durch eine Tür'),
   auto: () => _('Your weapons strike by themselves', 'Deine Waffen schlagen von selbst zu'),
   dash: () => (touch ? _('Tap on the ', '') + thTap() + _(': dash, nothing can hurt you', ' tippen: Dash, dabei unverwundbar') : (kd('dash') == ' ' && !padOn ? _('SPACE', 'LEERTASTE') : kl('dash')) + _(': dash, nothing can hurt you', ': Dash, dabei unverwundbar')),
-  smash: () => (touch ? _('Tap SMASH: a great blast', 'SMASH antippen: große Druckwelle') : kl('smash') + _(': SMASH, a great blast', ': SMASH, eine große Druckwelle')),
-  pool: () => _('SMASH knocks foes into pools', 'Der SMASH wirft Gegner ins Becken'),
-  near: () => _('Dash through an attack to charge the SMASH', 'Dash durch einen Angriff lädt den SMASH'),
-  takt: () => _('A SMASH on the beat of the music hits harder', 'Ein SMASH im Takt der Musik trifft härter'),
+  smash: () => (touch ? _('Tap the glowing badge: ', 'Leuchtendes Zeichen antippen: ') : kl('smash') + ': ') + _('your ultimate, ', 'deine Ultimate, ') + tl(ULT_D[CHAR].n),
+  pool: () => _('Ultimates knock foes into pools', 'Ultimates werfen Gegner ins Becken'),
+  near: () => _('Dash through an attack to charge your ultimate', 'Dash durch einen Angriff lädt die Ultimate'),
   item: () => (touch ? _('Tap the box: use your item', 'Feld antippen: Gegenstand benutzen') : kl('item') + _(': use your item', ': Gegenstand benutzen')),
 };
 function updTips(dt) {
@@ -22847,7 +23089,6 @@ function updTips(dt) {
   else if (!s.dash && DG && DG.lost > 0) show('dash', 12);
   else if (!s.smash && (P.sm || 0) >= 1 && FIGHT) show('smash', 12);
   else if (!s.pool && s.smash && FIGHT && (P.sm || 0) >= 1 && poolNear()) show('pool', 8);
-  else if (!s.takt && s.smash && s.near && FIGHT && (P.sm || 0) >= 1) show('takt', 8);
   else if (!s.near && s.dash && s.smash && FIGHT && DG && DG.lost > 1) show('near', 8);
   else if (!s.item && ACTS.k && ACTS.ch >= actC(ACTS.k) && FIGHT) show('item', 8);
 }
@@ -23082,7 +23323,7 @@ const TREE_W = {
     [['Swift Swing', 'Flinker Schwung'], ['Greatblade strikes 8% faster', 'Großschwert schlägt 8 % schneller'], { wc_blade: 0.08 }, 'haste'],
     [['Backhand', 'Rückhand'], ['The slash behind you comes from weapon level 2 instead of 5 and hits 40% harder', 'Der Hieb nach hinten kommt ab Waffenstufe 2 statt 5 und trifft 40 % härter'], { bladeBack: 1 }, 'blade'],
     [['Heavy Blow', 'Wuchthieb'], ['The blade hurls monsters 50% further', 'Die Klinge schleudert Monster 50 % weiter weg'], { bladeKick: 0.5 }, 'boom'],
-    [['Battle Fury', 'Kampfrausch'], ['Blows of the blade fill the SMASH twice as fast', 'Schwerttreffer laden den SMASH doppelt so schnell'], { bladeSm: 1 }, 'dmg'],
+    [['Battle Fury', 'Kampfrausch'], ['Blows of the blade fill the ultimate twice as fast', 'Schwerttreffer laden die Ultimate doppelt so schnell'], { bladeSm: 1 }, 'dmg'],
     [['Whirl', 'Klingenwirbel'], ['Every 4th slash is a full circle with +60% damage', 'Jeder 4. Hieb wird zum Vollkreis mit +60 % Schaden'], { bladeWhirl: 1 }, 'nova'],
     [['Master of the Blade', 'Meister der Klinge'], ['The Greatblade starts one level higher and deals +12%', 'Das Großschwert startet eine Stufe höher und macht +12 %'], { wl_blade: 1, wd_blade: 0.12 }, 'trophy'],
   ],
@@ -23143,11 +23384,11 @@ const TREE_H = {
     [['Hot Blood', 'Heißes Blut'], ['+4% damage with everything', '+4 % Schaden mit allem'], { dmg: 0.04 }, 'dmg'],
     [['Scarred Hide', 'Narbenhaut'], ['Block one hit in seven instead of one in ten', 'Du wehrst jeden 7. statt jeden 10. Treffer ab'], { blk: 0.045 }, 'arm'],
     [['Tough Heart', 'Zähes Herz'], ['+1 heart', '+1 Herz'], { hp: 1 }, 'hp', 2],
-    [['War Cry', 'Kriegsschrei'], ['The SMASH fills 20% faster', 'Der SMASH lädt 20 % schneller'], { smash: 0.2 }, 'nova'],
+    [['War Cry', 'Kriegsschrei'], ['The ultimate fills 20% faster', 'Die Ultimate lädt 20 % schneller'], { smash: 0.2 }, 'nova'],
     [['Charge', 'Sturmlauf'], ['+4% speed', '+4 % Tempo'], { sp: 0.04 }, 'spd'],
     [['Frenzy', 'Raserei'], ['Each kill makes your weapons 3% faster for 3 seconds, up to 15%', 'Jeder Kill macht deine Waffen 3 Sekunden lang 3 % schneller, höchstens 15 %'], { frenzy: 1 }, 'haste'],
     [['Blood Price', 'Blutzoll'], ['Every lost heart gives +6% damage instead of +4%', 'Jedes verlorene Herz gibt +6 % statt +4 % Schaden'], { furyMore: 0.5 }, 'regen'],
-    [['Hellish Rage', 'Höllische Wut'], ['The SMASH reaches 25% further, sets all ablaze and gives 5 seconds of full rage', 'Der SMASH reicht 25 % weiter, setzt alles in Brand und gibt 5 Sekunden volle Wut'], { smashFire: 1, smashR: 0.25, furySmash: 1 }, 'trophy'],
+    [['Hellish Rage', 'Höllische Wut'], ['The ultimate lasts 25% longer, sets all ablaze and gives 5 seconds of full rage', 'Die Ultimate dauert 25 % länger, setzt alles in Brand und gibt 5 Sekunden volle Wut'], { smashFire: 1, smashR: 0.25, furySmash: 1 }, 'trophy'],
   ],
 };
  
@@ -23181,7 +23422,7 @@ TREE_H.qt = [
   [['Crystal Antenna', 'Kristallantenne'], ['Every crystal charges the battery by 2%', 'Jeder Kristall lädt den Akku um 2 %'], { batGem: 0.02 }, 'mag'],
   [['Solid Build', 'Solide gebaut'], ['The turret stands 2 seconds longer', 'Das Geschütz steht 2 Sekunden länger'], { turLong: 2 }, 'clock'],
   [['Overcharge', 'Überladung'], ['A new turret makes your weapons much faster for 2.5 seconds', 'Ein neues Geschütz macht deine Waffen 2,5 Sekunden lang viel schneller'], { turHaste: 1 }, 'haste'],
-  [['Master Artificer', 'Meister-Artificer'], ['Two turrets at once, and the SMASH fills the battery', 'Zwei Geschütze gleichzeitig, und der SMASH lädt den Akku voll'], { turTwin: 1, smashBat: 1 }, 'trophy'],
+  [['Master Artificer', 'Meister-Artificer'], ['Two turrets at once, and the ultimate fills the battery', 'Zwei Geschütze gleichzeitig, und die Ultimate lädt den Akku voll'], { turTwin: 1, smashBat: 1 }, 'trophy'],
 ];
  
 const blasN = (L) => 2 + (L >= 3) + (L >= 5) + (L >= 8),
@@ -23341,7 +23582,7 @@ TREE_H.lux = [
   [['Surefooted', 'Trittsicher'], ['+4% speed', '+4 % Tempo'], { sp: 0.04 }, 'spd'],
   [['Healing Nectar', 'Heilender Nektar'], ['Every 12th thorn bloom heals half a heart', 'Jede 12. Dornenblüte heilt ein halbes Herz'], { blHeal: 1 }, 'heal'],
   [['Seed Pods', 'Samenkapseln'], ['Thorn blooms burst when they wither', 'Dornenblüten bersten, wenn sie verwelken'], { blBurst: 1 }, 'boom'],
-  [['Heart of the Forest', 'Herz des Waldes'], ['Two more thorn blooms, and the SMASH holds everything it hits for 2.5 seconds', 'Zwei Dornenblüten mehr, und der SMASH hält alles Getroffene 2,5 Sekunden fest'], { blMore: 2, smashIce: 1 }, 'trophy'],
+  [['Heart of the Forest', 'Herz des Waldes'], ['Two more thorn blooms, and the ultimate holds everything it hits for 2.5 seconds', 'Zwei Dornenblüten mehr, und die Ultimate hält alles Getroffene 2,5 Sekunden fest'], { blMore: 2, smashIce: 1 }, 'trophy'],
 ];
 
 TREE_W.pipe = [
@@ -23373,7 +23614,7 @@ TREE_H.juno = [
   [['Double Back', 'Haken schlagen'], ['Dash ready 8% sooner', 'Dash 8 % früher bereit'], { dash: 0.08 }, 'dashx'],
   [['From the Dark', 'Aus dem Hinterhalt'], ['The ambush shot deals +150% instead of +100%', 'Der Hinterhalt-Schuss macht +150 % statt +100 %'], { ambush: 0.5 }, 'pipe'],
   [["Hare's Heart", 'Hasenherz'], ['When the scarf stops a hit: dash ready, +30% speed for 2s', 'Fängt der Schal einen Treffer: Dash bereit und 2 s +30 % Tempo'], { blanketRun: 0.3 }, 'haste'],
-  [['Patchwork', 'Doppelt genäht'], ['The scarf stops two hits, the SMASH fills 20% faster', 'Der Schal fängt zwei Treffer, der SMASH lädt 20 % schneller'], { blanketMore: 1, smash: 0.2 }, 'trophy'],
+  [['Patchwork', 'Doppelt genäht'], ['The scarf stops two hits, the ultimate fills 20% faster', 'Der Schal fängt zwei Treffer, die Ultimate lädt 20 % schneller'], { blanketMore: 1, smash: 0.2 }, 'trophy'],
 ];
  
 const JUNO_BC = 12; 
@@ -23602,7 +23843,7 @@ function kamKill() {
   P.fzT = KAMF.killT;
 }
  
-const QTF = { life: 5, cd: 0.5, reach: 170, dmg: 1.5, perLvl: 0.35, mark: 0.1, markT: 3 };
+const QTF = { life: 5, cd: 0.5, reach: 170, dmg: 1.2, perLvl: 0.28, mark: 0.1, markT: 3 };
 const QTUR = []; 
 const QMK = { e: null, t: 0 }; 
 function qtBuild() {
@@ -24082,7 +24323,7 @@ const TREE_P = {
       [['Wages', 'Gage'], ['+30% coins, merchants 5% cheaper', '+30 % Münzen, Händler 5 % billiger'], { pk_greed: 0.5 }, 'greed'],
       [['Second Voice', 'Zweite Stimme'], ['One more fireball in every volley', 'Ein Feuerball mehr in jeder Salve'], { pk_multi: 1 }, 'multi'],
       [['Fast Finale', 'Schnelles Finale'], ['Weapons 9% faster', 'Waffen 9 % schneller'], { pk_haste: 1 }, 'haste'],
-      [['Encore', 'Zugabe'], ['After a SMASH all weapons are 30% faster for 4 seconds', 'Nach einem SMASH sind alle Waffen 4 Sekunden lang 30 % schneller'], { encore: 1 }, 'trophy'],
+      [['Encore', 'Zugabe'], ['After an ultimate begins all weapons are 30% faster for 4 seconds', 'Nach dem Start der Ultimate sind alle Waffen 4 Sekunden lang 30 % schneller'], { encore: 1 }, 'trophy'],
     ]],
     [['Arsenal', 'Arsenal'], tArs('bow', 'cinder', WD.bow.n, WD.cinder.n, [
       ['Old Bow', 'Alter Geigenbogen'], ['Taut Hair', 'Straffes Haar'],
@@ -24390,8 +24631,8 @@ const FEAT_ACH = [
 ];
  
 FEAT_ACH.push(
-  { k: 'takt', n: ['On the Beat', 'Im Takt'], d: ['Land 10 SMASHes on the beat', '10 SMASH im Takt der Musik'], goal: 10, rew: 30, cur: () => sv.st.takt | 0 },
-  { k: 'takt2', n: ['Rhythm in the Blood', 'Rhythmus im Blut'], d: ['Land 100 SMASHes on the beat', '100 SMASH im Takt der Musik'], goal: 100, rew: 100, cur: () => sv.st.takt | 0 },
+  { k: 'takt', n: ['Grand Entrance', 'Großer Auftritt'], d: ['Unleash 10 ultimates', '10 Ultimates auslösen'], goal: 10, rew: 30, cur: () => sv.st.takt | 0 },
+  { k: 'takt2', n: ['Show Stopper', 'Star des Abends'], d: ['Unleash 100 ultimates', '100 Ultimates auslösen'], goal: 100, rew: 100, cur: () => sv.st.takt | 0 },
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
@@ -29308,7 +29549,7 @@ PKS.herb = JUNO_HERB;
 function heroThrough(ox, oy) {
   let k = 0;
   for (const e of E) if (e.a && e.see > k) k = e.see;
-  if (!k || P.cloak > 0 || dead) return;
+  if (!k || P.cloak > 0 || dead || ultAway()) return;
   const [im, fl] = bwFrame();
   g.save();
   g.globalAlpha = 0.75 * k;
@@ -29364,12 +29605,13 @@ function heroXray(ox, oy) {
 function drawHero(ox, oy) {
   if (st == 'over') return; 
   if (sogHero(ox, oy)) return;
+  if (ultAway()) return;
   bwEffekte(bwTick());
   bwZeichne(ox, oy, true);
   const [im, fl] = bwFrame(),
     lunge = P.swT > 0 ? Math.min(1, P.swT / 0.26) * 2 : 0;
   g.save();
-  g.translate((P.x - ox + W / 2 + Math.cos(P.swA || 0) * lunge) | 0, (P.y - oy + H / 2 + Math.sin(P.swA || 0) * lunge) | 0);
+  g.translate((P.x - ox + W / 2 + Math.cos(P.swA || 0) * lunge) | 0, ((P.y - oy + H / 2 + Math.sin(P.swA || 0) * lunge) | 0) - ultLift());
   if (P.stB > 0 || P.stP > 0 || P.stW > 0) {
     g.fillStyle = P.stB > 0 ? 'rgba(255,120,40,.35)' : P.stP > 0 ? 'rgba(120,255,120,.3)' : 'rgba(180,140,255,.35)';
     g.fillRect(-7, 8, 14, 3);
@@ -29379,6 +29621,8 @@ function drawHero(ox, oy) {
   else if (P.inv > 0) g.globalAlpha = 0.72 + 0.2 * Math.cos(P.t * 9);
   if (P.cloak > 0) g.globalAlpha = 0.28;
   if (P.hurtT > 0) g.globalAlpha = 0.7;
+  if (ultOn() && ULT.h == 'kam') g.globalAlpha = 1;
+  ultAura(im);
   if (im.ox) g.drawImage(im, -im.ox, 11 - im.height);
   else g.drawImage(im, -29, -35);
   if (CHAR == 'kam' && BW.rest > 0 && !bwSolo() && !(BW.rest % BW_RUND > 4 && BW.rest % BW_RUND < 6)) {
@@ -29393,7 +29637,6 @@ function drawHero(ox, oy) {
   }
   g.restore();
   nearDraw(ox, oy);
-  beatDraw(ox, oy);
   bwZeichne(ox, oy, false);
   if (bwSolo()) bwNotenK(Math.round(P.x - ox + W / 2), Math.round(P.y - oy + H / 2) - 20);
   for (const w of P.wp)
@@ -29567,6 +29810,7 @@ function draw() {
   drawFxr(ox, oy, st == 'play' ? FDT : 0);
   if (st == 'play') step21(FDT);
   gqGround(ox, oy);
+  ultFloor(ox, oy);
   drawCrumbs(ox, oy);
   mxDrawFall(ox, oy, st == 'play' ? FDT : 0);
   const list = [];
@@ -29586,7 +29830,7 @@ function draw() {
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
   featSorted(list, ox, oy);
   encSorted(list, ox, oy);
-  smashSorted(list, ox, oy);
+  ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
   heroThrough(ox, oy);
@@ -29679,6 +29923,7 @@ function draw() {
   drawLights(ox, oy);
   towerShine(ox, oy);
   warnGlow(ox, oy);
+  ultGlow(ox, oy);
   finGlow(ox, oy);
   hrtOver(ox, oy);
   fundDraw(ox, oy);
@@ -29926,6 +30171,7 @@ function drawHUD() {
   drawSmashUI();
   featHUD();
   drawTouch();
+  ultScene();
 }
 const BTN = [];
 function wrap(s, x, y, mw) {
@@ -31528,13 +31774,13 @@ function drawPause() {
     ? [
         [lefty() ? _('RIGHT', 'RECHTS') : _('LEFT', 'LINKS'), _('walk (stick where you touch)', 'laufen (Stick, wo du tippst)')],
         [lefty() ? _('LEFT', 'LINKS') : _('RIGHT', 'RECHTS'), _('dash', 'Dash')],
-        ['SMASH', _('button when the ring is full', 'Knopf, wenn der Ring voll ist')],
+        ['ULTIMATE', _('the badge, when it burns', 'das Zeichen, wenn es brennt')],
         [_('ITEM', 'ITEM'), _('the box beside it', 'das Feld daneben')],
       ]
     : [
         [klWalk(), _('walk', 'laufen')],
         [kl('dash') + (padOn ? ' / RB' : ''), _('dash', 'Dash')],
-        [kl('smash') + (padOn ? ' / LB' : ''), _('SMASH (when full)', 'SMASH (wenn voll)')],
+        [kl('smash') + (padOn ? ' / LB' : ''), _('ultimate (when full)', 'Ultimate (wenn voll)')],
         [kl('item'), _('use item (when charged)', 'Gegenstand (wenn geladen)')],
         [padOn ? 'BACK' : 'M', _('map of the floor', 'Karte der Etage')],
         ...(padOn
@@ -32326,7 +32572,7 @@ function setSl(px) {
 }
  
 const KEYDEF = { up: 'w', left: 'a', down: 's', right: 'd', dash: ' ', smash: 'e', item: 'f' };
-const KEYNAME = { up: ['Up', 'Hoch'], left: ['Left', 'Links'], down: ['Down', 'Runter'], right: ['Right', 'Rechts'], dash: ['Dash', 'Dash'], smash: ['SMASH', 'SMASH'], item: ['Use item', 'Gegenstand'] };
+const KEYNAME = { up: ['Up', 'Hoch'], left: ['Left', 'Links'], down: ['Down', 'Runter'], right: ['Right', 'Rechts'], dash: ['Dash', 'Dash'], smash: ['Ultimate', 'Ultimate'], item: ['Use item', 'Gegenstand'] };
 const KEYFIX = ['escape', 'enter', 'tab', 'p', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'meta', 'dead', 'unidentified', 'contextmenu', 'capslock'];
 const kd = (a) => (opt.keys && opt.keys[a]) || KEYDEF[a];
 const PADKEY = { dash: 'A', smash: 'X', item: 'Y' };
