@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 10.1</title>
+<title>Kamarkos' Adventures 10.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19423,6 +19423,10 @@ function smashGo() {
  
 const ULT_BOSS = 0.34;
  
+const ULT_FL = [1, 1, 1.35, 1.7],
+  ULT_HB = { kam: 0.85, qt: 1, juno: 1.35, lux: 0.8 };
+const ultBossF = () => ULT_FL[Math.min(3, DG ? DG.fl : 0)] * (ULT_HB[CHAR] || 1);
+ 
 function ultHit(e, f, ux, uy, v) {
   if (!e.a || e.dy || e.sum > 0) return;
   if (tk('smashFire')) ignite(e, 3 + lvl);
@@ -19432,7 +19436,7 @@ function ultHit(e, f, ux, uy, v) {
       h = e.hp;
     if (left <= 0) return;
  
-    hitE(e, Math.min(ultDmg(f) * (CHAR == 'lux' ? 0.7 : 1), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
+    hitE(e, Math.min(ultDmg(f) * ultBossF(), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
     if (ULT) ULT.bd = (ULT.bd || 0) + h - e.hp;
     return;
   }
@@ -20729,11 +20733,11 @@ function fmGround(ox, oy) {
   g.globalAlpha = 1;
 }
  
-function fmPic(k, t, x, y, fx, fly) {
+function fmPic(k, t, x, y, fx, fly, s = 1) {
   const im = FM_IM[k][((t * (k == 'bat' ? 9 : k == 'bug' ? 12 : k == 'skull' ? 3 : 5)) | 0) & 1], h = fly ? 7 + Math.round(Math.sin(t * 3.4) * 2) : 0;
   g.save();
   g.translate(Math.round(x), Math.round(y - h));
-  if (fx < 0) g.scale(-1, 1);
+  g.scale(fx < 0 ? -s : s, s);
   g.drawImage(im, -(im.width >> 1), -im.height);
   g.restore();
 }
@@ -20778,6 +20782,19 @@ function fmChron() {
   });
   T(s ? (s == '?' ? '???' : shortN(tl(FM[s].n), 16)) : _('STRAYS', 'FINDLINGE'), 24, 262, 8, '#ffe14d');
   T(s && s != '?' ? 'x' + q[s] : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
+}
+ 
+const FM_WALK = { bat: 0.42, snail: 0.09, pig: 0.2, toad: 0.24, hedge: 0.22, bug: 0.34, skull: 0.26, wisp: 0.3 };
+function fmCamp(by) {
+  const L = FMK.filter((k) => (sv.fm || {})[k]);
+  L.map((k, i) => {
+    const m = FM[k], w = 252 / L.length, u = (P.t * FM_WALK[k] + i * 1.37) % 4, a = Math.min(1, u), b = Math.max(0, Math.min(1, u - 2)), go = u < 1 || (u >= 2 && u < 3),
+      f = a - b, e = f * f * (3 - 2 * f), hop = !go || m.fly || k == 'snail' ? 0 : Math.abs(Math.sin(P.t * (k == 'toad' ? 5 : 9))) * (k == 'toad' ? 7 : 2);
+    return { k, m, go, hop, x: 366 + (i + 0.5) * w + (e - 0.5) * Math.min(56, w * 0.8), y: by - ((i * 5) % 3) * 2, fx: u < 2 ? 1 : -1 };
+  }).sort((p, q) => p.y - q.y).forEach((o) => {
+    shadow(o.x, o.y, 11, 3, o.m.fly ? 0.28 : 0.42);
+    fmPic(o.k, o.go || o.m.fly ? P.t : P.t * 0.3, o.x, o.y - o.hop - (o.m.fly ? 2 : 0), o.fx, 0, 2);
+  });
 }
  
 function fmRow(x, y) {
@@ -32178,6 +32195,7 @@ function drawCamp() {
     campBanners();
   }
   const keep = campShelf();
+  fmCamp(touch ? 344 : 341);
   const cm = CM(),
     cs = Math.min(40, Math.floor(262 / cm.length));
  
