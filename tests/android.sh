@@ -3,7 +3,7 @@
 set -eu
 mkdir -p test-out
 APP=io.github.kitsunexe.kamarkos
-LIVE=$(jq -r .version game/version.json)
+LIVE=$(curl -s https://raw.githubusercontent.com/kitsunexe/kamarkos-adventure/main/game/version.json | jq -r .version)
 begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; }
 wait_for() { for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$2.log; grep -q "$1" test-out/$2.log && return 0; sleep 2; done; cat test-out/$2.log; echo "missing: $1"; exit 1; }
 shot() { adb exec-out screencap -p > test-out/$1.png; }
