@@ -1,0 +1,11 @@
+<resources>
+    <string name="checking">Suche nach Updates</string>
+    <string name="loading">Lade Version %1$s: %2$d %%</string>
+    <string name="leave">Noch einmal Zurück drücken, um das Spiel zu verlassen</string>
+    <string name="new_app">Es gibt eine neue Version der App (%1$s). Deine Spielstände bleiben, wenn du sie über diese installierst.</string>
+    <string name="get">Laden</string>
+    <string name="later">Später</string>
+    <string name="save_name">Kamarkos Spielstand.txt</string>
+    <string name="saved">Gespeichert</string>
+    <string name="not_saved">Die Datei ließ sich nicht speichern</string>
+</resources>

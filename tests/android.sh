@@ -1,0 +1,26 @@
+#!/bin/bash
+# Runs inside the emulator job: the finished app starts, and an old one updates itself from GitHub.
+set -eu
+mkdir -p test-out
+APP=io.github.kitsunexe.kamarkos
+LIVE=$(jq -r .version game/version.json)
+begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; }
+wait_for() { for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$2.log; grep -q "$1" test-out/$2.log && return 0; sleep 2; done; cat test-out/$2.log; echo "missing: $1"; exit 1; }
+shot() { adb exec-out screencap -p > test-out/$1.png; }
+
+adb install release/KamarkosAdventure.apk
+begin; wait_for 'start game' finished; sleep 15; shot finished
+adb shell input keyevent 4; sleep 1; shot back
+adb uninstall $APP
+
+adb install android/app/build/outputs/apk/debug/app-debug.apk
+begin; wait_for "start game $LIVE" update; sleep 12; shot update
+node tests/android-page.mjs
+sleep 4; shot save; adb shell dumpsys activity activities > test-out/activities.txt
+grep -q 'documentsui' test-out/activities.txt || { echo 'no save dialog'; exit 1; }
+adb shell am force-stop com.google.android.documentsui || true
+adb shell svc wifi disable; adb shell svc data disable; sleep 3
+adb shell am force-stop $APP
+begin; wait_for "start game $LIVE" offline; sleep 10; shot offline
+node tests/android-page.mjs saved
+! grep -h 'E Kamarkos\|FATAL' test-out/*.log

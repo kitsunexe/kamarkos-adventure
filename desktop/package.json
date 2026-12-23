@@ -1,0 +1,24 @@
+{
+  "name": "kamarkos-adventure",
+  "productName": "Kamarkos Adventure",
+  "version": "0.0.0",
+  "description": "Kamarkos' Adventure",
+  "author": "kitsunexe",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": { "electron-updater": "^6.8.11" },
+  "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0" },
+  "build": {
+    "appId": "io.github.kitsunexe.kamarkos",
+    "files": ["main.js", "update.js", "start.html", "game/**"],
+    "electronLanguages": ["de", "en-US"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "KamarkosAdventure-Setup.${ext}", "deleteAppDataOnUninstall": false },
+    "linux": { "target": ["dir"], "icon": "build/icon.png" },
+    "publish": { "provider": "github", "owner": "kitsunexe", "repo": "kamarkos-adventure" }
+  }
+}

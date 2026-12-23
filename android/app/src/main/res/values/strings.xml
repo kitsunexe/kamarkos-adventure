@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Kamarkos\' Adventure</string>
+    <string name="checking">Checking for updates</string>
+    <string name="loading">Loading version %1$s: %2$d %%</string>
+    <string name="leave">Press back again to leave the game</string>
+    <string name="new_app">There is a new version of the app (%1$s). Your saves stay when you install it over this one.</string>
+    <string name="get">Download</string>
+    <string name="later">Later</string>
+    <string name="save_name">Kamarkos save.txt</string>
+    <string name="saved">Saved</string>
+    <string name="not_saved">The file could not be saved</string>
+</resources>

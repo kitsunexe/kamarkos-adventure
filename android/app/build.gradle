@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def app = new groovy.json.JsonSlurper().parse(file('../../app-version.json'))
+
+android {
+    namespace 'io.github.kitsunexe.kamarkos'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.kitsunexe.kamarkos'
+        minSdk 26
+        targetSdk 36
+        versionCode app.code
+        versionName app.version
+        buildConfigField 'String', 'FEED', '"https://raw.githubusercontent.com/kitsunexe/kamarkos-adventure/main/game/"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            // The key is not part of this repository. Every update has to be signed with the same one.
+            if (System.getenv('KEYSTORE_FILE')) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'kamarkos'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    lint { checkReleaseBuilds false }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

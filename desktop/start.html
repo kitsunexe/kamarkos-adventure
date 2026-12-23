@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kamarkos' Adventure</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 18px; background: #0d0a1a; color: #e8dfe4; font: 16px "Segoe UI", system-ui, sans-serif; }
+  div { width: 260px; height: 6px; background: #2a1420; }
+  i { display: block; height: 100%; width: 0; background: #dc143c; }
+</style>
+<p id="t"></p>
+<div><i id="b"></i></div>
+<script>
+  const de = navigator.language.startsWith('de');
+  t.textContent = de ? 'Suche nach Updates' : 'Checking for updates';
+  function say(v, k) {
+    t.textContent = (de ? 'Lade Version ' : 'Loading version ') + v;
+    b.style.width = k * 100 + '%';
+  }
+</script>

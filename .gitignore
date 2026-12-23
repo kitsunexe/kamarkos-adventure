@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+!desktop/build/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.pem
+android/app/src/main/assets/game/
+desktop/game/
+desktop/smoke.*
