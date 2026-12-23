@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.5</title>
+<title>Kamarkos' Adventures 9.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9416,6 +9416,21 @@ const DTR_PIC = (() => {
     L = HK.lux;
   return {
  
+    kam: [0, 1, 2, 3].map((f) =>
+      pic(15, 26, (q) => {
+        const s = [0, 1, 0, -1][f],
+          K = HK.kam;
+        for (const [c, m, h0] of [[K[1], 0, 25], [K[0], 1, 21], ['#ff9a3a', 3, 15], ['#ffe27a', 5, 9]])
+          for (let y = 0; y < h0; y++) {
+            const u = y / h0,
+              w = Math.max(1, Math.round((7 - m) * Math.pow(1 - u, 0.7) * (1 + 0.25 * Math.sin(u * 9 + f * 1.6)))),
+              x = 7 + Math.round(Math.sin(u * 4 + f * 1.6) * u * 2.4) + (u > 0.6 ? s : 0);
+            q(c, x - w, 25 - y, 2 * w, 1);
+          }
+        q(K[2], 2 + f, 4 + f * 2, 1, 2), q('#ffe27a', 12 - f, 8 - f, 1, 1);
+      }),
+    ),
+ 
     juno: [0, 1, 2, 3].map((v) =>
       pic(9, 9, (q) => {
         const g1 = v & 1 ? '#3f9a48' : '#57b85a',
@@ -9474,7 +9489,7 @@ function dashSorted(list, ox, oy) {
       g.globalAlpha = fxA();
       if (q.h == 'kam') {
  
-        const im = SMX_PIC.kam[(q.v + ((q.t * 18) | 0)) & 3],
+        const im = DTR_PIC.kam[(q.v + ((q.t * 18) | 0)) & 3],
           h = Math.max(2, Math.round(13 * k));
         g.drawImage(im, 0, 0, im.width, im.height, X - 5, Y - h + 2, 10, h);
       } else if (q.h == 'juno') {
@@ -20331,6 +20346,85 @@ function pracHud() {
   T(d, W / 2, H - 15, 8, '#fff', 'center');
 }
  
+ 
+Object.assign(BMB, {
+ 
+  foreman(e, dt, c, q) {
+    mbHalf(e, q, () => (bmSay(e, 'BACK TO WORK!', 'AN DIE ARBEIT!'), (e.sp *= 1.2)));
+    mbPlan(e, c, q, 2.7, [
+      () => {
+        const a = bmAim(e);
+        for (const i of q.half ? [-0.5, 0, 0.5] : [-0.28, 0.28]) bmStrike(e, bmLine(e.x, e.y + e.foot, a + i, 13), 0.9, { boom: 1, haz: 'gold', col: '#ffd34d' });
+        bmWind(e, 0.9, () => mbRest(e, 0.9));
+      },
+      () => bmWind(e, 0.5, () => bmFan(e, 5, 0.26, 105, { r: 4, col: '#ffd34d' })),
+      () => mbLunges(e, 2, 0.45, 210, 0.3, () => mbRest(e, 0.8)),
+    ]);
+    return bmGo(c);
+  },
+ 
+  doorman(e, dt, c, q) {
+    mbHalf(e, q, () => bmSay(e, 'NOT ON THE LIST', 'NICHT AUF DER LISTE'));
+    mbPlan(e, c, q, 2.4, [
+      () => {
+        const x = P.x,
+          y = P.y + 7;
+        bmStrike(e, mbRim(x, y, 3), 0.75, { boom: 1, col: '#c04a7a' });
+        mbAt(e, q, 0.55, () => bmStrike(e, bmSq(x, y, 1), 0.95, { boom: 1, col: '#ffd34d' }));
+        bmWind(e, 1.2, () => mbRest(e, 0.8));
+      },
+      () => (mbQuake(e, q.half ? 4 : 3, 0.55, 0.2, { col: '#c04a7a' }), bmWind(e, 0.7, () => mbRest(e, 0.9))),
+      () => mbLunges(e, q.half ? 2 : 1, 0.5, 240, 0.4, () => mbRest(e, 0.9)),
+    ]);
+    return bmGo(c);
+  },
+ 
+  suet(e, dt, c, q) {
+    mbHalf(e, q, () => (bmSay(e, 'ATTENTION!', 'STILLGESTANDEN!'), (e.sp *= 1.2)));
+    mbPlan(e, c, q, 2.8, [
+      () => {
+        const x = P.x,
+          y = P.y + 7,
+          l = Math.min(150, c.d);
+        bmStrike(e, bmSq(e.x + c.dx * l, e.y + e.foot + c.dy * l, 1), 1.05, { boom: 1, haz: 'slime', col: '#e8d8a0' });
+        bmWind(e, 0.5, () => bmDash(e, Math.atan2(y - e.y - e.foot, x - e.x), l / 0.55, 0.55, () => (mbQuake(e, q.half ? 3 : 2, 0.5, 0.2, { col: '#e8d8a0' }), mbRest(e, 1.1)), 26));
+      },
+      () => {
+        bmStrike(e, bmLine(e.x, e.y + e.foot, bmAim(e), 12), 0.85, { boom: 1, col: '#e8d8a0' });
+        bmWind(e, 0.85, () => mbRest(e, 0.7));
+      },
+      () => bmWind(e, 0.5, () => [0, 0.3].forEach((t, i) => mbAt(e, q, t, () => bmFan(e, 3 + i, 0.32, 90, { r: 4, col: '#f0e0a8' })))),
+    ]);
+    return bmGo(c);
+  },
+ 
+  gristle(e, dt, c, q) {
+    mbHalf(e, q, () => (bmSay(e, 'INTO THE POT!', 'AB IN DEN TOPF!'), (e.sp *= 1.15)));
+    mbPlan(e, c, q, 2.5, [
+      () => bmWind(e, 0.45, () => bmFan(e, q.half ? 3 : 2, 0.45, 150, { r: 4, col: '#dfe6f0', b: { k: 'back', t: 0.8, s: 150, e } })),
+      () => mbLunges(e, q.half ? 3 : 2, 0.42, 225, 0.28, () => mbRest(e, 1)),
+      () => {
+        [0, 0.35, 0.7].forEach((t) => mbAt(e, q, t, () => bmStrike(e, mbHero(1), 0.9, { boom: 1, haz: 'fire', col: '#ff9a4d' })));
+        bmWind(e, 0.8, () => mbRest(e, 0.6));
+      },
+    ]);
+    return bmGo(c, 0.9);
+  },
+ 
+  taster(e, dt, c, q) {
+    mbHalf(e, q, () => bmSay(e, 'SECOND HELPING!', 'NACHSCHLAG!'));
+    mbPlan(e, c, q, 2.7, [
+      () => (bmSay(e, 'BURP', 'RÜLPS'), bmWind(e, 0.6, () => [0, 0.18, 0.36].forEach((t, i) => mbAt(e, q, t, () => bmFan(e, 3 + i, 0.24, 110 - i * 15, { r: 4, col: '#b8e060', life: 1.8 }))))),
+      () => {
+        for (let i = 0; i < (q.half ? 6 : 4); i++) mbAt(e, q, i * 0.28, () => bmStrike(e, i % 2 ? bmSq(P.x + (R() - 0.5) * 130, P.y + 7 + (R() - 0.5) * 90, 1) : mbHero(1), 0.95, { boom: 1, haz: 'slime', col: '#b8e060' }));
+        bmWind(e, 0.7, () => mbRest(e, 0.9));
+      },
+      () => mbLunges(e, 1, 0.5, 200, 0.45, () => (bmRing(e, q.half ? 12 : 8, 80, { r: 4, col: '#b8e060' }), mbRest(e, 1))),
+    ]);
+    return bmGo(c);
+  },
+});
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -20606,7 +20700,7 @@ function drawSorted(ox, oy, list) {
         list.push([y * RT + 14, () => quietThing(X, Y, kind, x, y, pal) || drawBigProp(X, Y, kind, x, y, pal) || drawThing(g, X, Y, kind, P.t, pal)]);
       }
     }
-  list.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]());
+  list.sort((a, b) => a[0] - b[0]).forEach((o) => drawSafe(o[1]));
 }
  
 const LC = mk(W / 2, H / 2, () => {});
@@ -34196,8 +34290,32 @@ P = { t: 0, wp: [], ps: {}, x: 0, y: 0, fx: 1, inv: 0, dcd: 0, dash: 0, hp: 1, m
 time = 0;
 let last = performance.now();
 document.documentElement.lang = opt.lang;
+ 
+let SVN = 0;
+const SAFE_SAID = new Set();
+g.save = function () {
+  SVN++;
+  CanvasRenderingContext2D.prototype.save.call(this);
+};
+g.restore = function () {
+  if (SVN > 0) SVN--;
+  CanvasRenderingContext2D.prototype.restore.call(this);
+};
+function drawSafe(f) {
+  const n = SVN;
+  try {
+    f();
+  } catch (e) {
+    while (SVN > n) g.restore();
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    const k = String(e && e.stack ? e.stack : e).slice(0, 300);
+    if (!SAFE_SAID.has(k) && SAFE_SAID.size < 40) SAFE_SAID.add(k), console.error(k);
+  }
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  while (SVN > 0) g.restore();
   let dt = Math.min(0.05, (now - last) / 1000);
   smoothWatch(now - last);
   last = now;
@@ -34259,7 +34377,7 @@ function frame(now) {
       updTrans(dt);
       if (TRANS && TRANS.floor == null) drawTrans();
       else {
-        draw();
+        drawSafe(draw);
         if (TRANS) {
           sogOut();
         }
@@ -34269,7 +34387,7 @@ function frame(now) {
       if (floorBanner > 0) floorBanner -= dt;
       if (hs > 0) hs = Math.max(0, hs - dt * 60);
       else update(dt);
-      draw();
+      drawSafe(draw);
     }
   }
  
