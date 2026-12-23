@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 8.9</title>
+<title>Kamarkos' Adventures 9.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -20180,6 +20180,132 @@ function ultWhite(im) {
   return ULT_WH.set(im, c), c;
 }
  
+let PRAC = null;
+function pracStart(k) {
+  if (PRAC || SAVEHOLD || !CHARS[k] || !CHARS[k].u()) return;
+  save();
+  PRAC = { ch: CHAR, k, sv: JSON.stringify(sv), best, pact: PACT, bio: FEAT.bio, tw: FEAT.towerNext, t: 0, n: 0, add: 0 };
+  SAVEHOLD = true;
+  CHAR = k;
+  FEAT.resume = null;
+  FEAT.towerNext = 0;
+ 
+  PRAC.B = [-1].concat(BOSSES.map((q, i) => i).filter((i) => besKnown(BOSSES[i])));
+  PRAC.i = 0;
+  st = 'play';
+  startRun();
+  pracGo();
+}
+ 
+function pracGo() {
+  const bi = PRAC.B[PRAC.i];
+  ULT = null;
+  FIGHT = null;
+  for (const a of [E, PR, NUM, Z, PK]) for (const o of a) o.a = 0;
+  GN = 0;
+  bossAlive = false;
+  FEAT.bio = 'crypt';
+  newFloor(bi < 0 ? 2 : BOSS_TIERS.findIndex((q) => q.includes(bi)), (Math.random() * 1e9) | 0);
+  let r;
+  if (bi < 0) {
+    const L = DG.rooms.filter((q) => q.type == 'arena');
+    r = L.find((q) => q.nc == 1 && !q.cage && !q.enc) || L[0] || DG.rooms.find((q) => q.type != 'boss' && q.type != 'start');
+    r.cage = r.enc = null;
+  } else (DG.boss = bi), (r = DG.bossRoom);
+  enterRoom(r);
+  if (!FIGHT) startFight(r);
+  if (bi < 0) {
+    PRAC.L = r.waves.flat().filter((q) => q.k && !q.mini).map((q) => q.k);
+    if (!PRAC.L.length) PRAC.L = DG.pool.slice();
+  }
+  r.plan = null;
+  INTRO = TRANS = null;
+  floorBanner = 0;
+  lvl = 12;
+  P.sm = 1;
+  P.inv = 1.5;
+  PRAC.gone = PRAC.d = 0;
+  PRAC.u = null;
+}
+function pracNext() {
+  if (PRAC.B.length < 2) return void num(P.x, P.y - 30, _('MEET A BOSS FIRST', 'ERST EINEN BOSS TREFFEN'), '#c9bfe0');
+  PRAC.i = (PRAC.i + 1) % PRAC.B.length;
+  sfx.dash();
+  pracGo();
+}
+function pracTick(dt) {
+  if (st != 'play' || !DG) return pracEnd();
+  const r = FIGHT, bs = PRAC.B[PRAC.i] >= 0;
+ 
+  if (ULT && ULT.P === P && PRAC.u !== ULT) (PRAC.u = ULT), (PRAC.w0 = sumW.smash || 0), (PRAC.k0 = kills);
+  if (PRAC.u) (PRAC.d = Math.round((sumW.smash || 0) - PRAC.w0)), (PRAC.kl = kills - PRAC.k0);
+  const z = bs && E.find((e) => e.a && e.boss && !e.dy);
+  if (z) {
+    PRAC.mhp = z.mhp;
+ 
+    if (!(ULT && ULT.P === P) && z.hp < z.mhp * 0.5) z.hp = z.mhp;
+  }
+  if (!r || (bs && !z)) {
+    if ((PRAC.gone = (PRAC.gone || 0) + dt) > 2.2) pracGo();
+    P.hp = P.max;
+    return;
+  }
+  PRAC.gone = 0;
+  PRAC.t += dt;
+ 
+  r.waves = [[]];
+  r.spawnT = 99;
+  r.plan = null;
+  let n = 0;
+  for (const e of E) if (e.a && !e.dy) n++;
+  if ((PRAC.add -= dt) <= 0 && !bs && n < 9 && !(ULT && ULT.t < ULT_IN)) (PRAC.add = n < 5 ? 0.25 : 0.6), spawnWave([{ k: PRAC.L[(Math.random() * PRAC.L.length) | 0] }], r);
+  P.hp = P.max;
+  xp = pending = 0;
+  achT = 9;
+  if (!(ULT && ULT.P === P)) {
+    const a = P.sm || 0;
+    P.sm = Math.min(1, a + dt / 4);
+    if (a < 1 && P.sm >= 1) sfx.ready(), (ULTB.p = 1);
+  }
+}
+function pracEnd() {
+  const Q = PRAC;
+  if (!Q) return;
+  PRAC = null;
+  ULT = null;
+  FIGHT = null;
+  INTRO = TRANS = null;
+  for (const a of [E, PR, NUM, Z, PK]) for (const o of a) o.a = 0;
+  GN = 0;
+ 
+  const o = JSON.parse(Q.sv);
+  for (const f in sv) if (!(f in o)) delete sv[f];
+  Object.assign(sv, o);
+  best = Q.best;
+  PACT = Q.pact;
+  CHAR = Q.ch;
+  FEAT.bio = Q.bio;
+  FEAT.towerNext = Q.tw;
+  SAVEHOLD = false;
+  achT = 1.5;
+  shake = 0;
+  st = 'tree';
+}
+function pracHud() {
+  if (!PRAC) return;
+  const bi = PRAC.B[PRAC.i], n = bi < 0 ? _('FOES', 'GEGNER') : bossName(bi).toUpperCase(), one = PRAC.B.length < 2,
+    s = one ? n : '< ' + n + ' >', h2 = (touch ? 'PAUSE: ' : 'ESC: ') + _('BACK', 'ZURÜCK') + (one || touch ? '' : '  M: ' + _('NEXT', 'NÄCHSTER')),
+    d = PRAC.u ? _('LAST ULTIMATE: ', 'LETZTE ULTIMATE: ') + (bi < 0 ? PRAC.kl + _(' DEFEATED, ', ' BESIEGT, ') + PRAC.d + _(' DAMAGE', ' SCHADEN') : Math.min(100, Math.round((PRAC.d / (PRAC.mhp || 1)) * 100)) + _(' % OF ITS LIFE', ' % SEINES LEBENS')) : _('PRACTICE', 'ÜBUNG'),
+    L = [s, h2], w = Math.max(...L.map((q) => q.length)) * 8 + 16, x = touch ? W - w - 8 : 8, y = touch ? 102 : H - 66;
+  box(x, y, w, 32, hc(), 'rgba(13,10,26,.88)');
+  T(s, x + w / 2, y + 14, 8, '#fff', 'center');
+  T(h2, x + w / 2, y + 26, 8, '#c9bfe0', 'center');
+  if (!one) BTN.push({ x: x - 4, y: y - 4, w: w + 8, h: 40, fn: pracNext });
+  const w2 = d.length * 8 + 16;
+  box((W - w2) / 2, H - 28, w2, 18, hc(), 'rgba(13,10,26,.88)');
+  T(d, W / 2, H - 15, 8, '#fff', 'center');
+}
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -22052,6 +22178,7 @@ function runSaved() {
   }
 }
 function runDrop() {
+  if (SAVEHOLD) return;
   try {
     localStorage.removeItem(SAVE_K);
   } catch (e) {}
@@ -23354,6 +23481,7 @@ function updTips(dt) {
   else if (!s.item && ACTS.k && ACTS.ch >= actC(ACTS.k) && FIGHT) show('item', 8);
 }
 function drawTip() {
+  if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
   const s = TIP_TX[TIP.k](),
     w = s.length * 8 + 20;
@@ -24385,6 +24513,7 @@ function trKey(k) {
   else if (k == 'r') trReset();
   else if (k == 'b') trBuild();
   else if (k == 'f') trPage();
+  else if (k == 'p' && TV.pg == 2) pracStart(TV.k);
 }
 function trBuild() {
   const t = trOf(TV.k);
@@ -24467,6 +24596,7 @@ function drawTree() {
   });
  
   [[8, _('WEAPONS', 'WAFFEN')], [142, _('TALENTS', 'TALENTE')], [276, 'ULTIMATE']].forEach(([x, l], p) => btn(x, 326, 126, 24, () => trPage(p), l + (p == (TV.pg + 1) % 3 && !touch ? ' (F)' : ''), TV.pg == p ? H_.col : '#5a4a8a'));
+  if (TV.pg == 2) btn(276, 290, 126, 26, () => pracStart(k), _('TRY IT', 'TESTEN') + (touch ? '' : ' (P)'), '#ffe14d');
  
   trHex(ROOT[0], ROOT[1], 27, '#07050e');
   trHex(ROOT[0], ROOT[1], 25, H_.col);
@@ -30448,6 +30578,7 @@ function drawHUD() {
   lvPlates();
   drawStarBanner();
   drawSmashUI();
+  pracHud();
   featHUD();
   drawTouch();
   ultScene();
@@ -31865,6 +31996,7 @@ const LEFT_IC = {
   enc: ['..####..', '.##..##.', '....##..', '...##...', '........', '...##...'],
 };
 function mapOpen() {
+  if (PRAC) return pracNext();
   if (st != 'play' || !DG || !ROOM || TRANS || INTRO) return;
   MAPV.on = 1;
   MAPV.cv = null;
@@ -34065,12 +34197,15 @@ function frame(now) {
     } else if (hit(1) && st == 'pause') st = 'play';
     if (bt(8) && !MAPV.back) st == 'pause' && MAPV.on ? ((MAPV.on = 0), (st = 'play')) : mapOpen();
     MAPV.back = bt(8);
+    if (st == 'tree' && TV.pg == 2 && bt(4) && !PF.lb) (PF.lb = 1), pracStart(TV.k);
+    PF.lb = bt(4);
     featPad(hit);
     padMenu(hit, BL);
     if (now.some((q) => q)) padUsed();
     if (st == 'play' && hit(0)) skipIntro();
     padPrev = now;
   }
+  if (PRAC) pracTick(dt);
   if (st == 'play') {
     if (TRANS) {
       updTrans(dt);
