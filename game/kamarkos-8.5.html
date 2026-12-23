@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 8.3</title>
+<title>Kamarkos' Adventures 8.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19348,12 +19348,23 @@ function smashGo() {
   snd('ult_' + CHAR);
 }
  
+const ULT_BOSS = 0.34;
+ 
 function ultHit(e, f, ux, uy, v) {
   if (!e.a || e.dy || e.sum > 0) return;
   if (tk('smashFire')) ignite(e, 3 + lvl);
   if (tk('smashIce')) e.fz = Math.max(e.fz, e.boss ? 1 : 2.5);
+  if (e.boss) {
+    const left = e.mhp * ULT_BOSS - (ULT ? ULT.bd || 0 : 0),
+      h = e.hp;
+    if (left <= 0) return;
+ 
+    hitE(e, Math.min(ultDmg(f) * (CHAR == 'lux' ? 0.7 : 1), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
+    if (ULT) ULT.bd = (ULT.bd || 0) + h - e.hp;
+    return;
+  }
   hitE(e, ultDmg(f) * (e.mini ? 1.3 : 1), 'smash', ux * v, uy * v);
-  if (e.boss || e.mini) return;
+  if (e.mini) return;
   if (e.dy) launch(e, ux, uy, 380);
   else if (v > 150) plungeSmash(e, ux, uy);
 }
@@ -19695,7 +19706,8 @@ function ultOver(ox, oy) {
       const w = Math.max(1, Math.round((17 + 2 * Math.sin(P.t * 30)) * on));
       for (const [k, c, a] of [[1.35, HK.qt[1], 0.4], [1, HK.qt[0], 0.55], [0.62, HK.qt[2], 0.75], [0.28, '#ffffff', 0.95]]) {
         const q = Math.max(1, Math.round(w * k));
-        g.globalAlpha = a * fxA();
+ 
+        g.globalAlpha = a * fxA() * (Math.abs(U.x - P.x) < 30 && P.y < U.y + 10 ? 0.45 : 1);
         g.fillStyle = c;
         g.fillRect(X - q, top + 20, 2 * q, Y - top - 20);
         g.fillRect(X - q - 3, Y - 3, 2 * q + 6, 5), g.fillRect(X - q + 2, Y + 2, 2 * q - 4, 3);
@@ -19767,6 +19779,21 @@ function ultScene() {
     T(tl(CHARS[ULT.h].n && CHARS[ULT.h].n.map ? CHARS[ULT.h].n : [CHARS[ULT.h].n, CHARS[ULT.h].n]), tx - 116, y0 + 86, 8, C[2]);
   }
   g.restore();
+}
+ 
+const ULTM = { h: '', t0: 0 };
+function ultMenu() {
+  if (ULTM.h != CHAR) (ULTM.h = CHAR), (ULTM.t0 = P.t);
+  const u = (P.t - ULTM.t0) % 13, on = u > 7;
+  box(33, 288, 26, 26, on ? hc(2) : '#5a4a8a', on ? mixC(hc(1), '#0d0a1a', 0.4) : 'rgba(13,10,26,.8)');
+  g.drawImage(ULT_IC[CHAR], 46 - (ULT_IC[CHAR].width >> 1), 301 - (ULT_IC[CHAR].height >> 1));
+  BTN.push({ x: 28, y: 286, w: 36, h: 30, fn: () => (ULTM.t0 = P.t - (on ? 0 : 7.01)) });
+  return on;
+}
+function ultPause(x, y) {
+  g.drawImage(ULT_IC[CHAR], x, y + 1, ULT_IC[CHAR].width * 2, ULT_IC[CHAR].height * 2);
+  T(tl(ULT_D[CHAR].n), x + 44, y + 10, 8, hc(2));
+  wrapIn(tl(ULT_D[CHAR].d), x + 44, y + 22, 33, '#8d99ae');
 }
  
 const ULTB = { p: 0, im: {} };
@@ -31175,8 +31202,10 @@ function drawTitle() {
     mbtn(R ? 496 : 354, 102 + row * ts, R || m.half ? 120 : 262, ts - 8, m, i, msel);
   });
   featTitleInfo(84);
-  let ty = wrapCC(tl(hc.g), 485, 286, 296, '#c9bfe0');
-  wrapCC(golemOn(CHAR) ? tl(GOLEMS[CHAR].n) + _(', level ', ', Stufe ') + golemLv(CHAR) : gqKnown() ? gqLine(CHAR) : '', 485, ty, 296, '#d0995c');
+  const um = ultMenu();
+  if (um) T('ULTIMATE: ' + tl(ULT_D[CHAR].n), 485, 286, 8, HK[CHAR][2], 'center'), wrapCC(tl(ULT_D[CHAR].d), 485, 299, 272, '#c9bfe0');
+  let ty = um ? 0 : wrapCC(tl(hc.g), 485, 286, 296, '#c9bfe0');
+  if (!um) wrapCC(golemOn(CHAR) ? tl(GOLEMS[CHAR].n) + _(', level ', ', Stufe ') + golemLv(CHAR) : gqKnown() ? gqLine(CHAR) : '', 485, ty, 296, '#d0995c');
   statStrip(H - 27);
   if (touch && canFull()) btn(10, 8, 120, 24, goFull, _('FULLSCREEN', 'VOLLBILD'), '#4de3ff');
 }
@@ -31876,7 +31905,7 @@ function drawPause() {
   }
   g.fillStyle = '#2a1d4a';
   g.fillRect(30, 228, 316, 1);
-  wrapIn(_('Your weapons strike by themselves. The rooms branch out; fight rooms lock until every monster is down. The boss waits at the far end.', 'Deine Waffen schlagen von selbst zu. Die Räume verzweigen sich; Kampfräume schließen sich, bis alle Monster liegen. Der Boss wartet ganz hinten.'), 30, 244, 39, '#8d99ae');
+  ultPause(30, 232);
   btn(376, 70, 246, 32, () => (st = 'play'), _('RESUME (P)', 'WEITER (P)'), '#ffe14d', 'play');
   btn(
     376,
