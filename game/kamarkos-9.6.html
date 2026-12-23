@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.4</title>
+<title>Kamarkos' Adventures 9.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9416,6 +9416,21 @@ const DTR_PIC = (() => {
     L = HK.lux;
   return {
  
+    kam: [0, 1, 2, 3].map((f) =>
+      pic(15, 26, (q) => {
+        const s = [0, 1, 0, -1][f],
+          K = HK.kam;
+        for (const [c, m, h0] of [[K[1], 0, 25], [K[0], 1, 21], ['#ff9a3a', 3, 15], ['#ffe27a', 5, 9]])
+          for (let y = 0; y < h0; y++) {
+            const u = y / h0,
+              w = Math.max(1, Math.round((7 - m) * Math.pow(1 - u, 0.7) * (1 + 0.25 * Math.sin(u * 9 + f * 1.6)))),
+              x = 7 + Math.round(Math.sin(u * 4 + f * 1.6) * u * 2.4) + (u > 0.6 ? s : 0);
+            q(c, x - w, 25 - y, 2 * w, 1);
+          }
+        q(K[2], 2 + f, 4 + f * 2, 1, 2), q('#ffe27a', 12 - f, 8 - f, 1, 1);
+      }),
+    ),
+ 
     juno: [0, 1, 2, 3].map((v) =>
       pic(9, 9, (q) => {
         const g1 = v & 1 ? '#3f9a48' : '#57b85a',
@@ -9474,7 +9489,7 @@ function dashSorted(list, ox, oy) {
       g.globalAlpha = fxA();
       if (q.h == 'kam') {
  
-        const im = SMX_PIC.kam[(q.v + ((q.t * 18) | 0)) & 3],
+        const im = DTR_PIC.kam[(q.v + ((q.t * 18) | 0)) & 3],
           h = Math.max(2, Math.round(13 * k));
         g.drawImage(im, 0, 0, im.width, im.height, X - 5, Y - h + 2, 10, h);
       } else if (q.h == 'juno') {
@@ -14967,6 +14982,8 @@ bbBoss('mephisto', {
     () => {
       if (c.ph) return bbVanish(e, q, 2, () => (bmRing(e, 14, 95, { r: 4 }), mbRest(e, 1)));
       bmSay(e, 'PAGE BY PAGE', 'SEITE FÜR SEITE');
+ 
+      mbAt(e, q, 1.1, () => bmFan(e, 5, 0.42, 72, { r: 4, col: '#f0e4c8', b: { wave: 1 } }));
       bmWind(e, 0.7, () => bbCall(e, [['pr_boar', 'wr_ram', 'lu_hexcat', 'glut_hog', 'bm_scorpion'][(q.p = (q.p | 0) + 1) % 5]], 1));
     },
   ],
@@ -15371,6 +15388,13 @@ function bossAct(e, dt, dx, dy, d, ux, uy) {
     case 2: 
       for (let k = 0; k < (ph ? 16 : 11); k++) later(k * 0.045, () => e.a && !e.dy && eshotC(e.x - 10, e.y - 6, a0 + (k - 6) * 0.09, 130, e.k, col, 4, fx));
       e.cd = ph ? 2 : 2.8;
+ 
+      if ((e.sumN = (e.sumN | 0) + 1) % 2 == 0)
+        later(1.05, () => {
+          if (!e.a || e.dy || e.mid > 0 || !FIGHT) return;
+          bmStrike(e, bmLine(e.x, e.y + e.foot, Math.atan2(P.y + 7 - e.y - e.foot, P.x - e.x), 16), 0.85, { boom: 1, haz: 'fire', col });
+          sfx.roar(e.x, e.y, 1.1);
+        });
       break;
     case 3: 
       ringS(ph ? 16 : 12, 80, time, fx);
@@ -20597,7 +20621,7 @@ function drawSorted(ox, oy, list) {
         list.push([y * RT + 14, () => quietThing(X, Y, kind, x, y, pal) || drawBigProp(X, Y, kind, x, y, pal) || drawThing(g, X, Y, kind, P.t, pal)]);
       }
     }
-  list.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]());
+  list.sort((a, b) => a[0] - b[0]).forEach((o) => drawSafe(o[1]));
 }
  
 const LC = mk(W / 2, H / 2, () => {});
@@ -30502,8 +30526,16 @@ function drawBossBar(e) {
   r('#0d0a14', x + w + 3, y, 2, 8), r('#c8404a', x + w + 2, y + 2, 1, 4);
  
   const im = bossFace(e.k), X = x - 34, Y = 26 + sh;
+ 
+  const Zf = ZOOM(), Tf = HZ[e.k], under = (o, up, hw) => {
+    const a = (o.x - CAM.x) * Zf + W / 2, b = (o.y - CAM.y) * Zf + H / 2;
+    return b - up * Zf < Y + 30 && b + 12 * Zf > Y && a + hw * Zf > X - 2 && a - hw * Zf < X + 30;
+  }, tf = under(e, Tf ? Tf.hh * 0.75 : 30, 14) || under(P, 18, 9) ? 0.22 : 1;
+  BBAR.f = BBAR.f === undefined ? tf : BBAR.f + (tf - BBAR.f) * Math.min(1, FDT * 7);
+  g.save(), (g.globalAlpha *= BBAR.f);
   r('#0d0a14', X - 2, Y - 2, 32, 32), r(low ? '#ffb347' : '#c8404a', X - 1, Y - 1, 30, 30), r('#1c1226', X, Y, 28, 28);
   if (im) g.drawImage(im, X, Y);
+  g.restore();
  
   const s = bossName(e.bi), n = s.length * 8 + 12, N = Math.round(W / 2 + 14 - n / 2);
   const to = bbarBehind(e, n) ? 0.12 : 1;
@@ -34179,8 +34211,32 @@ P = { t: 0, wp: [], ps: {}, x: 0, y: 0, fx: 1, inv: 0, dcd: 0, dash: 0, hp: 1, m
 time = 0;
 let last = performance.now();
 document.documentElement.lang = opt.lang;
+ 
+let SVN = 0;
+const SAFE_SAID = new Set();
+g.save = function () {
+  SVN++;
+  CanvasRenderingContext2D.prototype.save.call(this);
+};
+g.restore = function () {
+  if (SVN > 0) SVN--;
+  CanvasRenderingContext2D.prototype.restore.call(this);
+};
+function drawSafe(f) {
+  const n = SVN;
+  try {
+    f();
+  } catch (e) {
+    while (SVN > n) g.restore();
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    const k = String(e && e.stack ? e.stack : e).slice(0, 300);
+    if (!SAFE_SAID.has(k) && SAFE_SAID.size < 40) SAFE_SAID.add(k), console.error(k);
+  }
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  while (SVN > 0) g.restore();
   let dt = Math.min(0.05, (now - last) / 1000);
   smoothWatch(now - last);
   last = now;
@@ -34242,7 +34298,7 @@ function frame(now) {
       updTrans(dt);
       if (TRANS && TRANS.floor == null) drawTrans();
       else {
-        draw();
+        drawSafe(draw);
         if (TRANS) {
           sogOut();
         }
@@ -34252,7 +34308,7 @@ function frame(now) {
       if (floorBanner > 0) floorBanner -= dt;
       if (hs > 0) hs = Math.max(0, hs - dt * 60);
       else update(dt);
-      draw();
+      drawSafe(draw);
     }
   }
  
