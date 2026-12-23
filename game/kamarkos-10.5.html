@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 10.3</title>
+<title>Kamarkos' Adventures 10.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3077,6 +3077,7 @@ function startRun() {
   NP.length = 0;
   achT = 1.5;
   initComps();
+  fmStart();
   DG = null;
   ROOM = null;
   TRANS = null;
@@ -4705,17 +4706,20 @@ function update(dt) {
     }
     P.dvx = ml > 0.1 ? mx : P.fx;
     P.dvy = ml > 0.1 ? my : 0;
+    rollPlan();
     sfx.dash();
   }
   P.trv = Math.max(0, Math.min(1, (P.trv || 0) + (FIGHT || !P.mv ? -4 : 1.2) * dt));
   const spd = P.sp * (1 + 0.35 * P.trv) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1) * (ultOn() ? (ULT.h == 'kam' ? 1.35 : ULT.h == 'juno' ? 1.7 : 1) : 1);
   if (P.dash > 0) {
+    const rt = Math.min(dt, P.dash) * P.sp * CONFIG.dashMul * (P.roll ? P.rollK : 1);
     P.dash -= dt;
-    moveBox(P, P.dvx * P.sp * CONFIG.dashMul * dt, P.dvy * P.sp * CONFIG.dashMul * dt, 7, 5, 'h');
+    moveBox(P, P.dvx * rt, P.dvy * rt, 7, 5, P.roll ? 'r' : 'h');
     perkDash(dt);
  
     if (FIGHT) for (const w of P.wp) if (w.id == 'cinder' && w.evo) layCinder(P.x, P.y + 7, w);
-  } else moveBox(P, mx * spd * dt, my * spd * dt, 7, 5, 'h');
+  } else if (P.roll && !heroFree(P.x, P.y)) rollOut(dt);
+  else (P.roll = 0), moveBox(P, mx * spd * dt, my * spd * dt, 7, 5, 'h');
   updateRoom(dt);
   wishTick();
   encUpd(dt);
@@ -7281,7 +7285,7 @@ function genFloor(fl) {
     for (let y = 0; y < WH; y++)
       for (let x = 0; x < RW; x++) {
         const c = S.grid[y][x];
-        ZW[y * RW + x] = c == '#' || c == 't' || c == 'p' ? 1 : 0;
+        ZW[y * RW + x] = c == 'p' ? 2 : c == '#' || c == 't' ? 1 : 0;
         ZL[y * RW + x] = c == '~' ? 1 : 0;
       }
     FLOW = new Int16Array(N);
@@ -7291,6 +7295,9 @@ function genFloor(fl) {
     const cands = rooms.filter((r) => r.type == 'arena' && r.nc == 1 && r.d >= 2),
       cg = cands.length ? cands[(R() * cands.length) | 0] : null;
     if (cg && FEAT.cage) cg.cage = { k: FEAT.cage, t: 0, free: 0 };
+ 
+    const c2 = cands.length > 1 && FEAT.cage2 ? cands[(cands.indexOf(cg) + 1) % cands.length] : null;
+    if (c2) c2.cage = { k: FEAT.cage2, t: 0, free: 0 };
     const sh = rooms.find((r) => r.shop),
       ap = actPool(),
       ak = ap[(R() * ap.length) | 0];
@@ -8211,6 +8218,8 @@ function shopSwap(z) {
 function tileSolid(x, y, mode) {
   if (x < 0 || y < 0 || x >= RW || y >= WH) return true;
   const i = y * RW + x;
+ 
+  if (mode == 'r') return !!(ZW[i] == 1 || ZG[i] || ZL[i]);
   if (ZW[i] || ZG[i]) return true;
   if (mode == 'f') return false;
   return !!(ZL[i] || (ZP[i] && !ZB[i]));
@@ -8242,6 +8251,54 @@ function moveBox(o, dx, dy, foot, hw, mode) {
     }
   }
   return hit;
+}
+ 
+const ROLL_MORE = 56; 
+const heroFree = (x, y) => boxFree(x, y + 7, 5, 3, 'h');
+ 
+function rollPlan() {
+  const D = P.sp * CONFIG.dashMul * CONFIG.dashDur, o = { x: P.x, y: P.y };
+ 
+  const fl = (x, y) => FLOW[Math.floor((y + 7) / RT) * RW + Math.floor(x / RT)] < 9999, X0 = Math.floor(P.x / RT), Y0 = Math.floor((P.y + 7) / RT);
+  let n = 0;
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (FLOW[(Y0 + j) * RW + X0 + i] < 9999) n++;
+  P.roll = 1;
+  P.rollK = 1;
+  let last = 0;
+  for (let d = 2; d <= D + ROLL_MORE; d += 2) {
+    const x = o.x, y = o.y;
+    moveBox(o, P.dvx * 2, P.dvy * 2, 7, 5, 'r');
+    const free = heroFree(o.x, o.y) && (n < 13 || fl(o.x, o.y));
+    if (free) last = d;
+    if (d >= D && free) return void (P.rollK = d < D + 2 ? 1 : (d + 1) / D);
+    if (o.x == x && o.y == y) {
+ 
+      if (free) return;
+      break;
+    }
+  }
+ 
+  if (last > 8) P.rollK = last / D;
+  else P.roll = 0;
+}
+ 
+function rollOut(dt) {
+  if (!P.roll || P.dash > 0) return;
+  if (heroFree(P.x, P.y)) return void (P.roll = 0);
+  let b = null, bd = 1e9;
+  for (let r = 4; r <= 64 && !b; r += 4)
+    for (let a = 0; a < 16; a++) {
+      const x = P.x + Math.cos((a / 16) * PI2) * r, y = P.y + Math.sin((a / 16) * PI2) * r;
+      if (!heroFree(x, y)) continue;
+      const o = { x: P.x, y: P.y };
+      moveBox(o, x - P.x, y - P.y, 7, 5, 'r');
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d < 1 && r < bd) (b = [x, y]), (bd = r);
+    }
+  if (!b) return void (P.roll = 0);
+  const m = Math.min(1, (260 * dt) / bd);
+  P.x += (b[0] - P.x) * m;
+  P.y += (b[1] - P.y) * m;
 }
  
 function buildFlow() {
@@ -20584,6 +20641,7 @@ function fmJoin(z) {
   P.fm.push({ k, x: z.cx, y: z.cy, t: 0, cd: 1.5, fx: 1, n: 0, up: 0.8 });
   sv.fm = sv.fm || {};
   const fresh = !sv.fm[k];
+  if ((sv.fm[k] | 0) + 1 == FM_FAV) TOASTS.push({ t: 5, n: _('Choose it in the chronicle', 'In der Chronik wählbar'), r: 0, h: tl(m.n).toUpperCase() + _(' TRUSTS YOU', ' VERTRAUT DIR'), im });
   sv.fm[k] = (sv.fm[k] | 0) + 1;
   if (fresh) {
  
@@ -20765,6 +20823,23 @@ function fmSorted(list, ox, oy) {
     }]);
   }
 }
+ 
+const FM_FAV = 3;
+const fmFav = () => (FM[sv.fav] && ((sv.fm || {})[sv.fav] | 0) >= FM_FAV ? sv.fav : null);
+let FM_SEL = null;
+function fmStart() {
+  const k = PRAC ? null : fmFav();
+  if (k) P.fm = [{ k, x: P.x, y: P.y, t: 0, cd: 1.5, fx: 1, n: 0, up: 0.8 }];
+}
+function fmChoose(k) {
+  FM_SEL = k;
+  if (((sv.fm || {})[k] | 0) < FM_FAV) return void sfx.dash();
+  sv.fav = sv.fav == k ? null : k;
+  if (sv.fav) snd('fm_yes');
+  else sfx.dash();
+  save();
+}
+const FM_HEART = bedPic(['rr.rr', 'rRrrr', '.rrr.', '..r..'], { r: '#ff5a6a', R: '#ffd0d4' });
 const fmSeen = () => FMK.filter((k) => (sv.fm || {})[k]).length;
  
 function fmChron() {
@@ -20779,9 +20854,13 @@ function fmChron() {
     if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 23, 1);
     g.drawImage(on ? im : silOf(im), x + 11 - (im.width >> 1), y + 13 - (im.height >> 1));
     if (hovered(x, y, 23, 26)) s = on ? k : '?';
+    if (!on) return;
+    BTN.push({ x, y, w: 23, h: 26, fn: () => fmChoose(k) });
+    if (fmFav() == k) g.drawImage(FM_HEART, x + 14, y + 1);
   });
+  if (!s && FM_SEL) s = FM_SEL;
   T(s ? (s == '?' ? '???' : shortN(tl(FM[s].n), 16)) : _('STRAYS', 'FINDLINGE'), 24, 262, 8, '#ffe14d');
-  T(s && s != '?' ? 'x' + q[s] : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
+  T(s && s != '?' ? (q[s] < FM_FAV ? q[s] + '/' + FM_FAV + _(' FREED', ' BEFREIT') : fmFav() == s ? _('COMES ALONG', 'KOMMT MIT') : _('TAKE ALONG?', 'MITNEHMEN?')) : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
 }
  
 const FM_WALK = { bat: 0.42, snail: 0.09, pig: 0.2, toad: 0.24, hedge: 0.22, bug: 0.34, skull: 0.26, wisp: 0.3 };
@@ -20794,6 +20873,7 @@ function fmCamp(by) {
   }).sort((p, q) => p.y - q.y).forEach((o) => {
     shadow(o.x, o.y, 11, 3, o.m.fly ? 0.28 : 0.42);
     fmPic(o.k, o.go || o.m.fly ? P.t : P.t * 0.3, o.x, o.y - o.hop - (o.m.fly ? 2 : 0), o.fx, 0, 2);
+    if (o.k == fmFav()) g.drawImage(FM_HEART, Math.round(o.x) + 11, Math.round(o.y - o.hop - 22), FM_HEART.width * 2, FM_HEART.height * 2);
   });
 }
  
@@ -22703,7 +22783,7 @@ function runWrite() {
   gem = Math.round(gem);
   const s = {
     v: 1, gv: FEAT.gv | 0, tw: FEAT.tower | 0, char: CHAR, pact: PACT, P: p, time, kills, xp, gem, lvl, need, pending, gold, sumW, paid, endless, bossIdx, act: ACTS,
-    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
+    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
     clr: DG.rooms.filter((r) => r.st == 2).map((r) => r.i), vis: DG.rooms.filter((r) => r.visited).map((r) => r.i), use, at: FEAT.safe,
     portal: !!ROOM.portal, route: ROOM.route || null, stars: DG.stars, lost: DG.lost, dt0: time - DG.t0,
     pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), q.rare ? 1 : 0])),
@@ -22764,6 +22844,7 @@ function featStartRun() {
     FEAT.bio = s.bio || 'crypt';
     FEAT.seen = s.seen || [FEAT.bio];
     FEAT.cage = s.cage || null;
+    FEAT.cage2 = s.cage2 || null;
     FEAT.skip = s.skip | 0;
     FEAT.paidGold = s.pg | 0;
     DG = { usedMinis: (s.um || []).slice(), stars: s.stars0 | 0 };
@@ -22804,7 +22885,12 @@ function featFloorPre(fl, seed) {
   endlessCurse(fl);
   FEAT.um = DG && DG.usedMinis ? DG.usedMinis.slice() : [];
   FEAT.stars0 = DG ? DG.stars | 0 : 0;
-  if (seed == null) FEAT.cage = pickCage(fl) || fmPick(fl);
+  if (seed == null) {
+    FEAT.cage = pickCage(fl);
+ 
+    FEAT.cage2 = fmPick(fl);
+    if (!FEAT.cage) (FEAT.cage = FEAT.cage2), (FEAT.cage2 = null);
+  }
   if (!FEAT.seen.includes(FEAT.bio)) FEAT.seen.push(FEAT.bio);
   wayFloor(FEAT.tower ? FEAT.tower - 1 : fl);
   sv.bio = sv.bio || {};
@@ -23324,7 +23410,7 @@ function cageUpdate(dt) {
   if (z.st == 2 && Math.hypot(P.x - z.cx, P.y - z.cy) < 30) {
     c.free = 1;
     c.ft = 0;
-    if (fmOf(c.k)) return (FEAT.cage = null), fmJoin(z);
+    if (fmOf(c.k)) return (FEAT[FEAT.cage2 == c.k ? 'cage2' : 'cage'] = null), fmJoin(z);
     sv.npc[c.k] = 1;
     save();
     FEAT.cage = null;
