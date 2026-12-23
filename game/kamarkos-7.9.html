@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.7</title>
+<title>Kamarkos' Adventures 7.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -77,6 +77,11 @@ function ld(k) {
 try {
   sv = JSON.parse(ld('sv')) || {};
 } catch (e) {}
+ 
+if (typeof sv != 'object' || Array.isArray(sv)) sv = {};
+for (const k of ['up', 'ach', 'st', 'items', 'bes', 'cmp', 'bm', 'br', 'gq', 'npc', 'act', 'pact', 'cw', 'wi', 'tips', 'tr', 'hist', 'eq']) if (sv[k] != null && typeof sv[k] != 'object') delete sv[k];
+if (sv.hist && !Array.isArray(sv.hist)) delete sv.hist;
+if ('pts' in sv) sv.pts = Math.max(0, +sv.pts || 0);
 try {
   Object.assign(opt, JSON.parse(ld('opt')));
 } catch (e) {}
@@ -19492,6 +19497,35 @@ function versSeen() {
   save();
 }
  
+const fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+ 
+const fullF11 = () => !fullOn() && matchMedia('(display-mode: fullscreen)').matches;
+const escKeep = () => {
+  try {
+    if (fullOn() && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+  } catch (e) {}
+};
+function fullTog() {
+  if (fullF11()) return;
+  opt.full = fullOn() ? 0 : 1;
+  if (opt.full) goFull();
+  else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+}
+document.addEventListener('fullscreenchange', () => {
+  escKeep();
+  if (touch) return;
+ 
+  opt.full = fullOn() ? 1 : 0;
+  save();
+});
+ 
+const fullBack = (e) => {
+  if (e.key == 'F11' || e.key == 'Escape') return;
+  removeEventListener('keydown', fullBack), removeEventListener('pointerup', fullBack);
+  if (opt.full && !touch && canFull() && !fullF11()) goFull();
+};
+addEventListener('keydown', fullBack), addEventListener('pointerup', fullBack);
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -30980,6 +31014,7 @@ const optAll = () => [
     ic: 'zoom',
   },
   ...(ret == 'pause' ? [] : [{ l: _('Progress', 'Spielstand'), v: _('COPY / LOAD', 'SICHERN / LADEN'), f: saveSheet, ic: 'trophy' }]),
+  ...(document.fullscreenEnabled ? [{ kb: 1, l: _('Full screen', 'Vollbild'), v: fullF11() ? 'F11' : fullOn() ? _('ON', 'AN') : _('OFF', 'AUS'), f: fullTog, ic: 'zoom' }] : []),
   { kb: 1, l: _('Keys', 'Tasten'), v: opt.keys ? _('YOURS', 'EIGENE') : _('USUAL', 'ÜBLICH'), f: keyScreen, ic: 'play' },
   { l: _('BACK (Esc)', 'ZURÜCK (Esc)'), f: backSub, c: '#ffe14d', back: 1 },
 ];
