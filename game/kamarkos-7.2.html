@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.0</title>
+<title>Kamarkos' Adventures 7.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3320,6 +3320,11 @@ function hitNum(e, d, crit) {
   }
   let x = e.x,
     y = e.y - 8;
+  const T_ = HZ[e.k];
+  if (T_ && T_.hh > 27) {
+    const top = e.y + (e.foot || 0) + 1 - (e.mini ? Math.max(T_.hh, e.h) + 9 : T_.hh);
+    if ((top - CAM.y) * ZOOM() + H / 2 > (e.boss ? 74 : 20)) y = Math.min(y, top);
+  }
   const dx = x - P.x,
     dy = y - (P.y - 8),
     q = Math.hypot(dx, dy) || 1;
@@ -29611,6 +29616,15 @@ function bossFace(k) {
   const cx = n ? Math.round(sum / n) : c.width >> 1;
   return (BFACE[k] = mk(S, S, (y) => y.drawImage(im, Math.round(cx - S / 2), top + 1, S, S, 0, 0, S, S)));
 }
+ 
+function bbarBehind(e, n) {
+  const Z = ZOOM(), T_ = HZ[e.k];
+  const hit = (x, y, up, w) => {
+    const X = (x - CAM.x) * Z + W / 2, Y = (y - CAM.y) * Z + H / 2;
+    return Y - up * Z < 62 && Y + 14 * Z > 48 && Math.abs(X - W / 2 - 14) < n / 2 + w * Z;
+  };
+  return hit(e.x, e.y, T_ ? T_.hh * 0.75 : 30, 14) || hit(P.x, P.y, 18, 9);
+}
 function drawBossBar(e) {
   const f = Math.max(0, e.hp / e.mhp), w = 176, hit = BBAR.v > f + 0.004 && BBAR.e === e && !opt.calm, sh = hit ? ((P.t * 40) | 0) & 1 : 0, x = W / 2 - 74, y = 36 + sh;
   if (BBAR.e !== e || BBAR.v < f) (BBAR.e = e), (BBAR.v = f);
@@ -29634,8 +29648,12 @@ function drawBossBar(e) {
   if (im) g.drawImage(im, X, Y);
  
   const s = bossName(e.bi), n = s.length * 8 + 12, N = Math.round(W / 2 + 14 - n / 2);
+  const to = bbarBehind(e, n) ? 0.12 : 1;
+  BBAR.a = BBAR.a === undefined ? to : BBAR.a + (to - BBAR.a) * Math.min(1, FDT * 7);
+  g.save(), (g.globalAlpha *= BBAR.a);
   r('#0d0a14', N, 49, n, 13), r('#6a1c26', N, 61, n, 1);
   T(s, W / 2 + 14, 60, 8, '#ff9a4d', 'center');
+  g.restore();
 }
  
 let beatT = 0;
