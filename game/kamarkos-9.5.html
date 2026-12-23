@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.3</title>
+<title>Kamarkos' Adventures 9.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -14967,6 +14967,8 @@ bbBoss('mephisto', {
     () => {
       if (c.ph) return bbVanish(e, q, 2, () => (bmRing(e, 14, 95, { r: 4 }), mbRest(e, 1)));
       bmSay(e, 'PAGE BY PAGE', 'SEITE FÜR SEITE');
+ 
+      mbAt(e, q, 1.1, () => bmFan(e, 5, 0.42, 72, { r: 4, col: '#f0e4c8', b: { wave: 1 } }));
       bmWind(e, 0.7, () => bbCall(e, [['pr_boar', 'wr_ram', 'lu_hexcat', 'glut_hog', 'bm_scorpion'][(q.p = (q.p | 0) + 1) % 5]], 1));
     },
   ],
@@ -15107,7 +15109,7 @@ function bossMid(e, dt, col) {
   sfx.roar(e.x, e.y, 0.6);
   bossVoice(e, 1.6, 0.8);
   shake = 8 * opt.shake;
-  num(e.x, e.y + e.foot + 3 - e.h - 6, tl(midOf(e).n), '#ffe14d', true);
+  bigTag(e, tl(midOf(e).n), '#ffe14d');
   midGo(e, col);
   return true;
 }
@@ -15119,7 +15121,7 @@ function midEnd(e, broken) {
   shake = 6 * opt.shake;
   sfx.smash();
   snd('afxBreak', e.x, e.y, 1.6);
-  num(e.x, e.y + e.foot + 3 - e.h - 6, broken ? _('SHIELD BROKEN!', 'SCHUTZ GEBROCHEN!') : _('DAZED!', 'BENOMMEN!'), '#7dff8a', true);
+  bigTag(e, broken ? _('SHIELD BROKEN!', 'SCHUTZ GEBROCHEN!') : _('DAZED!', 'BENOMMEN!'), '#7dff8a');
 }
  
 function midHit(e, d, src) {
@@ -15166,6 +15168,14 @@ function midHint() {
   g.fillStyle = 'rgba(13,10,26,.8)';
   g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14);
   T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
+ 
+  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0);
+  const bw = s.length * 8 + 16,
+    f = Math.max(0, Math.min(1, (e.diz > 0 ? e.diz : e.mid) / e.midM));
+  g.fillStyle = '#0d0a1a';
+  g.fillRect(W / 2 - bw / 2, 78, bw, 4);
+  g.fillStyle = e.diz > 0 ? '#34d399' : '#c98a2a';
+  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, 79, Math.max(0, Math.round(bw * f) - 2), 2);
 }
  
  
@@ -15363,6 +15373,13 @@ function bossAct(e, dt, dx, dy, d, ux, uy) {
     case 2: 
       for (let k = 0; k < (ph ? 16 : 11); k++) later(k * 0.045, () => e.a && !e.dy && eshotC(e.x - 10, e.y - 6, a0 + (k - 6) * 0.09, 130, e.k, col, 4, fx));
       e.cd = ph ? 2 : 2.8;
+ 
+      if ((e.sumN = (e.sumN | 0) + 1) % 2 == 0)
+        later(1.05, () => {
+          if (!e.a || e.dy || e.mid > 0 || !FIGHT) return;
+          bmStrike(e, bmLine(e.x, e.y + e.foot, Math.atan2(P.y + 7 - e.y - e.foot, P.x - e.x), 16), 0.85, { boom: 1, haz: 'fire', col });
+          sfx.roar(e.x, e.y, 1.1);
+        });
       break;
     case 3: 
       ringS(ph ? 16 : 12, 80, time, fx);
@@ -18930,6 +18947,11 @@ function atkTag(e, s, col, say) {
     ATAG.splice(i, 1);
   }
   ATAG.push({ e, s, col: col || '#ff9a7a', t: 0, say, m: say ? 1.3 + s.length * 0.035 : 1.25 });
+}
+ 
+function bigTag(e, s, col) {
+  atkTag(e, s, col);
+  ATAG[ATAG.length - 1].m = 2.4;
 }
 function atkTags(ox, oy, top) {
   const D = [];
@@ -30148,7 +30170,9 @@ function shotPic(f, col, big, fr, a) {
   SHOT_C.set(key, c);
   return c;
 }
+let BOSS_K = null;
 function drawFoeShots(ox, oy) {
+  BOSS_K = BOSS_K || new Set(BOSSES.map((b) => b.k));
   for (let i = 0; i < PR.length; i++) {
     const p = PR[i];
     if (!p.a || p.fr) continue;
@@ -30157,7 +30181,20 @@ function drawFoeShots(ox, oy) {
       r = p.r || 3,
       fr = F.r.length > 1 ? Math.floor(P.t * (F.t || 8) + i) % F.r.length : 0,
       a = F.dir ? (Math.round((Math.atan2(p.vy, p.vx) * 8) / Math.PI) + 16) % 16 : 0,
-      im = shotPic(f, p.col ? hexCol(p.col) : '#e05aff', r > 4 ? Math.min(4, (r - 4) * 2) : 0, fr, a);
+      big = BOSS_K.has(p.who),
+      hue = p.col ? hexCol(p.col) : '#e05aff',
+      im = shotPic(f, hue, (r > 4 ? Math.min(4, (r - 4) * 2) : 0) + (big ? 2 : 0), fr, a);
+ 
+    if (big) {
+      const v = Math.hypot(p.vx, p.vy);
+      if (v > 20)
+        for (let q = 3; q > 0; q--) {
+          const d = im.width * 0.22 + q * 4,
+            z = 5 - q;
+          g.fillStyle = mixC(hue, '#1a0c22', 0.2 + q * 0.18);
+          g.fillRect(Math.round(p.x - (p.vx / v) * d - ox + W / 2 - z / 2), Math.round(p.y - (p.vy / v) * d - oy + H / 2 - z / 2), z, z);
+        }
+    }
     g.drawImage(im, Math.round(p.x - ox + W / 2 - im.width / 2), Math.round(p.y - oy + H / 2 - im.height / 2));
   }
 }
@@ -30474,8 +30511,16 @@ function drawBossBar(e) {
   r('#0d0a14', x + w + 3, y, 2, 8), r('#c8404a', x + w + 2, y + 2, 1, 4);
  
   const im = bossFace(e.k), X = x - 34, Y = 26 + sh;
+ 
+  const Zf = ZOOM(), Tf = HZ[e.k], under = (o, up, hw) => {
+    const a = (o.x - CAM.x) * Zf + W / 2, b = (o.y - CAM.y) * Zf + H / 2;
+    return b - up * Zf < Y + 30 && b + 12 * Zf > Y && a + hw * Zf > X - 2 && a - hw * Zf < X + 30;
+  }, tf = under(e, Tf ? Tf.hh * 0.75 : 30, 14) || under(P, 18, 9) ? 0.22 : 1;
+  BBAR.f = BBAR.f === undefined ? tf : BBAR.f + (tf - BBAR.f) * Math.min(1, FDT * 7);
+  g.save(), (g.globalAlpha *= BBAR.f);
   r('#0d0a14', X - 2, Y - 2, 32, 32), r(low ? '#ffb347' : '#c8404a', X - 1, Y - 1, 30, 30), r('#1c1226', X, Y, 28, 28);
   if (im) g.drawImage(im, X, Y);
+  g.restore();
  
   const s = bossName(e.bi), n = s.length * 8 + 12, N = Math.round(W / 2 + 14 - n / 2);
   const to = bbarBehind(e, n) ? 0.12 : 1;
