@@ -1,0 +1,26 @@
+name: Update test
+# Installs the first release of the Windows app and waits until it has brought itself to the newest one.
+on: { workflow_dispatch: {}, workflow_run: { workflows: [Apps], types: [completed], branches: [main] } }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure-Setup.exe -OutFile s.exe
+          Start-Process .\s.exe /S -Wait
+          $d = "$env:LOCALAPPDATA\Programs\kamarkos-adventure"; $e = "$d\Kamarkos Adventure.exe"
+          $want = ((Invoke-WebRequest https://github.com/kitsunexe/kamarkos-adventure/releases/latest/download/latest.yml).Content | ForEach-Object { if ($_ -is [byte[]]) { [Text.Encoding]::UTF8.GetString($_) } else { $_ } }) -split "`n" | Select-String '^version: (.*)' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
+          function ver { (Get-Item $e).VersionInfo.ProductVersion }
+          "installed: $(ver), newest: $want"
+          $p = Start-Process $e -PassThru
+          $pending = "$env:LOCALAPPDATA\kamarkos-adventure-updater\pending"
+          for ($i = 0; $i -lt 40 -and -not (Test-Path "$pending\update-info.json"); $i++) { Start-Sleep 3 }
+          Get-ChildItem $pending
+          Start-Sleep 3
+          $p.CloseMainWindow() | Out-Null
+          for ($i = 0; $i -lt 30 -and -not ((Test-Path $e) -and (ver) -like "$want*"); $i++) { Start-Sleep 3 }
+          "after closing: $(ver)"
+          if (-not ((ver) -like "$want*")) { exit 1 }

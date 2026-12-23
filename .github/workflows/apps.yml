@@ -3,7 +3,7 @@ name: Apps
 # every installed app fetches them on its own at its next start.
 on:
   push:
-    branches: [main, fensterart]
+    branches: [main]
     paths: ['desktop/**', 'android/**', 'release/**', 'tests/**', 'tools/**', '.gitattributes', 'app-version.json', '.github/workflows/apps.yml']
   workflow_dispatch:
 concurrency: { group: apps, cancel-in-progress: false }
