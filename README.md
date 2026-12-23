@@ -13,7 +13,7 @@ Ein Pixel-Action-Roguelite: Räume und Etagen, Bosse, ein Skillbaum und vier Fig
 
 - **Windows** warnt beim ersten Öffnen vor einer unbekannten App: „Weitere Informationen“, dann „Trotzdem ausführen“.
 - **Android** fragt beim ersten Mal, ob dein Browser Apps installieren darf.
-- F11 schaltet am PC das Vollbild um.
+- Am PC gibt es in den Optionen Fenster, randloses Fenster und Vollbild. F11 schaltet das Vollbild um.
 
 ## Updates
 

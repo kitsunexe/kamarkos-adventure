@@ -3,7 +3,7 @@ name: Apps
 # every installed app fetches them on its own at its next start.
 on:
   push:
-    branches: [main]
+    branches: [main, fensterart]
     paths: ['desktop/**', 'android/**', 'release/**', 'tests/**', 'tools/**', '.gitattributes', 'app-version.json', '.github/workflows/apps.yml']
   workflow_dispatch:
 concurrency: { group: apps, cancel-in-progress: false }
@@ -22,7 +22,7 @@ jobs:
       - working-directory: desktop
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
         run: |
-          npm version --no-git-tag-version --allow-same-version "$(node -p "require('../app-version.json').version")"
+          npm version --no-git-tag-version --allow-same-version "$(node -p "require('../app-version.json').windows")"
           npm ci
           npm run dist
       - name: Install it and let it run
@@ -70,6 +70,7 @@ jobs:
         if: always()
         with: { name: android-test, path: test-out/ }
   release:
+    if: github.ref == 'refs/heads/main'
     needs: [windows, android]
     runs-on: ubuntu-latest
     permissions:
@@ -80,6 +81,8 @@ jobs:
       - uses: actions/download-artifact@v6
         with: { name: windows, path: out }
       - run: |
-          v=v$(jq -r .version app-version.json)
+          # A tag with an ending means: only the Windows app is new. The Android app then stays quiet.
+          v=v$(jq -r .version app-version.json); w=v$(jq -r .windows app-version.json)
+          [ "$v" = "$w" ] || v=$w-windows
           if gh release view "$v" >/dev/null 2>&1; then echo "$v is out already"; exit 0; fi
           gh release create "$v" --target "$GITHUB_SHA" --title "Kamarkos' Adventure ($v)" --notes-file release/notes.md out/* release/KamarkosAdventure.apk
