@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.9</title>
+<title>Kamarkos' Adventures 10.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4727,6 +4727,7 @@ function update(dt) {
   updateWeapons(dt);
   updateOrbit(dt);
   updateComps(dt);
+  fmUpdate(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -10840,6 +10841,7 @@ function endFight(rm) {
   FIGHT = null;
   setGate(rm, false);
   clrStart(rm);
+  fmRoom();
   featRoomClear(rm);
   if (rm.type == 'boss') return;
   muSting('clear');
@@ -20521,6 +20523,272 @@ Object.assign(BMB, {
   });
 }
  
+ 
+const FM = {
+  bat: { n: ['Bat', 'Fledermaus'], d: ['Darts at foes and bites', 'Flitzt zu Gegnern und beißt'], c: '#a98be0', fly: 1 },
+  snail: { n: ['Snail', 'Schnecke'], d: ['Its slime slows foes', 'Ihr Schleim bremst Gegner'], c: '#a8c86a' },
+  pig: { n: ['Piggy Bank', 'Sparschwein'], d: ['Coins after every second fight', 'Münzen nach jedem zweiten Kampf'], c: '#f0a0b0' },
+  toad: { n: ['Toad', 'Kröte'], d: ['Snatches shots with its tongue', 'Schnappt Schüsse mit der Zunge'], c: '#7dc86a' },
+  hedge: { n: ['Hedgehog', 'Igel'], d: ['Sheds spines all around', 'Wirft Stacheln in alle Richtungen'], c: '#e8c49a' },
+  bug: { n: ['Ladybird', 'Marienkäfer'], d: ['Heals after every fourth fight', 'Heilt nach jedem vierten Kampf'], c: '#ff6a5a', fly: 1 },
+  skull: { n: ['Little Skull', 'Schädelchen'], d: ['Spits bones where you look', 'Spuckt Knochen in deine Richtung'], c: '#ece4d0', fly: 1 },
+  wisp: { n: ['Will-o\'-the-wisp', 'Irrlicht'], d: ['Throws sparks that find foes', 'Wirft Funken, die Gegner finden'], c: '#7dd3fc', fly: 1 },
+};
+const FMK = Object.keys(FM), FM_GAP = 16;
+const FM_IM = (() => {
+  const S = {
+    bat: [{ P: '#8a68c4', p: '#5c4290', k: '#ffe14d', w: '#fff' },
+      ['pp...........pp', 'pPp..p...p..pPp', 'pPPp.pp.pp.pPPp', '.pPPpPPPPPpPPp.', '..pPPkPPPkPPp..', '...pPPPPPPPp...', '....pPwPwPp....', '.....ppppp.....'],
+      ['...............', '.....p...p.....', '.....pp.pp.....', '..pppPPPPPppp..', '.pPPPkPPPkPPPp.', 'pPPpPPPPPPPpPPp', 'pPp.pPwPwPp.pPp', 'pp...ppppp...pp']],
+    snail: [{ s: '#8a4a2a', S: '#c87a3e', b: '#a8c86a', B: '#7a9a48', e: '#f0f8d0', k: '#1a1230' },
+      ['......sss..e.e.', '....ssSSSs.b.b.', '...sSSsssSsb.b.', '...sSsSSsSsbbb.', '...sSsSsSSsbkb.', '...sSSsssSsbbb.', '....sSSSSsbbbb.', '..bbbssssbbbB..', '.bbbbbbbbbbB...', 'bBBBBBBBBBB....'],
+      ['......sss......', '....ssSSSs..e.e', '...sSSsssSs.b.b', '...sSsSSsSsbbb.', '...sSsSsSSsbkb.', '...sSSsssSsbbb.', '....sSSSSsbbbb.', '...bbssssbbbB..', '..bbbbbbbbbB...', '.bBBBBBBBBB....']],
+    pig: [{ P: '#f4a8b6', p: '#c86a80', N: '#e08898', k: '#1a1230', y: '#ffe14d', o: '#c8902a' },
+      ['.....yyo.......', '..pp.yyo.pp.p..', '..pPPkkkPPpPPp.', '.pPPPPPPPPPPPp.', '.pPPPPPPPPkPPNN', 'p.PPPPPPPPPPPNN', '.pPPPPPPPPPPPp.', '.ppPPPPPPPPPpp.', '..pp.pp.pp.pp..'],
+      ['...............', '..pp.yyo.pp.p..', '..pPPkkkPPpPPp.', 'p.PPPPPPPPPPPp.', '.pPPPPPPPPkPPNN', '.pPPPPPPPPPPPNN', '.pPPPPPPPPPPPp.', '.ppPPPPPPPPPpp.', '...pp.pp.pp.pp.']],
+    toad: [{ g: '#4a8a3e', G: '#7dc86a', D: '#5aa04c', y: '#e8e0a0', w: '#fff', k: '#1a1230' },
+      ['..gg....gg..', '.gwkg..gwkg.', '.gGGggggGGg.', 'gGGGGGGGGGGg', 'gGDGGGGGDGGg', 'gyyyyyyyyyyg', 'gGyyyyyyyyGg', 'gGgyyyyyygGg', 'gGGg....gGGg', 'ggg......ggg'],
+      ['............', '..gg....gg..', '.gwkg..gwkg.', '.gGGggggGGg.', 'gGDGGGGGDGGg', 'gyyyyyyyyyyg', 'yyyyyyyyyyyy', 'gGgyyyyyygGg', 'gGGg....gGGg', 'ggg......ggg']],
+    hedge: [{ s: '#5a4030', S: '#a07a54', b: '#e8c49a', k: '#1a1230', n: '#3a2430' },
+      ['...s.s.s.s....', '..sSsSsSsSs...', '.sSsSsSsSsSs..', 'sSsSsSsSsSbb..', '.sSsSsSsSbbkb.', 'sSsSsSsSbbbbbn', '.ssSsSsbbbbbb.', '..bb.bb..bb...'],
+      ['...s.s.s.s....', '..sSsSsSsSs...', '.sSsSsSsSsSs..', 'sSsSsSsSsSbb..', '.sSsSsSsSbbkb.', 'sSsSsSsSbbbbbn', '.ssSsSsbbbbbb.', '...bb.bb..bb..']],
+    bug: [{ r: '#a02a30', R: '#e8483e', k: '#2e2238', w: '#cfe6ff' },
+      ['....k...k....', '.....kkk.....', '...rrkkkrr...', '..rRRRkRRRr..', '.rRkRRkRRkRr.', '.rRRRRkRRRRr.', '.rRkRRkRRkRr.', '..rRRRkRRRr..', '...rrrkrrr...'],
+      ['....k...k....', '.....kkk.....', '.rr..kkk..rr.', 'rRRr.kkk.rRRr', 'rRkRrwkwrRkRr', '.rRRrwkwrRRr.', '..rrwwkwwrr..', '...wwwkwww...', '.....www.....']],
+    skull: [{ W: '#ece4d0', w: '#b8ac94', k: '#1a1230', r: '#ff5a4a' },
+      ['...wwwwww...', '..wWWWWWWw..', '.wWWWWWWWWw.', '.wWkkWWkkWw.', '.wWkrWWkrWw.', '.wWWWkkWWWw.', '..wWWWWWWw..', '...wWkWkw...', '...wwwwww...', '............'],
+      ['...wwwwww...', '..wWWWWWWw..', '.wWWWWWWWWw.', '.wWkkWWkkWw.', '.wWkrWWkrWw.', '.wWWWkkWWWw.', '..wWWWWWWw..', '...wkkkkw...', '...wWkWkw...', '....wwww....']],
+    wisp: [{ B: '#7dd3fc', b: '#3a8ac0', w: '#e8f8ff', k: '#1a1230' },
+      ['.....b.....', '....bb.....', '....bBb....', '...bBBb.b..', '..bBBBBb...', '..bBwwBBb..', '.bBwwwwBBb.', '.bBkwwkwBb.', '.bBkwwkwBb.', '..bBwwwBb..', '...bbbbb...'],
+      ['.....b.....', '.....bb....', '....bBb....', '..b.bBBb...', '...bBBBBb..', '..bBBwwBb..', '.bBBwwwwBb.', '.bBkwwkwBb.', '.bBkwwkwBb.', '..bBwwwBb..', '...bbbbb...']],
+  };
+  const o = {};
+  for (const k in S) o[k] = [bedPic(S[k][1], S[k][0]), bedPic(S[k][2], S[k][0])];
+  return o;
+})();
+const fmDmg = (n) => n * cmGrow(0.2);
+ 
+function fmPick(fl) {
+  if (FEAT.tower || !P) return null;
+  const L = FMK.filter((k) => !(P.fm || []).some((c) => c.k == k));
+  return L.length ? 'f_' + L[Math.floor(bedRnd(fl * 3 + 1, Math.abs(RS | 0) % 9973, 1000) * L.length)] : null;
+}
+const fmOf = (k) => (k && k[1] == '_' ? FM[k.slice(2)] : null);
+function fmJoin(z) {
+  const k = z.cage.k.slice(2), m = FM[k], im = FM_IM[k][0];
+  P.fm = P.fm || [];
+  P.fm.push({ k, x: z.cx, y: z.cy, t: 0, cd: 1.5, fx: 1, n: 0, up: 0.8 });
+  sv.fm = sv.fm || {};
+  const fresh = !sv.fm[k];
+  sv.fm[k] = (sv.fm[k] | 0) + 1;
+  if (fresh) {
+ 
+    const c = fmSeen(), all = c == FMK.length;
+    if (all) sv.pts += 100;
+    TOASTS.push({ t: 4, n: all ? _('All strays found', 'Alle Findlinge gefunden') : tl(m.n), r: all ? 100 : 0, h: _('STRAYS ', 'FINDLINGE ') + c + '/' + FMK.length, im });
+  }
+  save();
+  num(z.cx, z.cy - 40, tl(m.n) + _(' is free!', ' ist frei!'), m.c, true);
+  TOASTS.push({ t: 4.5, n: tl(m.d), r: 0, h: tl(m.n).toUpperCase() + _(' FOLLOWS YOU', ' FOLGT DIR'), im });
+  spark(z.cx, z.cy - 10, m.c, 18);
+  snd('fm_yes', z.cx, z.cy);
+  runWrite();
+}
+Object.assign(SD, {
+  fm_yes: [['t', 660, 670, 0.35, 0.08, 0, 0.004, 0.3], ['t', 880, 890, 0.35, 0.08, 0.09, 0.004, 0.3], ['t', 1320, 1330, 0.4, 0.09, 0.18, 0.004, 0.4]],
+  fm_snap: [['s', 900, 240, 0.08, 0.1], ['n', 2200, 700, 0.05, 0.06, 0.03]],
+  fm_bite: [['s', 1500, 900, 0.05, 0.05], ['n', 3000, 1500, 0.04, 0.05]],
+  fm_spit: [['w', 420, 260, 0.08, 0.06], ['n', 1500, 700, 0.05, 0.05]],
+});
+const FMS = []; 
+let FM_DG = null;
+function fmUpdate(dt) {
+  if (FM_DG !== DG) (FM_DG = DG), (FMS.length = 0);
+  for (let i = FMS.length - 1; i >= 0; i--) {
+    const q = FMS[i];
+    if ((q.t -= dt) <= 0) { FMS.splice(i, 1); continue; }
+    for (const e of E) if (goFoe(e) && !e.fly && !e.boss && Math.floor(e.x / RT) == q.x && Math.floor((e.y + e.foot) / RT) == q.y) e.sl = Math.max(e.sl || 0, 0.25);
+  }
+  if (!P.fm) return;
+  const n0 = (golemThere() ? 1 : 0) + ((P.cm || []).some((c) => c.k == 'ruby') ? 1 : 0), F = !!FIGHT && !ultAway();
+  P.fm.forEach((c, i) => {
+    c.t += dt;
+    if (c.up > 0) c.up -= dt;
+    if (c.at > 0) c.at -= dt;
+    const q = TRAIN.L[Math.min(TRAIN.L.length - 1, Math.round((n0 * TR_GAP + (i + 1) * FM_GAP + 4) / TR_STEP))] || [P.x, P.y], m = FM[c.k];
+    let tx = q[0], ty = q[1], v = 0;
+ 
+    const e0 = c.k == 'bat' && F && (c.cd -= dt) <= 0 ? nearest(P.x, P.y, 170) : null;
+    if (e0) (tx = e0.x), (ty = e0.y), (v = 260);
+    const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+    if (d > 230) (c.x = q[0]), (c.y = q[1]), spark(c.x, c.y, m.c, 5);
+    else {
+      const s = Math.min(d, (v || Math.max(120, d * 6)) * dt);
+      if (d > 0.5) (c.x += (dx / d) * s), (c.y += (dy / d) * s);
+    }
+    c.mv = d > 2.5;
+    if (Math.abs(dx) > 1.5) c.fx = dx > 0 ? 1 : -1;
+    else if (!c.mv) c.fx = P.fx < 0 ? -1 : 1;
+    if (e0) {
+      if (d < e0.r + 7) {
+        hitE(e0, fmDmg(7), 'fm', dx, dy);
+        c.cd = 1.7;
+        spark(c.x, c.y, '#ff6a7a', 3);
+        snd('fm_bite', c.x, c.y);
+      }
+      return;
+    }
+    if (!F) return;
+    if (c.k == 'snail') {
+      const X = Math.floor(c.x / RT), Y = Math.floor((c.y + 5) / RT);
+      if (!ZW[Y * RW + X] && !ZL[Y * RW + X]) {
+        const o = FMS.find((s) => s.x == X && s.y == Y);
+        if (o) o.t = 5;
+        else if (FMS.length < 40) FMS.push({ x: X, y: Y, t: 5 });
+      }
+      return;
+    }
+    if (c.k == 'bat' || (c.cd -= dt) > 0) return;
+    if (c.k == 'toad') {
+      for (const p of PR) {
+        if (!p.a || p.fr || Math.hypot(p.x - c.x, p.y - c.y + 6) > 46) continue;
+        p.a = 0;
+        c.cd = 2.4;
+        c.at = 0.22;
+        c.lx = p.x, c.ly = p.y;
+        c.fx = p.x >= c.x ? 1 : -1;
+        spark(p.x, p.y, '#ff9ab0', 5);
+        snd('fm_snap', c.x, c.y);
+        break;
+      }
+    } else if (c.k == 'hedge') {
+      if (!nearest(c.x, c.y, 90)) return;
+      c.cd = 3.2;
+      c.at = 0.25;
+      for (let a = 0; a < 8; a++) {
+        const o = shoot(c.x, c.y - 4, Math.cos((a / 8) * PI2) * 210, Math.sin((a / 8) * PI2) * 210, fmDmg(4), 0.5, 'fm');
+        if (o) (o.ho = 0), (o.r = 3);
+      }
+      snd('fm_spit', c.x, c.y);
+    } else if (c.k == 'skull') {
+      const e = nearest(P.x, P.y, 220);
+      if (!e) return;
+ 
+      const [A, B] = TRAIN.L, a = P.mv && B ? Math.atan2(A[1] - B[1], A[0] - B[0]) : P.fx < 0 ? Math.PI : 0, o = shoot(c.x, c.y - 8, Math.cos(a) * 230, Math.sin(a) * 230, fmDmg(5), 1, 'fm');
+      if (o) (o.ho = 0), (o.pc = 1), (o.r = 4);
+      c.cd = 0.8;
+      c.at = 0.16;
+      snd('fm_spit', c.x, c.y, 0.7);
+    } else if (c.k == 'wisp') {
+      const e = nearest(c.x, c.y, 200);
+      if (!e) return;
+      const a = Math.atan2(e.y - c.y, e.x - c.x);
+      for (const w of [-0.5, 0, 0.5]) shoot(c.x, c.y - 8, Math.cos(a + w) * 170, Math.sin(a + w) * 170, fmDmg(3.2), 1.3, 'fm');
+      c.cd = 2.6;
+      c.at = 0.2;
+      snd('fm_spit', c.x, c.y, 0.6);
+    }
+  });
+}
+ 
+function fmRoom() {
+  if (!P.fm || PRAC) return;
+  for (const c of P.fm) {
+    if (c.k != 'pig' && c.k != 'bug') continue;
+    c.n = (c.n | 0) + 1;
+    if (c.k == 'pig' && c.n >= 2) {
+      c.n = 0, c.up = 0.8;
+      for (const s of [-10, 10]) drop(c.x + s, c.y + 4, 'coin');
+      spark(c.x, c.y - 6, '#ffe14d', 8);
+    } else if (c.k == 'bug' && c.n >= 4 && P.hp < P.max) {
+      c.n = 0, c.up = 0.8;
+      const h = P.hp;
+      P.hp = Math.min(P.max, P.hp + healAmt(0.5));
+      if (P.hp > h) num(P.x, P.y - 30, _('LADYBIRD HEALS', 'MARIENKÄFER HEILT'), '#ff8a7a'), spark(P.x, P.y - 8, '#ff8a7a', 10), sfx.eat();
+    }
+  }
+}
+let FM_SL = null;
+function fmGround(ox, oy) {
+  if (!FMS.length) return;
+  FM_SL = FM_SL || [0, 1, 2].map((v) => mk(18, 16, (x, r) => {
+    for (let j = 0; j < 16; j++) {
+      const c = Math.round(Math.max(0, 4 - j, j - 11) * 1.3), a = c + Math.round(bedRnd(j >> 1, v, 51) * 3), b = 18 - c - Math.round(bedRnd(j >> 1, v, 52) * 3);
+      r('#4e6e34', a, j, b - a, 1);
+      if (j && j < 15) r('#6f9446', a + 1, j, b - a - 2, 1);
+    }
+    for (let i = 0; i < 4; i++) {
+      const X = 4 + Math.floor(bedRnd(i, v, 53) * 9), Y = 3 + Math.floor(bedRnd(i, v, 54) * 10);
+      r('#a8c86a', X, Y, 2, 1), r('#d8f0a0', X, Y - 1, 1, 1);
+    }
+  }));
+  for (const q of FMS) {
+    g.globalAlpha = 0.6 * Math.min(1, q.t / 1.2);
+    g.drawImage(FM_SL[(q.x * 7 + q.y * 5) % 3], Math.round(q.x * RT - ox + W / 2) - 1, Math.round(q.y * RT - oy + H / 2));
+  }
+  g.globalAlpha = 1;
+}
+ 
+function fmPic(k, t, x, y, fx, fly) {
+  const im = FM_IM[k][((t * (k == 'bat' ? 9 : k == 'bug' ? 12 : k == 'skull' ? 3 : 5)) | 0) & 1], h = fly ? 7 + Math.round(Math.sin(t * 3.4) * 2) : 0;
+  g.save();
+  g.translate(Math.round(x), Math.round(y - h));
+  if (fx < 0) g.scale(-1, 1);
+  g.drawImage(im, -(im.width >> 1), -im.height);
+  g.restore();
+}
+function fmSorted(list, ox, oy) {
+  if (!P.fm || sogAway()) return;
+  for (const c of P.fm) {
+    const x = c.x - ox + W / 2, y = c.y - oy + H / 2 + 7, m = FM[c.k];
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 30) continue;
+    list.push([c.y + 6, () => {
+      const hop = c.up > 0 ? Math.abs(Math.sin(c.up * 12)) * 7 : !m.fly && c.mv && c.k != 'snail' ? Math.abs(Math.sin(c.t * 11)) * 2 : 0;
+      shadow(x, y, 6, 2, m.fly ? 0.2 : 0.3);
+      if (c.k == 'toad' && c.at > 0) {
+ 
+        const X = c.lx - ox + W / 2, Y = c.ly - oy + H / 2, k = Math.sin((c.at / 0.22) * Math.PI), n = Math.ceil(Math.hypot(X - x, Y - y + 5) * k);
+        for (let i = 0; i < n; i++) {
+          const f = i / Math.max(1, Math.hypot(X - x, Y - y + 5));
+          g.fillStyle = i > n - 4 ? '#ff6a8a' : '#ff9ab0';
+          g.fillRect(Math.round(x + (X - x) * f), Math.round(y - 5 + (Y - y + 5) * f), 2, 2);
+        }
+      }
+ 
+      g.globalAlpha = compFade(c, 14, 20);
+      fmPic(c.k, c.mv || m.fly || c.up > 0 || c.at > 0 ? c.t : c.t * 0.3, x + (c.k == 'skull' && c.at > 0 ? -c.fx * 2 : 0), y - hop, c.fx, m.fly);
+      g.globalAlpha = 1;
+    }]);
+  }
+}
+const fmSeen = () => FMK.filter((k) => (sv.fm || {})[k]).length;
+ 
+function fmChron() {
+  const q = sv.fm || {}, n = fmSeen();
+  let s = null;
+  g.fillStyle = '#3a2f5e';
+  g.fillRect(20, 246, 336, 1);
+  FMK.forEach((k, i) => {
+    const x = 158 + i * 25, y = 251, im = FM_IM[k][0], on = q[k];
+    g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
+    g.fillRect(x, y, 23, 26);
+    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 23, 1);
+    g.drawImage(on ? im : silOf(im), x + 11 - (im.width >> 1), y + 13 - (im.height >> 1));
+    if (hovered(x, y, 23, 26)) s = on ? k : '?';
+  });
+  T(s ? (s == '?' ? '???' : shortN(tl(FM[s].n), 16)) : _('STRAYS', 'FINDLINGE'), 24, 262, 8, '#ffe14d');
+  T(s && s != '?' ? 'x' + q[s] : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
+}
+ 
+function fmRow(x, y) {
+  if (!P.fm) return;
+  const w = Math.min(21, 112 / P.fm.length);
+  P.fm.forEach((c, i) => {
+    const im = FM_IM[c.k][0];
+    g.drawImage(im, Math.round(x - (P.fm.length - 0.5 - i) * w - im.width / 2), y - im.height);
+  });
+}
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -22519,7 +22787,7 @@ function featFloorPre(fl, seed) {
   endlessCurse(fl);
   FEAT.um = DG && DG.usedMinis ? DG.usedMinis.slice() : [];
   FEAT.stars0 = DG ? DG.stars | 0 : 0;
-  if (seed == null) FEAT.cage = pickCage(fl);
+  if (seed == null) FEAT.cage = pickCage(fl) || fmPick(fl);
   if (!FEAT.seen.includes(FEAT.bio)) FEAT.seen.push(FEAT.bio);
   wayFloor(FEAT.tower ? FEAT.tower - 1 : fl);
   sv.bio = sv.bio || {};
@@ -23039,6 +23307,7 @@ function cageUpdate(dt) {
   if (z.st == 2 && Math.hypot(P.x - z.cx, P.y - z.cy) < 30) {
     c.free = 1;
     c.ft = 0;
+    if (fmOf(c.k)) return (FEAT.cage = null), fmJoin(z);
     sv.npc[c.k] = 1;
     save();
     FEAT.cage = null;
@@ -23052,7 +23321,7 @@ function cageUpdate(dt) {
 }
 function drawCage(z, ox, oy) {
   const c = z.cage,
-    n = NPCS[c.k],
+    n = fmOf(c.k) || NPCS[c.k],
     x = Math.round(z.cx - ox + W / 2),
     by = Math.round(z.cy - oy + H / 2 + 8),
     open = z.st == 2;
@@ -23068,12 +23337,13 @@ function drawCage(z, ox, oy) {
     if (c.free) g.globalAlpha = Math.max(0, 1 - c.ft / 1.2);
     const hop = open && !c.free ? Math.abs(Math.sin(P.t * 6)) * 3 : c.free ? c.ft * 30 : 0;
     g.translate(x, by - 2 - hop);
-    npcPic(c.k, npcIdle(P.t), 0, 0, 1, P.x < z.cx);
+    if (fmOf(c.k)) !c.free && fmPic(c.k.slice(2), P.t, 0, 0, P.x < z.cx ? -1 : 1, fmOf(c.k).fly);
+    else npcPic(c.k, npcIdle(P.t), 0, 0, 1, P.x < z.cx);
     g.restore();
   }
   if (!open) {
     g.drawImage(CP.shut, x - 22, by - 43);
-    if (((P.t * 0.5) | 0) % 3 == 0) T(_('HELP!', 'HILFE!'), x, by - 47, 8, n.col, 'center');
+    if (((P.t * 0.5) | 0) % 3 == 0) T(fmOf(c.k) ? '...' : _('HELP!', 'HILFE!'), x, by - 47, 8, n.col || n.c, 'center');
   } else if (!c.free) {
  
     g.drawImage(CP.open, x - 30, by - 43);
@@ -30441,6 +30711,7 @@ function draw() {
   deepStone(ox, oy);
   towerWindow(ox, oy);
   encFloor(ox, oy);
+  fmGround(ox, oy);
   dashFloor(ox, oy);
   junoGround(ox, oy);
   luxDraw(ox, oy);
@@ -30469,6 +30740,7 @@ function draw() {
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
   featSorted(list, ox, oy);
   encSorted(list, ox, oy);
+  fmSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
@@ -32485,6 +32757,7 @@ function drawPause() {
   }
   box(18, 296, W - 36, 52, '#5a4a8a', 'rgba(13,10,26,.92)');
   drawBuild2(30, 302);
+  fmRow(616, 344);
 }
 function wrapIn(s, x, y, n, col) {
   lines(s, n).forEach((l, i) => T(l, x, y + i * 12, 8, col));
@@ -32890,7 +33163,8 @@ function drawHist() {
   T(_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), 24, 72, 8, '#ffe14d');
   if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
   encRow();
-  sv.hist.slice(0, 10).forEach((h, i) => {
+  fmChron();
+  sv.hist.slice(0, 8).forEach((h, i) => {
     const y = 80 + i * 20,
       C = CHARS[h.c] || (OLDH[h.c] ? { n: OLDH[h.c], col: '#8d99ae' } : CHARS.kam);
     if (i % 2 == 0) {
