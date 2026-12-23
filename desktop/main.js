@@ -74,7 +74,7 @@ async function main() {
     if (p == '/' && game) return new Response(game.html, { headers: type });
     return new Response('', { status: 404 });
   });
-  session.defaultSession.setPermissionRequestHandler((wc, what, done) => done(['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(what)));
+  session.defaultSession.setPermissionRequestHandler((wc, what, done) => done(['fullscreen', 'keyboardLock', 'clipboard-sanitized-write', 'pointerLock'].includes(what)));
 
   game = best(path.join(__dirname, 'game'), saved);
   open();
