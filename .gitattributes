@@ -1,0 +1,2 @@
+# The checksum in version.json counts every byte, so Windows must not change line ends.
+* -text
