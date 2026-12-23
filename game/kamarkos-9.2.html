@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.0</title>
+<title>Kamarkos' Adventures 9.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -1138,7 +1138,7 @@ function sndBus() {
 const SK = { s: 'sine', t: 'triangle', q: 'square', w: 'sawtooth' };
 function voice(o, pan, vol, j) {
   const [k, f, f2, d, v, dl = 0, a = 0.003, rv = 0, ft = 'bandpass'] = o;
-  if (SV.n > 40 || v * vol < 0.002) return;
+  if (SV.n > (SV.pri ? 110 : 40) || v * vol < 0.002) return;
   const t = AC.currentTime + dl,
     e = AC.createGain(),
     s = k == 'n' ? AC.createBufferSource() : AC.createOscillator();
@@ -1310,7 +1310,9 @@ function snd(k, x, y, vol, pit) {
     v *= 1 / (1 + Math.pow(d / 260, 2));
   }
   const j = (pit || 1) * (0.94 + Math.random() * 0.12);
+  SV.pri = k.startsWith('ult_');
   for (const o of SD[k]) voice(o, pan, v, j);
+  SV.pri = false;
 }
 const sfx = {};
 for (const k in SD) sfx[k] = (x, y, v) => snd(k, x, y, v);
@@ -2583,12 +2585,12 @@ function muTick() {
   const c = MU.cur;
   if (!c) return;
  
-  const duck = st == 'pause' || (st == 'opts' && ret == 'pause') ? 0.45 : 1;
+  const duck = st == 'pause' || (st == 'opts' && ret == 'pause') ? 0.45 : st == 'play' && ULT && ULT.P === P && ULT.t < ULT_IN ? 0.28 : 1;
   if (Math.abs((c.duck || 1) - duck) > 0.01) {
     c.duck = duck;
     for (const q of [c.b.g.gain, c.b.w.gain]) {
       q.cancelScheduledValues(now);
-      q.setTargetAtTime(duck * (c.tr.v || 1), now, 0.2);
+      q.setTargetAtTime(duck * (c.tr.v || 1), now, duck < 0.4 ? 0.05 : 0.2);
     }
   }
   if (c.t < now - 0.3) c.t = now + 0.05; 
@@ -19906,14 +19908,14 @@ function drawSmashUI() {
 const ultRiff = (k, N, d, v, a, rv) => N.map((f, i) => [k, f, f, i == N.length - 1 ? d * 4 : d * 1.3, v, 0.16 + i * d, a, rv]);
 Object.assign(SD, {
   ult_in: [['n', 300, 5200, 0.32, 0.2, 0, 0.2, 0.2], ['s', 60, 34, 0.7, 0.5, 0.16]],
-  ult_kam: [...ultRiff('w', [440, 554, 659, 831, 880], 0.085, 0.05, 0.01, 0.35), ...ultRiff('w', [220, 277, 330, 415, 440], 0.085, 0.04, 0.01, 0.2)],
-  ult_qt: [...ultRiff('q', [330, 494, 659, 988, 1319], 0.08, 0.026, 0.002, 0.4), ['s', 82, 82, 0.8, 0.2, 0.5, 0.02]],
-  ult_juno: ultRiff('t', [1175, 1397, 1760, 1568, 2093], 0.085, 0.07, 0.015, 0.4),
-  ult_lux: [['w', 110, 110, 1.1, 0.04, 0.1, 0.12, 0.2], ['w', 165, 165, 1.1, 0.03, 0.1, 0.12, 0.2], ...ultRiff('t', [440, 587, 659, 880], 0.11, 0.07, 0.02, 0.4)],
-  ult_sw: [['n', 500, 2600, 0.2, 0.26, 0, 0.03], ['n', 240, 900, 0.26, 0.2, 0.03, 0.05], ['s', 140, 60, 0.14, 0.24, 0.02]],
-  ult_beam: [['w', 130, 124, 0.24, 0.03, 0, 0.03], ['n', 2600, 1800, 0.22, 0.05, 0, 0.03]],
-  ult_fall: [['t', 1500, 160, 0.65, 0.09, 0, 0.05], ['n', 2600, 260, 0.65, 0.1, 0, 0.3]],
-  ult_arr: [['n', 3600, 1400, 0.06, 0.07], ['s', 190, 110, 0.06, 0.05, 0.05]],
+  ult_kam: [...ultRiff('w', [440, 554, 659, 831, 880], 0.085, 0.15, 0.01, 0.35), ...ultRiff('w', [220, 277, 330, 415, 440], 0.085, 0.11, 0.01, 0.2)],
+  ult_qt: [...ultRiff('q', [330, 494, 659, 988, 1319], 0.08, 0.085, 0.002, 0.4), ['s', 82, 82, 0.8, 0.2, 0.5, 0.02]],
+  ult_juno: ultRiff('t', [1175, 1397, 1760, 1568, 2093], 0.085, 0.19, 0.015, 0.4),
+  ult_lux: [['w', 110, 110, 1.1, 0.07, 0.1, 0.12, 0.2], ['w', 165, 165, 1.1, 0.055, 0.1, 0.12, 0.2], ...ultRiff('t', [440, 587, 659, 880], 0.11, 0.19, 0.02, 0.4)],
+  ult_sw: [['n', 500, 2600, 0.2, 0.52, 0, 0.03], ['n', 240, 900, 0.26, 0.36, 0.03, 0.05], ['s', 140, 60, 0.14, 0.24, 0.02]],
+  ult_beam: [['w', 130, 124, 0.24, 0.085, 0, 0.03], ['n', 2600, 1800, 0.22, 0.13, 0, 0.03]],
+  ult_fall: [['t', 1500, 160, 0.65, 0.17, 0, 0.05], ['n', 2600, 260, 0.65, 0.24, 0, 0.3]],
+  ult_arr: [['n', 3600, 1400, 0.06, 0.2], ['s', 190, 110, 0.06, 0.12, 0.05]],
   ult_herd: [0, 0.09, 0.2, 0.28, 0.4, 0.49, 0.6, 0.69].map((d, i) => ['s', 96 - (i % 3) * 9, 48, 0.1, 0.3, d]).concat([['n', 200, 380, 0.9, 0.16, 0, 0.3, 0, 'lowpass']]),
   ult_boom: [['s', 120, 26, 1, 0.55], ['n', 2600, 90, 0.9, 0.42, 0, 0.003, 0.35, 'lowpass'], ['n', 5000, 2600, 0.12, 0.14, 0, 0.002, 0, 'highpass']],
 });
@@ -20082,7 +20084,7 @@ function luvilMeals(c, x, y) {
   }
 }
 Object.assign(SD, {
-  luv_eat: [['s', 420, 150, 0.09, 0.16], ['n', 900, 300, 0.07, 0.1, 0.05]],
+  luv_eat: [['s', 420, 150, 0.09, 0.26], ['n', 900, 300, 0.07, 0.17, 0.05]],
   luv_burp: [['w', 130, 74, 0.32, 0.12, 0, 0.02], ['w', 98, 60, 0.3, 0.09, 0.03, 0.02], ['n', 500, 200, 0.3, 0.12, 0.02, 0.03]],
 });
  
@@ -20189,26 +20191,68 @@ function pracStart(k) {
   CHAR = k;
   FEAT.resume = null;
   FEAT.towerNext = 0;
+ 
+  PRAC.B = [-1].concat(BOSSES.map((q, i) => i).filter((i) => besKnown(BOSSES[i])));
+  PRAC.i = 0;
   st = 'play';
   startRun();
+  pracGo();
+}
+ 
+function pracGo() {
+  const bi = PRAC.B[PRAC.i];
+  ULT = null;
+  FIGHT = null;
+  for (const a of [E, PR, NUM, Z, PK]) for (const o of a) o.a = 0;
+  GN = 0;
+  bossAlive = false;
   FEAT.bio = 'crypt';
-  newFloor(2, (Math.random() * 1e9) | 0);
-  const L = DG.rooms.filter((r) => r.type == 'arena'), r = L.find((q) => q.nc == 1 && !q.cage && !q.enc) || L[0] || DG.rooms.find((q) => q.type != 'boss' && q.type != 'start');
+  newFloor(bi < 0 ? 2 : BOSS_TIERS.findIndex((q) => q.includes(bi)), (Math.random() * 1e9) | 0);
+  let r;
+  if (bi < 0) {
+    const L = DG.rooms.filter((q) => q.type == 'arena');
+    r = L.find((q) => q.nc == 1 && !q.cage && !q.enc) || L[0] || DG.rooms.find((q) => q.type != 'boss' && q.type != 'start');
+    r.cage = r.enc = null;
+  } else (DG.boss = bi), (r = DG.bossRoom);
   enterRoom(r);
-  r.cage = r.enc = null;
   if (!FIGHT) startFight(r);
-  PRAC.L = r.waves.flat().filter((q) => q.k && !q.mini).map((q) => q.k);
-  if (!PRAC.L.length) PRAC.L = DG.pool.slice();
+  if (bi < 0) {
+    PRAC.L = r.waves.flat().filter((q) => q.k && !q.mini).map((q) => q.k);
+    if (!PRAC.L.length) PRAC.L = DG.pool.slice();
+  }
   r.plan = null;
   INTRO = TRANS = null;
   floorBanner = 0;
   lvl = 12;
   P.sm = 1;
   P.inv = 1.5;
+  PRAC.gone = PRAC.d = 0;
+  PRAC.u = null;
+}
+function pracNext() {
+  if (PRAC.B.length < 2) return void num(P.x, P.y - 30, _('MEET A BOSS FIRST', 'ERST EINEN BOSS TREFFEN'), '#c9bfe0');
+  PRAC.i = (PRAC.i + 1) % PRAC.B.length;
+  sfx.dash();
+  pracGo();
 }
 function pracTick(dt) {
-  if (st != 'play' || !DG || !FIGHT) return pracEnd();
-  const r = FIGHT;
+  if (st != 'play' || !DG) return pracEnd();
+  const r = FIGHT, bs = PRAC.B[PRAC.i] >= 0;
+ 
+  if (ULT && ULT.P === P && PRAC.u !== ULT) (PRAC.u = ULT), (PRAC.w0 = sumW.smash || 0), (PRAC.k0 = kills);
+  if (PRAC.u) (PRAC.d = Math.round((sumW.smash || 0) - PRAC.w0)), (PRAC.kl = kills - PRAC.k0);
+  const z = bs && E.find((e) => e.a && e.boss && !e.dy);
+  if (z) {
+    PRAC.mhp = z.mhp;
+ 
+    if (!(ULT && ULT.P === P) && z.hp < z.mhp * 0.5) z.hp = z.mhp;
+  }
+  if (!r || (bs && !z)) {
+    if ((PRAC.gone = (PRAC.gone || 0) + dt) > 2.2) pracGo();
+    P.hp = P.max;
+    return;
+  }
+  PRAC.gone = 0;
   PRAC.t += dt;
  
   r.waves = [[]];
@@ -20216,7 +20260,7 @@ function pracTick(dt) {
   r.plan = null;
   let n = 0;
   for (const e of E) if (e.a && !e.dy) n++;
-  if ((PRAC.add -= dt) <= 0 && n < 9 && !(ULT && ULT.t < ULT_IN)) (PRAC.add = n < 5 ? 0.25 : 0.6), spawnWave([{ k: PRAC.L[(Math.random() * PRAC.L.length) | 0] }], r);
+  if ((PRAC.add -= dt) <= 0 && !bs && n < 9 && !(ULT && ULT.t < ULT_IN)) (PRAC.add = n < 5 ? 0.25 : 0.6), spawnWave([{ k: PRAC.L[(Math.random() * PRAC.L.length) | 0] }], r);
   P.hp = P.max;
   xp = pending = 0;
   achT = 9;
@@ -20251,9 +20295,17 @@ function pracEnd() {
 }
 function pracHud() {
   if (!PRAC) return;
-  const s = touch ? _('PRACTICE  Pause: back to the skill tree', 'ÜBUNG  Pause: zurück zum Skilltree') : _('PRACTICE  Esc: back to the skill tree', 'ÜBUNG  Esc: zurück zum Skilltree'), w = s.length * 8 + 16;
-  box((W - w) / 2, 26, w, 18, hc(), 'rgba(13,10,26,.88)');
-  T(s, W / 2, 39, 8, '#fff', 'center');
+  const bi = PRAC.B[PRAC.i], n = bi < 0 ? _('FOES', 'GEGNER') : bossName(bi).toUpperCase(), one = PRAC.B.length < 2,
+    s = one ? n : '< ' + n + ' >', h2 = (touch ? 'PAUSE: ' : 'ESC: ') + _('BACK', 'ZURÜCK') + (one || touch ? '' : '  M: ' + _('NEXT', 'NÄCHSTER')),
+    d = PRAC.u ? _('LAST ULTIMATE: ', 'LETZTE ULTIMATE: ') + (bi < 0 ? PRAC.kl + _(' DEFEATED, ', ' BESIEGT, ') + PRAC.d + _(' DAMAGE', ' SCHADEN') : Math.min(100, Math.round((PRAC.d / (PRAC.mhp || 1)) * 100)) + _(' % OF ITS LIFE', ' % SEINES LEBENS')) : _('PRACTICE', 'ÜBUNG'),
+    L = [s, h2], w = Math.max(...L.map((q) => q.length)) * 8 + 16, x = touch ? W - w - 8 : 8, y = touch ? 102 : H - 66;
+  box(x, y, w, 32, hc(), 'rgba(13,10,26,.88)');
+  T(s, x + w / 2, y + 14, 8, '#fff', 'center');
+  T(h2, x + w / 2, y + 26, 8, '#c9bfe0', 'center');
+  if (!one) BTN.push({ x: x - 4, y: y - 4, w: w + 8, h: 40, fn: pracNext });
+  const w2 = d.length * 8 + 16;
+  box((W - w2) / 2, H - 28, w2, 18, hc(), 'rgba(13,10,26,.88)');
+  T(d, W / 2, H - 15, 8, '#fff', 'center');
 }
  
 function quietThing(X, Y, kind, x, y, pal) {
@@ -23431,6 +23483,7 @@ function updTips(dt) {
   else if (!s.item && ACTS.k && ACTS.ch >= actC(ACTS.k) && FIGHT) show('item', 8);
 }
 function drawTip() {
+  if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
   const s = TIP_TX[TIP.k](),
     w = s.length * 8 + 20;
@@ -31945,6 +31998,7 @@ const LEFT_IC = {
   enc: ['..####..', '.##..##.', '....##..', '...##...', '........', '...##...'],
 };
 function mapOpen() {
+  if (PRAC) return pracNext();
   if (st != 'play' || !DG || !ROOM || TRANS || INTRO) return;
   MAPV.on = 1;
   MAPV.cv = null;
