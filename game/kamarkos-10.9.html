@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 10.7</title>
+<title>Kamarkos' Adventures 10.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3354,6 +3354,7 @@ function hitE(e, d, src, kx, ky, elem) {
   if (elem == 'chain' && e.fz > 0) d *= 1.5; 
   d = bmHit(e, d, src);
   if (e.lord) d = lordHit(e, d);
+  if (flagUp() && !e.boss) d *= 0.55;
   if (e.shd > 0) d = shieldHit(e, d);
   if (e.boss) {
     if (src == 'bloom') d *= 0.6;
@@ -4544,7 +4545,7 @@ function buzz(t, k, pat) {
   if (opt.vib === 0) return;
   try {
     const gp = pad0();
-    if (gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: t * 1000, strongMagnitude: k, weakMagnitude: k * 0.6 }).catch(() => {});
+    if (gp && padOn && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: t * 1000, strongMagnitude: k, weakMagnitude: k * 0.6 }).catch(() => {});
     else if (touch && navigator.vibrate) {
       const n = performance.now(),
         L = pat || [Math.max(16, Math.round(t * 1000 * k))],
@@ -4602,7 +4603,7 @@ function moveInput() {
     const ax = gp.axes[0] || 0,
       ay = gp.axes[1] || 0,
       am = Math.hypot(ax, ay),
-      bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed) && (i > 7 || !PF.hold);
     if (am > 0.18) {
       const q = Math.min(1, (am - 0.18) / 0.62) / am;
       x += ax * q;
@@ -4615,7 +4616,7 @@ function moveInput() {
     padDash = bt(0) || bt(5) || bt(7);
     if (bt(2) || bt(4) || bt(6)) smashGo();
     if (padDash || bt(4) || bt(6)) padUsed();
-    const ya = !!(gp.buttons[3] && gp.buttons[3].pressed);
+    const ya = bt(3);
     if (ya && !padAct) useActive();
     padAct = ya;
   }
@@ -4726,6 +4727,7 @@ function update(dt) {
   encUpd(dt);
   planUpd(dt);
   envUpd(dt);
+  toyUpd(dt);
   updPB(dt);
   if (smashFlash > 0) smashFlash -= dt;
   updateStatus(dt);
@@ -4786,7 +4788,7 @@ function update(dt) {
       vx = ux * sp,
       vy = uy * sp;
     if (e.mode != 2) e.fx = dx >= 0 ? 1 : -1;
-    if (e.fz > 0) vx = vy = 0;
+    if (e.fz > 0 || e.toll > 0) vx = vy = 0;
     else if (e.mini && miniAct(e, dt)) vx = vy = 0;
     else if (e.boss) {
       if (e.mode == 3) {
@@ -4825,6 +4827,7 @@ function update(dt) {
         e.mode = 0;
       }
     } else if (e.atk) [vx, vy] = behave(e, dt, dx, dy, d, sp, ux, uy);
+    if (e.fd && !(e.fz > 0 || e.toll > 0)) [vx, vy] = feudGo(e, vx, vy, d, sp);
     const hw = bodyW(e),
       mmode = e.fly ? 'f' : 'w',
       px0 = e.x,
@@ -8696,6 +8699,11 @@ function planNew(k, rm, all) {
     }
     return [all.slice(0, a)];
   }
+  if (k == 'feud') {
+    const w = feudWaves(all);
+    if (w) return w;
+    rm.plan = null;
+  }
   if (k == 'quake') rm.quakeT = 2;
   const a = Math.ceil(all.length * 0.55);
   return [all.slice(0, a), all.slice(a)].filter((w) => w.length);
@@ -10321,6 +10329,463 @@ const ENV_OF = { wrath: 'vents', gluttony: 'vents', abyss: 'vents', crypt: 'blad
     belt: { n: ['RUNNING FLOOR', 'STRÖMUNG'], d: ['It carries everyone, then it turns', 'Sie trägt alle mit und dreht dann um'] },
   },
   ENV_COL = { wrath: ['#ff7a2a', '#ffe070'], gluttony: ['#9ad83a', '#eaffa0'], abyss: ['#9a7aff', '#f0e8ff'], lust: '#ff8ac8', envy: '#5ad88a', sloth: '#7ac8ff' };
+const AFX_MORE = {}; 
+ 
+ 
+ 
+const TOY_OF = {
+    crypt: ['bell', 'ball'], pride: ['bell', 'ball'], greed: ['ball', 'bell'], wrath: ['ball', 'bell'], gluttony: ['shroom', 'ball'],
+    lust: ['shroom', 'bell'], envy: ['shroom', 'ball'], sloth: ['shroom', 'bell'], abyss: ['ball', 'shroom'],
+  },
+  TOY_N = {
+    bell: { n: ['THE BELL', 'DIE GLOCKE'], d: ['Roll through the rope to daze them all', 'Roll durch das Seil, das betäubt alle'], c: '#ffd98a' },
+    ball: { n: ['THE BALL', 'DIE KUGEL'], d: ['Roll into it and it bowls them over', 'Roll dagegen und sie rollt alle um'], c: '#c8d0e0' },
+    shroom: { n: ['SPORE CAPS', 'SPORENPILZE'], d: ['Lure them close, the caps burst', 'Lock sie heran, die Pilze platzen'], c: '#c8f08a' },
+  },
+  TOY_PLAN = { ambush: 1, swarm: 1, charge: 1, pincer: 1, pack: 1, revenge: 1, feud: 1 }, 
+ 
+  TOY_COL = {
+    crypt: ['#3e4258', '#7d84a0', '#b4bcd4', '#eef2ff'], pride: ['#7a4a10', '#c8902a', '#f0c850', '#fff4c0'], greed: ['#7a4408', '#d09020', '#ffd34d', '#fff6c0'],
+    wrath: ['#4a1a14', '#8a3a24', '#d8602a', '#ffd070'], gluttony: ['#4a5a14', '#86a02a', '#bcd84a', '#f0ffa8'], lust: ['#6a1c4a', '#b8407c', '#f080b4', '#ffd8ec'],
+    envy: ['#14503a', '#2a8a5a', '#5ad88a', '#d0ffe0'], sloth: ['#24507a', '#4a86b8', '#8ac8f0', '#e8f8ff'], abyss: ['#30205a', '#5c40a0', '#9a7aff', '#f0e8ff'],
+  };
+Object.assign(SD, {
+  toy_bell: [['t', 392, 390, 1.9, 0.12, 0, 0.002, 0.9], ['t', 784, 780, 1.3, 0.06, 0, 0.002, 0.9], ['t', 1108, 1100, 0.8, 0.035, 0, 0.002, 0.8], ['s', 196, 194, 1.6, 0.14, 0, 0.004, 0.6], ['n', 2600, 900, 0.05, 0.08]],
+  toy_kick: [['s', 170, 70, 0.16, 0.24], ['n', 700, 240, 0.12, 0.2], ['t', 420, 300, 0.07, 0.05]],
+  toy_wall: [['s', 120, 60, 0.12, 0.18], ['n', 480, 180, 0.09, 0.14]],
+  toy_swell: [['s', 190, 420, 0.4, 0.05, 0, 0.1]],
+  toy_puff: [['n', 900, 260, 0.4, 0.2, 0, 0.01, 0.2], ['s', 240, 90, 0.2, 0.12], ['t', 660, 330, 0.12, 0.03, 0.03]],
+  toy_flag: [['n', 1500, 500, 0.25, 0.14, 0, 0.03], ['t', 210, 120, 0.2, 0.12, 0.05], ['n', 420, 160, 0.16, 0.2, 0.18]],
+});
+const toyNum = (rm, m) => Math.abs(((DG.start.seed | 0) * 13 + rm.x0 * 31 + rm.y0 * 57 + DG.fl * 211) | 0) % m;
+ 
+function toySpots(rm, n, gap, want) {
+  const L = [];
+  for (let y = rm.y0 + 4; y < rm.y0 + rm.h - 4; y++)
+    for (let x = rm.x0 + 3; x < rm.x0 + rm.w - 3; x++) {
+      if (roomAt(x, y) !== rm || FLOW[y * RW + x] >= 9999) continue;
+      let ok = true;
+      for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) if (tileSolid(x + a, y + b, 'h')) ok = false;
+      if (!ok) continue;
+      const X = x * RT + 8, Y = y * RT + 8, d = Math.hypot(X - P.x, Y - P.y - 7);
+      if (d >= 44) L.push([X, Y, Math.abs(d - want) + bedRnd(x, y, 5) * (n > 1 ? 160 : 30)]);
+    }
+  L.sort((a, b) => a[2] - b[2]);
+  const o = [];
+  for (const s of L) if (o.length < n && o.every((q) => Math.hypot(q[0] - s[0], q[1] - s[1]) > gap)) o.push(s);
+  return o;
+}
+function toyStart(rm) {
+  rm.toy = null;
+  if (rm.type != 'arena' || !DG || PRAC || rm.env || (rm.plan && !TOY_PLAN[rm.plan])) return;
+  if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
+  const h = toyNum(rm, 100);
+  if (h >= (rm.plan ? 45 : 70)) return;
+  toyMake(rm, (TOY_OF[bioOf().k] || TOY_OF.crypt)[h & 1]);
+}
+function toyMake(rm, k) {
+  const S = toySpots(rm, k == 'shroom' ? 4 + (rm.nc - 1) * 2 : 1, 56, k == 'shroom' ? 90 : 84);
+  if (!S.length || (k == 'shroom' && S.length < 2)) return;
+  const v = (rm.toy = { k, t: 0, c: TOY_COL[bioOf().k] || TOY_COL.crypt, b: bioOf().k });
+  if (k == 'shroom') v.at = S.map(([x, y], i) => ({ x, y, on: -0.12 * i, s: 0, w: 0 }));
+  else Object.assign(v, { x: S[0][0], y: S[0][1], cd: 0, r: 9, vx: 0, vy: 0, a: 0, n: 0 });
+  const N = TOY_N[k],
+    say = () => FIGHT === rm && rm.toy === v && (roomBanner = { t: 3.4, m: 3.4, s: tl(N.n), c: N.c, d: tl(N.d) });
+  if (rm.plan) later((roomBanner ? roomBanner.t : 0) + 0.2, say); 
+  else say();
+}
+const toyFoe = (e) => e.a && !e.dy && !e.under && !(e.sum > 0);
+function toyUpd(dt) {
+  if (FIGHT) {
+    for (const e of E) if (e.toll > 0) e.toll -= dt;
+    flagUpd(dt);
+  }
+  const rm = CUR,
+    v = rm && rm.toy;
+  if (!v || INTRO) return;
+  v.t += dt;
+  if (v.k == 'bell') bellUpd(v, dt);
+  else if (v.k == 'ball') ballUpd(v, rm, dt);
+  else shroomUpd(v, dt);
+}
+function bellUpd(v, dt) {
+  if (v.cd > 0) v.cd -= dt;
+  if (v.ring != null && (v.ring += dt) > 1.6) v.ring = null;
+  if (v.cd > 0 || v.t < 0.6 || P.dash <= 0 || Math.hypot(P.x - v.x, P.y + 7 - v.y) > 15) return;
+  v.cd = 9;
+  v.ring = 0;
+  v.dir = P.dvx < 0 ? -1 : 1;
+  snd('toy_bell', v.x, v.y, 1.2);
+  shake = Math.max(shake, 3 * opt.shake);
+  let n = 0;
+  for (const e of E)
+    if (toyFoe(e) && !e.boss) {
+      e.toll = e.elite || e.mini ? 1 : 1.8;
+      n++;
+      hitE(e, 4 + 3 * DG.fl + lvl * 0.6, 'quake', 0, 0);
+    }
+  for (const p of PR) if (p.a && !p.fr) ((p.a = 0), spark(p.x, p.y, v.c[3], 2));
+  if (n) num(v.x, v.y - 24, _('DAZED!', 'BETÄUBT!'), '#ffd98a', true);
+}
+function ballUpd(v, rm, dt) {
+  if (v.t < 0.55) return; 
+  if (!v.down) ((v.down = 1), (shake = Math.max(shake, 3 * opt.shake)), snd('toy_wall', v.x, v.y, 1.2));
+  const dx = v.x - P.x,
+    dy = v.y - P.y - 7,
+    d = Math.hypot(dx, dy) || 1;
+  if (P.dash > 0 && d < 17 && !(v.kt > time)) {
+ 
+    const a = Math.atan2(P.dvy * 0.8 + (dy / d) * 0.2, P.dvx * 0.8 + (dx / d) * 0.2);
+    v.vx = Math.cos(a) * 300;
+    v.vy = Math.sin(a) * 300;
+    v.kt = time + 0.35;
+    v.n = 0;
+    snd('toy_kick', v.x, v.y, 1.2);
+    spark(v.x, v.y, v.c[2], 8);
+  } else if (d < 13 && Math.hypot(v.vx, v.vy) < 60) {
+ 
+    v.vx = (dx / d) * 55;
+    v.vy = (dy / d) * 55;
+  }
+  let s = Math.hypot(v.vx, v.vy);
+  if (s < 6) return void (v.vx = v.vy = 0);
+  const x0 = v.x,
+    y0 = v.y,
+    hit = moveBox(v, v.vx * dt, v.vy * dt, 0, 7, 'w'),
+    out = roomAt(...tileOf(v.x, v.y)) !== rm;
+  if (out) ((v.x = x0), (v.y = y0)); 
+  if (hit & 1 || (out && Math.abs(v.vx) >= Math.abs(v.vy))) v.vx *= -0.86;
+  if (hit & 2 || (out && Math.abs(v.vy) > Math.abs(v.vx))) v.vy *= -0.86;
+  if ((hit || out) && s > 70) (snd('toy_wall', v.x, v.y, s / 260), spark(v.x, v.y, '#b8aca0', 3));
+  v.a += (Math.hypot(v.x - x0, v.y - y0) / v.r) * (v.vx < 0 ? -1 : 1);
+  const f = Math.pow(s > 90 ? 0.6 : 0.18, dt);
+  v.vx *= f;
+  v.vy *= f;
+  s *= f;
+  if (s < 75) return;
+  for (const e of E) {
+    if (!toyFoe(e) || e.boss || e.hop > 8 || e.ballT > time || Math.hypot(e.x - v.x, e.y + e.foot - v.y) > v.r + Math.max(6, e.r)) continue;
+    e.ballT = time + 0.6;
+    v.n++;
+    if (v.n > 1) num(v.x, v.y - 18, 'x' + v.n, v.c[3], v.n > 3);
+    hitE(e, 16 + 9 * DG.fl + lvl * 2, 'quake', v.vx * 0.8, v.vy * 0.8);
+  }
+}
+function shroomUpd(v, dt) {
+  const near = (o, r) => toyFoes(o, r).length > 0;
+  for (const o of v.at) {
+    if (o.on < 1) {
+      o.on = Math.min(1, o.on + dt * 2.2); 
+      continue;
+    }
+    if (o.w > 0) {
+ 
+      o.w -= dt;
+      for (const e of toyFoes(o, 26)) e.sl = Math.max(e.sl || 0, 1.2);
+      if (o.w <= 0) o.on = -14;
+      continue;
+    }
+    if (o.s > 0) {
+      if ((o.s -= dt) > 0) continue;
+      o.w = 1.8;
+      snd('toy_puff', o.x, o.y);
+      for (const e of toyFoes(o, 28)) {
+        e.sl = Math.max(e.sl || 0, 2.6);
+        hitE(e, 11 + 6 * DG.fl + lvl * 1.4, 'quake', Math.sign(e.x - o.x) * 60, 0);
+      }
+      for (let i = 0; i < 10; i++) spark(o.x + (R() - 0.5) * 34, o.y - R() * 16, v.c[2 + (i & 1)], 1);
+      continue;
+    }
+    if (near(o, 15) || (FIGHT && Math.hypot(P.x - o.x, P.y + 7 - o.y) < 12)) ((o.s = 0.6), snd('toy_swell', o.x, o.y));
+  }
+}
+const toyFoes = (o, r) => E.filter((e) => toyFoe(e) && !e.boss && !(e.hop > 8) && Math.hypot(e.x - o.x, (e.y + e.foot - o.y) * 1.2) < r + e.r * 0.4);
+
+ 
+ 
+ 
+Object.assign(PLANS, {
+  feud: { n: ['FEUD', 'FEHDE'], c: '#ff9ad0', fl: 1, d: ['Two troops that hate each other too', 'Zwei Trupps, die auch einander hassen'] },
+  banner: { n: ['WAR BANNER', 'KRIEGSBANNER'], c: '#ff5a5a', fl: 1, d: ['Roll through the banner, it makes them tough', 'Roll durch das Banner, es macht sie zäh'] },
+});
+const FEUD_C = ['', '#ff6a5a', '#5ab4ff'];
+function feudWaves(all) {
+  const a = all[0].k,
+    b = (all.find((s) => s.k != a) || {}).k || DG.pool.find((k) => k != a);
+  if (!b) return null;
+  const n = Math.min(30, Math.round(all.length * 1.6)),
+    L = Array.from({ length: n }, (q, i) => ({ k: i & 1 ? b : a, fd: 1 + (i & 1) }));
+  if (all[0].elite) L[0].elite = 1;
+  const m = Math.ceil(n * 0.3) * 2;
+  return [L.slice(0, m), L.slice(m)].filter((w) => w.length).map((w) => (w.forEach((s, i) => (s.at = ['side', i & 1, ((i >> 1) + 0.5) / Math.ceil(w.length / 2)])), w));
+}
+ 
+function feudGo(e, vx, vy, d, sp) {
+  let o = null,
+    b = Math.min(d, 150);
+  for (const q of E)
+    if (toyFoe(q) && q.fd && q.fd != e.fd) {
+      const r = Math.hypot(q.x - e.x, q.y - e.y);
+      if (r < b) ((b = r), (o = q));
+    }
+  if (!o) return [vx, vy];
+  if (b < (e.r + o.r) * 1.15 + 5 && !(e.fdT > time)) {
+    e.fdT = time + 0.75;
+    hitE(o, 6 + 4 * DG.fl + lvl, 'quake', ((o.x - e.x) / (b || 1)) * 70, ((o.y - e.y) / (b || 1)) * 70);
+  }
+  if (e.mode || e.blk > 0.6) return [vx, vy];
+  return [((o.x - e.x) / (b || 1)) * sp, ((o.y - e.y) / (b || 1)) * sp];
+}
+const flagUp = () => !!(FIGHT && FIGHT.flag && FIGHT.flag.up);
+function flagUpd(dt) {
+  const rm = FIGHT;
+  if (rm.plan != 'banner') return;
+  if (rm.waves.length < rm.flagN) {
+    rm.flagN = rm.waves.length;
+    const s = toySpots(rm, 1, 0, 110)[0];
+    if (s) ((rm.flag = { x: s[0], y: s[1], up: 1, t: 0 }), snd('toy_flag', s[0], s[1], 0.7));
+  }
+  const f = rm.flag;
+  if (!f) return;
+  f.t += dt;
+  if (!f.up) return;
+  for (const e of E) if (toyFoe(e) && Math.hypot(e.x - f.x, e.y + e.foot - f.y) < 88) e.haste = Math.max(e.haste || 0, 0.15);
+  if (P.dash <= 0 || f.t < 0.5 || Math.hypot(P.x - f.x, P.y + 7 - f.y) > 15) return;
+  f.up = 0;
+  f.t = 0;
+  f.dir = P.dvx < 0 ? -1 : 1;
+  snd('toy_flag', f.x, f.y, 1.3);
+  shake = Math.max(shake, 3 * opt.shake);
+  spark(f.x, f.y, '#ff5a5a', 12);
+  num(f.x, f.y - 26, _('THE BANNER FALLS!', 'DAS BANNER FÄLLT!'), '#ffd98a', true);
+  for (const e of E) if (toyFoe(e)) ((e.haste = 0), (e.sl = Math.max(e.sl || 0, 2.5)));
+}
+
+ 
+ 
+Object.assign(AFX_MORE, {
+  stomp: { n: ['Quaking', 'Bebend'], c: '#d8a060', s: ['..#..', '..#..', '#####', '..#..', '..#..'] },
+  mend: { n: ['Mending', 'Heilend'], c: '#4de0b0', s: ['.###.', '##.##', '#...#', '##.##', '.###.'] },
+  blink: { n: ['Fleeting', 'Flüchtig'], c: '#e08aff', s: ['#....', '##..#', '.###.', '#..##', '....#'] },
+  drag: { n: ['Grasping', 'Packend'], c: '#ff8ad0', s: ['#...#', '#...#', '#...#', '##.##', '.###.'] },
+});
+function afxMore(e, a, dt) {
+  if (e.fz > 0 || e.toll > 0) return;
+  if (a == 'stomp') {
+    if ((e.stoT -= dt) > 0 || Math.hypot(P.x - e.x, P.y - e.y) > 130) return;
+    e.stoT = 4.2;
+    bmStrike(e, bmCross(e.x, e.y + e.foot, 4), 0.95, { boom: 1, col: '#d8a060', fx: null });
+  } else if (a == 'mend') {
+    if ((e.menT -= dt) > 0) return;
+    e.menT = 3;
+    bmFriends(e, 110, (o) => !o.boss && !o.mini && bmHeal(o, 0.14));
+  } else if (a == 'blink') {
+    if (e.hp <= 0 || e.hp > e.mhp * e.blq) return;
+    while (e.hp <= e.mhp * e.blq) e.blq -= 0.25;
+    const s = freeSpot(e.fly ? 'f' : 'w', 90, bodyW(e));
+    spark(e.x, e.y, '#e08aff', 12);
+    snd('dash', e.x, e.y, 0.8);
+    e.x = s[0];
+    e.y = s[1] - e.foot;
+    e.mode = e.st = 0;
+    e.sum = 0.35;
+    e.kx = e.ky = 0;
+    spark(e.x, e.y, '#e08aff', 12);
+  } else if (a == 'drag') {
+    const q = (e.draT -= dt);
+    if (q <= -1.5) e.draT = 4.5;
+    else if (q > 0) return;
+    else if (Math.hypot(P.x - e.x, P.y - e.y) > 170) e.draT = 0.4;
+ 
+    else if (q < -0.6 && Math.hypot(P.x - e.x, P.y - e.y) > 26) mbPull(e, 46, dt);
+  }
+}
+
+ 
+const TOYP = new Map();
+function toyPic(key, w, h, at) {
+  let c = TOYP.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const q = c.getContext('2d');
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const k = at(x, y) || ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b)) ? '#0c0a12' : 0);
+      if (k) ((q.fillStyle = k), q.fillRect(x, y, 1, 1));
+    }
+  TOYP.set(key, c);
+  return c;
+}
+const toyBell = (c) =>
+  toyPic('bell' + c[0], 30, 28, (x, y) => {
+    const j = y - 5, i = x - 14.5;
+    if (y >= 1 && y < 5) return Math.abs(i) < 3 && !(Math.abs(i) < 1 && y > 1 && y < 4) ? c[1] : 0;
+    if (j >= 19 && j < 23) return Math.abs(i) < 3 ? (i < 0 ? '#8a8494' : '#4a4656') : 0;
+    if (j < 0 || j > 18) return 0;
+    const w = j < 3 ? 4 + j * 1.4 : j < 13 ? 8 + (j - 3) * 0.12 : 9.2 + (j - 12) * 0.75;
+    if (Math.abs(i) > w) return 0;
+    if (j == 13 || j == 5) return c[0]; 
+    if (j > 16) return i < -w * 0.5 ? c[3] : i > w * 0.4 ? c[1] : c[2];
+    if ((x * 5 + y * 11) % 29 == 0) return c[0];
+    const u = i / w;
+    return u < -0.68 ? c[1] : u < -0.4 ? c[3] : u < 0.15 ? c[2] : u < 0.65 ? c[1] : c[0];
+  });
+ 
+const toyBall = (c, b, f) =>
+  toyPic('ball' + c[0] + f, 23, 23, (x, y) => {
+    const i = (x - 11) / 9.6, j = (y - 11) / 9.6, q = i * i + j * j;
+    if (q > 1) return 0;
+    const z = Math.sqrt(1 - q), a = (f * Math.PI) / 4, u = i * Math.cos(a) - z * Math.sin(a), w = i * Math.sin(a) + z * Math.cos(a), l = -i * 0.55 - j * 0.65 + z * 0.55,
+ 
+      hot = b == 'wrath' || b == 'abyss',
+      band = hot ? Math.abs(Math.sin(u * 5 + j * 3) * 0.6 + Math.sin(w * 4 - j * 6) * 0.5) < 0.13 : Math.abs(u) < 0.13 || Math.abs(j) < 0.09;
+    if (l > 0.93) return c[3];
+    if (band) return hot ? c[3] : c[0];
+    return l > 0.6 ? c[2] : l > 0.12 ? c[1] : c[0];
+  });
+const toyShroom = (c, fat) =>
+  toyPic('shroom' + c[0] + fat, 34, 30, (x, y) => {
+    const i = x - 16.5, w = 10.5 + fat * 1.6, h = 8 + fat * 1.8, j = y - 19;
+    if (j <= 0) {
+      const q = (i / w) ** 2 + (j / h) ** 2;
+      if (q > 1) return 0;
+      for (const [a, b, r] of [[-5, -4, 2.2], [3, -6, 1.9], [6, -2, 1.7], [-1, -1, 1.4]]) if (Math.hypot(i - a * (w / 10.5), j - b * (h / 8)) < r) return c[3];
+      return j > -2 ? c[0] : i < -w * 0.35 && j < -3 ? c[2] : q > 0.72 && i > 0 ? c[0] : c[1];
+    }
+    if (j > 8 || Math.abs(i) > 4 + (j > 6 ? 1 : 0)) return 0;
+    return j < 2 ? '#a89a80' : i < -1.5 ? '#f4ead0' : i > 2 ? '#b8a888' : '#dccfae';
+  });
+const toyFlag = (f, b) =>
+  toyPic('flag' + f, 36, 46, (x, y) => {
+    if (x >= 5 && x < 8 && y >= 2 && y < 45) return y < 6 ? '#ffd34d' : x == 5 ? '#a8784a' : '#6a4426';
+    const i = x - 8, wv = Math.round(Math.sin(i * 0.36 - (f * Math.PI) / 2) * (i / 12)), j = y - 7 - wv;
+    if (i < 0 || i > 24 || j < 0 || j > 19 || (i > 18 && Math.abs(j - 9.5) < i - 18)) return 0;
+    const S = ['.#####.', '#######', '#..#..#', '#######', '.##.##.', '.#.#.#.'], s = S[j - 6] && S[j - 6][i - 6];
+    if (s == '#') return '#f4ead0';
+    if (j < 2 || j > 17) return '#d8a030';
+    return Math.sin(i * 0.36 - (f * Math.PI) / 2) > 0.35 ? '#e04438' : (i * 7 + j * 5) % 31 == 0 ? '#6a1018' : '#a82028';
+  });
+function toyFloor(ox, oy) {
+  const X0 = Math.round(-ox + W / 2),
+    Y0 = Math.round(-oy + H / 2),
+    v = CUR && CUR.toy;
+  if (v && v.k == 'bell') {
+    const [a, b] = tileOf(v.x, v.y);
+    if (v.cd <= 0 && FIGHT) tileSq(a, b, 0, 0, ox, oy, '#ffd98a', 0.14 + 0.06 * Math.sin(P.t * 4), 0.6);
+    if (v.ring != null && v.ring < 0.8) shockWave(a, b, 1 + Math.floor(v.ring * 13), (1 - v.ring / 0.8) * 0.8, '#ffe6a8', 3, ox, oy);
+    shadow(X0 + v.x, Y0 + v.y, 9, 3, 0.3);
+  } else if (v && v.k == 'ball') shadow(X0 + v.x, Y0 + v.y + 3, v.t < 0.55 ? 3 + v.t * 12 : 10, 3, 0.4);
+  else if (v)
+    for (const o of v.at) {
+      if (o.on > 0 && !(o.w > 0)) shadow(X0 + o.x, Y0 + o.y + 3, 8 * o.on, 2, 0.3);
+      if (o.s > 0 || o.w > 0) tileSq(...tileOf(o.x, o.y), 0, 1, ox, oy, v.c[2], o.w > 0 ? 0.1 * Math.min(1, o.w) : 0.12, o.w > 0 ? 0.25 * Math.min(1, o.w) : 0.55);
+    }
+  const f = FIGHT && FIGHT.flag;
+  if (f && f.up) tileSq(...tileOf(f.x, f.y), 0, 0, ox, oy, '#ff5a5a', 0.14 + 0.06 * Math.sin(P.t * 4), 0.6);
+ 
+  for (const e of E) {
+    if (!e.afx || !toyFoe(e)) continue;
+    const x = X0 + e.x, y = Y0 + e.y;
+    if (e.afx.includes('mend') && e.menT > 2.3) for (const o of E) if (o !== e && toyFoe(o) && !o.boss && !o.mini && Math.hypot(o.x - e.x, o.y - e.y) < 110) bmCord(x, y, X0 + o.x, Y0 + o.y, '#4de0b0');
+    if (e.afx.includes('drag') && e.draT < 0) {
+      g.save();
+      g.globalAlpha = e.draT > -0.6 ? 0.45 : 1;
+      bmCord(x, y, X0 + P.x, Y0 + P.y, '#ff8ad0');
+      g.restore();
+    }
+  }
+}
+function toySorted(list, ox, oy) {
+  const X0 = Math.round(-ox + W / 2),
+    Y0 = Math.round(-oy + H / 2),
+    v = CUR && CUR.toy,
+    f = FIGHT && FIGHT.flag;
+  if (v && v.k == 'ball')
+    list.push([v.y + 4, () => {
+      const fall = Math.max(0, 1 - v.t / 0.55), n = ((Math.round(v.a / (Math.PI / 4)) % 8) + 8) % 8;
+      g.drawImage(toyBall(v.c, v.b, n), Math.round(X0 + v.x) - 11, Math.round(Y0 + v.y - 16 - 150 * fall * fall));
+    }]);
+  else if (v && v.k == 'shroom')
+    for (const o of v.at)
+      if (o.on > 0 && !(o.w > 0))
+        list.push([o.y + 3, () => {
+          const im = toyShroom(v.c, o.s > 0 ? 1 + (((o.s * 14) | 0) & 1) : 0), k = Math.max(0.2, o.on);
+          g.drawImage(im, Math.round(X0 + o.x - 17 * k), Math.round(Y0 + o.y + 4 - 28 * k), Math.round(34 * k), Math.round(30 * k));
+        }]);
+  if (f && (f.up || f.t < 1.6))
+    list.push([f.y + 3, () => {
+      const im = toyFlag(((P.t * 7) | 0) % 4), up = f.up ? Math.min(1, f.t * 3) : 1;
+      g.save();
+      if (!f.up) g.globalAlpha = Math.min(1, (1.6 - f.t) * 2);
+      g.translate(Math.round(X0 + f.x), Math.round(Y0 + f.y + 2));
+      if (!f.up) g.rotate(f.dir * Math.min(1.5, Math.round(f.t * f.t * 90) * 0.1));
+      g.drawImage(im, -6, Math.round(-44 * up), 36, Math.round(46 * up));
+      g.restore();
+    }]);
+}
+ 
+function toyOver(ox, oy) {
+  const X0 = Math.round(-ox + W / 2),
+    Y0 = Math.round(-oy + H / 2),
+    F = (x, y, w, h, c) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h)),
+    v = CUR && CUR.toy;
+  if (v && v.k == 'bell') {
+    const x = X0 + v.x,
+      y = Y0 + v.y,
+      up = 1 - Math.min(1, v.t / 0.6),
+      top = y - 66 - Math.round(up * 120),
+      sw = v.ring != null ? Math.sin(v.ring * 11) * (1 - v.ring / 1.6) * v.dir : 0,
+      near = Math.abs(P.x - v.x) < 20 && P.y + 7 < v.y && P.y > v.y - 80;
+    g.save();
+    g.globalAlpha = near ? 0.45 : FIGHT && v.cd <= 0 ? 1 : 0.7;
+    for (let i = 0; i < 14; i++) F(x - 1, top - 4 - i * 6, i & 1 ? 3 : 2, 5, i & 1 ? '#6a6674' : '#3a3642');
+ 
+    const len = Math.round((1 - up) * (v.cd > 0 ? Math.max(8, 36 - v.cd * 6) : 36));
+    for (let i = 0; i < len; i += 3) {
+      const k = i / 36, a = x + sw * 9 * (1 - k * 0.4) + Math.sin(P.t * 2 + k * 3) * k * 1.5;
+      F(a - 2, top + 26 + i, 4, 3, '#0c0a12');
+      F(a - 1, top + 26 + i, 2, 3, i % 6 ? '#c8a878' : '#8a6a44');
+    }
+    if (len > 34) (F(x - 3, top + 60, 6, 6, '#0c0a12'), F(x - 2, top + 61, 4, 4, '#e04438'));
+    g.translate(Math.round(x), top);
+    g.rotate(Math.round(sw * 6) * 0.08);
+    g.drawImage(toyBell(v.c), -15, -2);
+    g.restore();
+  } else if (v && v.k == 'shroom')
+    for (const o of v.at)
+      if (o.w > 0) {
+ 
+        g.save();
+        for (let i = 0; i < 16; i++) {
+          const a = i * 2.4, u = 1.8 - o.w, r = Math.min(1, u * 5) * (8 + (i % 4) * 6), s = 3 + (i % 3) * 2;
+          g.globalAlpha = Math.min(1, o.w) * (i % 3 ? 0.42 : 0.7);
+          F(X0 + o.x + Math.cos(a + u * 0.5) * r - s / 2, Y0 + o.y - 5 + Math.sin(a + u * 0.5) * r * 0.6 - u * (4 + (i % 5) * 2), s, s, v.c[1 + (i % 3)]);
+        }
+        g.restore();
+      }
+  for (const e of E) {
+    if (!toyFoe(e)) continue;
+    const x = Math.round(X0 + e.x),
+      y = Math.round(Y0 + e.y + e.foot - e.h - (e.hop || 0));
+    if (e.fd) {
+ 
+      F(x - 1, y - 9, 1, 8, '#0c0a12');
+      F(x, y - 10, 8, 6, '#0c0a12');
+      F(x, y - 9, 6, 2, FEUD_C[e.fd]);
+      F(x, y - 7, 4, 2, mixC(FEUD_C[e.fd], '#0c0a12', 0.35));
+    }
+    if (e.toll > 0)
+      for (let i = 0; i < 3; i++) {
+        const a = P.t * 5 + i * 2.1, sx = Math.round(x + Math.cos(a) * 8), sy = Math.round(y - 3 + Math.sin(a) * 3);
+        F(sx - 2, sy - 1, 5, 3, '#0c0a12');
+        F(sx - 1, sy - 2, 3, 5, '#0c0a12');
+        F(sx - 1, sy, 3, 1, '#ffe14d');
+        F(sx, sy - 1, 1, 3, '#fff6c0');
+      }
+  }
+}
 function envStart(rm) {
   rm.env = null;
   if (rm.type != 'arena' || rm.plan || !DG) return;
@@ -10722,8 +11187,9 @@ function planAir(ox, oy) {
 let lastPlan = '',
   lastPlans = []; 
 function fightPlan(rm, waves) {
-  rm.plan = null;
+  rm.plan = rm.flag = null;
   const w = fightPlan2(rm, waves);
+  rm.flagN = w.length;
   if (w === waves && rm.plan == 'swarm') rm.plan = null;
   if (rm.plan) roomBanner = { t: PLANS[rm.plan].d ? 3.4 : 2, m: PLANS[rm.plan].d ? 3.4 : 0, s: tl(PLANS[rm.plan].n), c: PLANS[rm.plan].c, d: PLANS[rm.plan].d && tl(PLANS[rm.plan].d) };
   return w;
@@ -10807,6 +11273,7 @@ function planSpot(at, mode, rm) {
 function planMade(e, s) {
   if (s.gd) e.gd = 1;
   if (s.duel) e.duel = 1;
+  if (s.fd) e.fd = s.fd;
   if (s.lord) e.lord = 1;
   if (s.hpk) e.mhp = e.hp = e.mhp * s.hpk;
   if (s.lead) {
@@ -10899,6 +11366,7 @@ function startFight(rm) {
   setGate(rm, true);
   rm.waves = fightPlan(rm, planWaves(rm));
   envStart(rm);
+  toyStart(rm);
   rm.spawnT = 0.55;
   shake = 3 * opt.shake;
  
@@ -17983,7 +18451,7 @@ function lvPlates() {
       w = Math.max(n.length * 8 + (p ? p.length * 8 + 10 : 0), 8 * 9) + 40,
       a = Math.min(1, o.t * 6, (3.2 - o.t) * 3),
       x = 6 - Math.round((1 - Math.min(1, o.t * 6)) * 24),
-      y = touch ? 102 + i * 36 : H - 46 - (DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
+      y = touch ? 102 + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
     g.save();
     g.globalAlpha = Math.max(0, a);
     box(x, y, w, 30, hc(), 'rgba(13,10,26,.9)');
@@ -18928,7 +19396,7 @@ function encRow() {
     if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 20, 1);
     const w = im.width * 1.75, h = im.height * 1.75;
     g.drawImage(on ? im : silOf(im), Math.round(x + 10 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
-    if (hovered(x, y, 20, 26)) s = on ? tl(ENC_N[k].n) : '???';
+    if (pointed(x, y, 20, 26)) s = on ? tl(ENC_N[k].n) : '???';
   });
   T(s ? shortN(s, 16) : _('ENCOUNTERS', 'BEGEGNUNGEN'), 24, 299, 8, '#ffe14d');
   T(n + '/' + ENC_ALL.length, 24, 311, 8, n == ENC_ALL.length ? '#7dff8a' : '#8d99ae');
@@ -20501,7 +20969,7 @@ function pracEnd() {
 function pracHud() {
   if (!PRAC) return;
   const bi = PRAC.B[PRAC.i], n = bi < 0 ? _('FOES', 'GEGNER') : bossName(bi).toUpperCase(), one = PRAC.B.length < 2,
-    s = one ? n : '< ' + n + ' >', h2 = (touch ? 'PAUSE: ' : 'ESC: ') + _('BACK', 'ZURÜCK') + (one || touch ? '' : '  M: ' + _('NEXT', 'NÄCHSTER')),
+    s = one ? n : '< ' + n + ' >', h2 = (touch ? 'PAUSE: ' : padOn ? pn('START') + ': ' : 'ESC: ') + _('BACK', 'ZURÜCK') + (one || touch ? '' : '  ' + (padOn ? pn('BACK') : 'M') + ': ' + _('NEXT', 'NÄCHSTER')),
     d = PRAC.u ? _('LAST ULTIMATE: ', 'LETZTE ULTIMATE: ') + (bi < 0 ? PRAC.kl + _(' DEFEATED, ', ' BESIEGT, ') + PRAC.d + _(' DAMAGE', ' SCHADEN') : Math.min(100, Math.round((PRAC.d / (PRAC.mhp || 1)) * 100)) + _(' % OF ITS LIFE', ' % SEINES LEBENS')) : _('PRACTICE', 'ÜBUNG'),
     L = [s, h2], w = Math.max(...L.map((q) => q.length)) * 8 + 16, x = touch ? W - w - 8 : 8, y = touch ? 102 : H - 66;
   box(x, y, w, 32, hc(), 'rgba(13,10,26,.88)');
@@ -20939,7 +21407,7 @@ function fmChron() {
     g.fillRect(x, y, 23, 26);
     if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 23, 1);
     g.drawImage(on ? im : silOf(im), x + 11 - (im.width >> 1), y + 13 - (im.height >> 1));
-    if (hovered(x, y, 23, 26)) s = on ? k : '?';
+    if (pointed(x, y, 23, 26)) s = on ? k : '?';
     if (!on) return;
     BTN.push({ x, y, w: 23, h: 26, fn: () => fmChoose(k) });
     if (fmFav() == k) g.drawImage(FM_HEART, x + 14, y + 1);
@@ -23881,6 +24349,7 @@ const AFX = {
   split: { n: ['Splitting', 'Spaltend'], c: '#7dff8a', s: ['##.##', '##.##', '.....', '##.##', '##.##'] },
   vamp: { n: ['Bloodthirsty', 'Blutdurstig'], c: '#ff3a5a', s: ['..#..', '.###.', '#####', '#####', '.###.'] },
 };
+Object.assign(AFX, AFX_MORE);
 const AFK = Object.keys(AFX);
 function afterSpawn(e) {
   bmInit(e);
@@ -23891,6 +24360,11 @@ function afterSpawn(e) {
   e.gd = e.lord = e.rv = e.lordT = e.duel = 0;
   e.ftx = -1;
   e.sparkW = 0;
+  e.toll = e.fd = e.fdT = e.ballT = 0;
+  e.stoT = 2;
+  e.menT = 3;
+  e.draT = 2.5;
+  e.blq = 0.75;
   if (e.t != 'bm') e.fxs = null;
   if (!DG) return;
   e.mhp = e.hp = e.mhp * trFoe(e.boss || e.mini) * (e.boss && FEAT.tower ? TOWER_HP[FEAT.tower - 1] || 1 : 1);
@@ -23906,7 +24380,7 @@ function afterSpawn(e) {
   if (BI.poison) e.fxs = Object.assign({}, e.fxs || {}, { poison: Math.max(BI.poison, (e.fxs && e.fxs.poison) || 0) });
   if (e.elite || (e.mini && DG.fl >= 2)) {
     const n = !e.mini && (PACT.elite > 1 || DG.fl >= 3) ? 2 : 1;
-    e.afx = shuffle(AFK.filter((a) => !(e.mini && a == 'split'))).slice(0, n);
+    e.afx = shuffle(AFK.filter((a) => !(e.mini && (a == 'split' || a == 'blink')))).slice(0, n);
     if (e.afx.includes('ward')) e.shd = e.shm = e.mhp * 0.5;
     num(e.x, e.y - 10, e.afx.map((a) => tl(AFX[a].n)).join(' + '), AFX[e.afx[0]].c);
     sfx.afxSpawn(e.x, e.y);
@@ -23932,7 +24406,7 @@ function afxTick(e, dt) {
         for (let i = 0; i < 8; i++) eshotC(e.x, e.y - 4, a0 + (i * PI2) / 8, 70, e.k, '#ffe14d', 3);
         sfx.zap();
       }
-    }
+    } else afxMore(e, a, dt);
   }
 }
  
@@ -24157,10 +24631,11 @@ function updTips(dt) {
 function drawTip() {
   if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
-  const s = TIP_TX[TIP.k](),
-    w = s.length * 8 + 20;
-  box(W / 2 - w / 2, H - 42, w, 20, '#ffe14d', 'rgba(20,14,34,.92)');
-  T(s, W / 2, H - 28, 8, '#fff6c8', 'center');
+  const L = lines(TIP_TX[TIP.k](), touch ? 46 : 99), 
+    w = Math.max(...L.map((q) => q.length)) * 8 + 20,
+    h = 8 + L.length * 12;
+  box(W / 2 - w / 2, H - 22 - h, w, h, '#ffe14d', 'rgba(20,14,34,.92)');
+  L.forEach((q, i) => T(q, W / 2, H - 8 - h + i * 12, 8, '#fff6c8', 'center'));
 }
  
 function featUpdate(dt) {
@@ -24360,6 +24835,7 @@ function featPad(hit) {
     if (hit(7)) trHero(1);
     if (hit(8)) trPage();
     if (hit(2)) trBuild();
+    if (hit(11)) trReset();
     if (hit(1)) trBack();
   } else if (st == 'pact') {
     if (hit(3)) vsel = (vsel + VOWS.length - 1) % VOWS.length;
@@ -24368,9 +24844,6 @@ function featPad(hit) {
     if (hit(5)) vowStep(-1);
     if (hit(1)) pactBack();
   } else if (st == 'npc') {
-    if (hit(3)) nsel = (nsel + 3) % 4;
-    if (hit(4)) nsel = (nsel + 1) % 4;
-    if (hit(0)) npcEnter();
     if (hit(1)) ((st = 'camp'), (msel = 0));
   }
 }
@@ -25271,6 +25744,8 @@ function drawTree() {
  
   [[8, _('WEAPONS', 'WAFFEN')], [142, _('TALENTS', 'TALENTE')], [276, 'ULTIMATE']].forEach(([x, l], p) => btn(x, 326, 126, 24, () => trPage(p), l + (p == (TV.pg + 1) % 3 && !touch ? ' (F)' : ''), TV.pg == p ? H_.col : '#5a4a8a'));
   btn(300, 292, 102, 26, () => pracStart(k), _('TRY IT', 'TESTEN') + (touch ? '' : ' (P)'), '#ffe14d');
+  padTag(404, 292, 'LB');
+  padTag(136 + 134 * ((TV.pg + 1) % 3), 326, 'Y');
  
   trHex(ROOT[0], ROOT[1], 27, '#07050e');
   trHex(ROOT[0], ROOT[1], 25, H_.col);
@@ -25355,6 +25830,9 @@ function drawTree() {
   btn(X, 260, Wp, 26, () => trAct(n.id), o ? _('UNLEARN', 'VERLERNEN') : _('LEARN', 'LERNEN') + (touch ? '' : ' (Enter)'), o ? '#8d99ae' : why ? '#5a4a8a' : '#34d399', o ? 'ban' : 'crit');
   btn(X, 292, 104, 24, trBuild, 'BUILD ' + (trOf(k).s + 1) + '/2', '#4de3ff');
   btn(X + 112, 292, 104, 24, trReset, 'RESET', '#ff4d4d', 'dice');
+  padTag(X + 106, 292, 'START');
+  padTag(X + 218, 292, 'BACK');
+  padTag(X + Wp - 34, 34, 'X');
   btn(X, 324, Wp, 26, trBack, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
@@ -26487,6 +26965,11 @@ function drawBes() {
     wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#6b6585');
   }
   btn(220, 322, 200, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d');
+  if (padOn && !touch) {
+    padTag(34, 335, 'LB');
+    padTag(60, 335, 'RB');
+    T(_('NEXT FAMILY', 'NÄCHSTE FAMILIE'), 68, 339, 8, '#8d99ae');
+  }
 }
 function wrapC(s, x, y, mw, col) {
   let line = '';
@@ -26751,16 +27234,19 @@ function T(t, x, y, sz, col, al) {
   g.font = sz + 'px "Press Start 2P",monospace';
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';
-  const w = g.measureText(t).width;
+  const pg = PADGR.test(t),
+    w = g.measureText(pg ? t.replace(/[\ue0a0-\ue0a3]/g, ' ') : t).width;
   x = al == 'center' ? x - w / 2 : al == 'right' ? x - w : x;
   x = Math.round(x * K) / K;
   y = Math.round(y * K) / K;
  
   const uml = /[ÄÖÜ]/.test(t) ? [...t].map((c, i) => ('ÄÖÜ'.includes(c) ? i : -1)).filter((i) => i >= 0) : null,
-    s = uml ? t.replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U') : t,
+    s0 = uml ? t.replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U') : t,
+    s = pg ? s0.replace(/[\ue0a0-\ue0a3]/g, ' ') : s0,
     u = sz / 8,
     put = (px, py) => {
       g.fillText(s, px, py);
+      if (pg) padGlyphs(t, px, py, sz);
       if (uml) for (const i of uml) (g.fillRect(px + i * sz + u, py - 9 * u, 2 * u, u), g.fillRect(px + i * sz + 4 * u, py - 9 * u, 2 * u, u));
     };
   g.fillStyle = '#0d0a1a';
@@ -30897,6 +31383,7 @@ function draw() {
   drawCinder(ox, oy);
   planFloor(ox, oy);
   envFloor(ox, oy);
+  toyFloor(ox, oy);
   deepStone(ox, oy);
   towerWindow(ox, oy);
   encFloor(ox, oy);
@@ -30929,6 +31416,7 @@ function draw() {
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
   featSorted(list, ox, oy);
   encSorted(list, ox, oy);
+  toySorted(list, ox, oy);
   fmSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
@@ -30937,6 +31425,7 @@ function draw() {
   planAir(ox, oy);
   drawChandeliers(Math.round(-ox + W / 2), Math.round(-oy + H / 2));
   envOver(ox, oy);
+  toyOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
@@ -31383,6 +31872,8 @@ function shopTabs() {
       },
     });
   });
+  padTag(28 + pn('LB').length * 8, 45, 'LB');
+  padTag(618, 45, 'RB');
 }
 function pips(x, y, lv, max, col) {
   for (let p = 0; p < max; p++) {
@@ -31576,7 +32067,7 @@ function box(x, y, w, h, c, f) {
  
 function button(x, y, w, h, label, c, sel, ic) {
   if (touch) label = String(label).replace(/ \((Esc|Enter|[A-Z])\)/, '');
-  else if (padOn) label = String(label).replace(/ \(([A-Z])\)/, '').replace('(Enter)', '(A)').replace('(Esc)', '(B)');
+  else if (padOn) label = String(label).replace(/ \(([A-Z])\)/, '').replace('(Enter)', '(' + pn('A') + ')').replace('(Esc)', '(' + pn('B') + ')');
   x |= 0;
   y |= 0;
   const u = sel ? 1 : 0,
@@ -31701,9 +32192,10 @@ function TP(t, x, y, sz, col, al) {
   g.font = sz + 'px "Press Start 2P",monospace';
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';
-  const w = g.measureText(t).width;
+  const w = g.measureText(t.replace(/[\ue0a0-\ue0a3]/g, ' ')).width;
   x = al == 'center' ? x - w / 2 : al == 'right' ? x - w : x;
   g.fillStyle = col || '#fff';
+  if (PADGR.test(t)) padGlyphs(t, Math.round(x * K) / K, Math.round(y * K) / K, sz), (t = t.replace(/[\ue0a0-\ue0a3]/g, ' '));
   g.fillText(t, Math.round(x * K) / K, Math.round(y * K) / K);
 }
 function keycap(x, y, k) {
@@ -31723,7 +32215,7 @@ function keycap(x, y, k) {
 }
 function footer(text) {
   if (touch && /Esc|Enter/.test(text)) return;
-  if (padOn && /Esc|Enter/.test(text)) text = _('Stick or cross: choose   A: confirm   B: back', 'Stick oder Kreuz: wählen   A: bestätigen   B: zurück');
+  if (padOn && /Esc|Enter/.test(text)) text = _('Stick or cross: choose   ', 'Stick oder Kreuz: wählen   ') + pn('A') + _(': confirm   ', ': bestätigen   ') + pn('B') + _(': back', ': zurück');
   g.fillStyle = 'rgba(7,5,14,.78)';
   g.fillRect(0, H - 15, W, 15);
   g.fillStyle = '#2a1d4a';
@@ -32313,7 +32805,7 @@ function campShelf() {
     const x = X + 2 + i * 28,
       y = Y - 22;
     if (has(k)) {
-      const h = hovered(x - 2, y - 2, 26, 26);
+      const h = pointed(x - 2, y - 2, 26, 26);
       g.drawImage(keepPic(k, true), x, y - (h ? 2 : 0) + 1, 22, 22);
       if (h) tip = [k, x + 11, y];
     } else {
@@ -32502,6 +32994,8 @@ function saveSheet() {
     but = (l, c, f) => {
       const e = mkE('button', 'flex:1 1 200px;min-height:min(44px,10vh);padding:4px 8px;background:#1a1430;color:' + c + ';border:2px solid ' + c + ';font:inherit;cursor:pointer', l);
       e.addEventListener('click', f);
+      e.addEventListener('focus', () => (e.style.outline = '3px solid #fff'));
+      e.addEventListener('blur', () => (e.style.outline = ''));
       return e;
     };
   back.id = 'svs';
@@ -32576,7 +33070,7 @@ function saveSheet() {
         ask(area.value);
       }),
     );
-  r3.append(but(_('CLOSE (Esc)', 'SCHLIESSEN (Esc)'), '#8d99ae', close));
+  r3.append(but(_('CLOSE', 'SCHLIESSEN') + (touch || padOn ? '' : ' (Esc)'), '#8d99ae', close));
   card.append(
     mkE('div', 'color:#ffe14d;font-size:16px;margin-bottom:8px', _('YOUR PROGRESS', 'SPIELSTAND')),
     mkE('div', '', _('Here: ', 'Hier: ') + svLine(sv)),
@@ -32596,7 +33090,8 @@ function saveSheet() {
   });
   area.addEventListener('paste', () => setTimeout(() => ask(area.value), 0));
   document.body.append(back);
-  area.focus();
+  if (padOn) back.querySelector('button').focus();
+  else if (!touch) area.focus();
 }
 function drawOpts() {
   if (ret == 'pause') {
@@ -32848,7 +33343,8 @@ function drawKarte() {
       });
     } else if (!r.visited) T('?', cx, cy + 4, 8, '#6a6488', 'center');
     leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
-    if (can && r.visited && r !== CUR) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => mapGo(r) });
+    const go = can && r.visited && r !== CUR;
+    if (go || padOn) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
   }
  
   const px = X(P.x / RT),
@@ -32866,7 +33362,7 @@ function drawKarte() {
     T(hot === CUR || hot.visited || MM_IC[hot.type] ? mapName(hot) : _('UNKNOWN', 'UNBEKANNT'), 24, 316, 8, (hot.seen && ROOM_COL[hot.type]) || '#e4dcf4');
     let x = 200;
     for (const q of leftIn(hot)) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
-    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited ? _('Not explored', 'Nicht erkundet') : can ? (padOn ? _('A: go there', 'A: hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
+    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited ? _('Not explored', 'Nicht erkundet') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
     T(t, W - 24, 316, 8, can && hot.visited && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
   } else if (all.length) {
     T(_('LEFT BEHIND', 'LIEGT NOCH DA'), 24, 316, 8, '#8d99ae');
@@ -32893,13 +33389,13 @@ function drawPause() {
       ]
     : [
         [klWalk(), _('walk', 'laufen')],
-        [kl('dash') + (padOn ? ' / RB' : ''), _('dash', 'Dash')],
-        [kl('smash') + (padOn ? ' / LB' : ''), _('ultimate (when full)', 'Ultimate (wenn voll)')],
+        [kl('dash') + (padOn ? ' / ' + pn('RB') : ''), _('dash', 'Dash')],
+        [kl('smash') + (padOn ? ' / ' + pn('LB') : ''), _('ultimate (when full)', 'Ultimate (wenn voll)')],
         [kl('item'), _('use item (when charged)', 'Gegenstand (wenn geladen)')],
-        [padOn ? 'BACK' : 'M', _('map of the floor', 'Karte der Etage')],
+        [padOn ? pn('BACK') : 'M', _('map of the floor', 'Karte der Etage')],
         ...(padOn
           ? [
-              ['START', 'Pause'],
+              [pn('START'), 'Pause'],
             ]
           : [
               ['+ -', 'Zoom'],
@@ -32956,9 +33452,126 @@ function wrapIn(s, x, y, n, col) {
  
 let padOn = false; 
 const PF = { st: '', x: 0, y: 0, t: 0, b: null, now: [] };
-const PADST = ['shop', 'opts', 'ach', 'hist', 'over', 'win', 'pause', 'keys'];
+const PADST = ['npc', 'shop', 'opts', 'ach', 'hist', 'over', 'win', 'pause', 'keys'];
 addEventListener('keydown', () => (padOn = false));
 addEventListener('pointerdown', () => (padOn = false));
+ 
+ 
+ 
+const PADN = {
+    xb: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', BACK: 'BACK', START: 'START' },
+    ps: { A: '\ue0a0', B: '\ue0a1', X: '\ue0a2', Y: '\ue0a3', LB: 'L1', RB: 'R1', BACK: 'SHARE', START: 'OPTIONS' },
+    ns: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', BACK: '-', START: '+' },
+  },
+  PADG = [
+    ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '#.....#'],
+    ['..###..', '.#...#.', '#.....#', '#.....#', '#.....#', '.#...#.', '..###..'],
+    ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#######'],
+    ['...#...', '...#...', '..#.#..', '..#.#..', '.#...#.', '.#...#.', '#######'],
+  ];
+let padKind = 'xb',
+  padId = null;
+function padLook(gp) {
+  if (gp.id === padId) return;
+  padId = gp.id;
+  const s = String(gp.id || '').toLowerCase();
+  padKind = /xbox|xinput|045e/.test(s) ? 'xb' : /054c|playstation|dualsense|dualshock|^wireless controller/.test(s) ? 'ps' : /057e|nintendo|joy-?con|pro controller/.test(s) ? 'ns' : 'xb';
+}
+const pn = (k) => PADN[padKind][k];
+ 
+function padGlyphs(t, x, y, sz) {
+  const u = sz / 8;
+  [...t].forEach((c, i) => {
+    const m = PADG[c.charCodeAt(0) - 0xe0a0];
+    if (m) m.forEach((r, b) => { for (let a = 0; a < 7; a++) if (r[a] == '#') g.fillRect(x + i * sz + a * u, y - (7 - b) * u, u, u); });
+  });
+}
+const PADGR = /[\ue0a0-\ue0a3]/;
+ 
+function padTag(x, y, k) {
+  if (!padOn || touch) return;
+  const s = pn(k),
+    w = s.length * 8 + 6;
+  x = Math.round(x) - w;
+  g.fillStyle = '#0d0a1a', g.fillRect(x - 1, y - 6, w + 2, 13);
+  g.fillStyle = '#f4ecd8', g.fillRect(x, y - 5, w, 10);
+  g.fillStyle = '#a89878', g.fillRect(x, y + 4, w, 1);
+  TP(s, x + w / 2 + 0.5, y + 4, 8, '#1a1230', 'center');
+}
+ 
+const PADR = { i: -1, t: 0 };
+function padRepeat(now, dt) {
+  const d = [3, 4, 5, 6].filter((i) => now[i]),
+    i = d.length == 1 && st != 'play' && !((st == 'title' || st == 'pact') && d[0] > 4) ? d[0] : -1;
+  if (i != PADR.i) return (PADR.i = i), (PADR.t = 0), -1;
+  if (i < 0 || (PADR.t += dt) < 0.42) return -1;
+  PADR.t -= 0.1;
+  return i;
+}
+ 
+function padPages(d) {
+  if (st == 'shop') (shopTab = (shopTab + d + 3) % 3), (shopMsg = '');
+  else if (st == 'ach') achPg = (achPg + d + Math.ceil(A_.length / 14)) % Math.ceil(A_.length / 14);
+  else if (st == 'hist') histPg += d;
+  else if (st == 'bes') {
+    const G = BES_GROUPS.map((q) => BES.findIndex((b) => b.g == q[0])).filter((i) => i >= 0),
+      at = G.findIndex((i) => BES[i].g == BES[besSel].g);
+    besSel = G[(at + d + G.length) % G.length];
+    besKeep();
+  } else return;
+  sfx.click();
+}
+ 
+function padSheet(hit) {
+  const S = document.getElementById('svs');
+  if (!S) return false;
+  if (hit(1)) return S.remove(), true;
+  const L = [...S.querySelectorAll('button')].filter((b) => b.style.display != 'none'),
+    i = L.indexOf(document.activeElement),
+    d = (hit(4) || hit(6) ? 1 : 0) - (hit(3) || hit(5) ? 1 : 0);
+  if (d) L[i < 0 ? 0 : (i + d + L.length) % L.length].focus(), sfx.click();
+  else if (hit(0) && i >= 0) L[i].click();
+  return true;
+}
+ 
+const WAKE = { l: null, w: 0, no: 0 };
+function wakeKeep() {
+  const on = st == 'play' && !document.hidden;
+  if (!on && WAKE.l) WAKE.l.release().catch(() => {}), (WAKE.l = null);
+  if (!on || WAKE.l || WAKE.w || WAKE.no > 1 || !navigator.wakeLock || !(touch || padOn || coarse())) return;
+  WAKE.w = 1;
+  try {
+    navigator.wakeLock.request('screen').then((l) => {
+      WAKE.w = 0, WAKE.l = l;
+      l.addEventListener('release', () => WAKE.l == l && (WAKE.l = null));
+    }, () => ((WAKE.w = 0), WAKE.no++));
+  } catch (e) {
+    WAKE.w = 0, WAKE.no = 9;
+  }
+}
+ 
+const SOFT = { t: 0, st: '' };
+function softTime(dt) {
+  if (SOFT.st != st) {
+    SOFT.t = st == 'play' && SOFT.st == 'pause' && touch && FIGHT ? 0.9 : 0;
+    SOFT.st = st;
+  }
+  if (SOFT.t <= 0) return dt;
+  SOFT.t -= dt;
+  return dt * Math.max(0.08, 1 - Math.max(0, SOFT.t) / 0.9);
+}
+ 
+const TAPP = { x: -99, y: -99, t: -9e9 };
+const pointed = (x, y, w, h) => (touch ? performance.now() - TAPP.t < 2600 && TAPP.x >= x - 3 && TAPP.x <= x + w + 3 && TAPP.y >= y - 3 && TAPP.y <= y + h + 3 : hovered(x, y, w, h));
+ 
+let besV = 0;
+function besGlide(dt) {
+  if (besDrag || Math.abs(besV) < 8) return void (besV = besDrag ? besV : 0);
+  const m = Math.max(0, besLayout().h - BES_VH);
+  besScroll = Math.max(0, Math.min(m, besScroll + besV * dt));
+  if (besScroll <= 0 || besScroll >= m) besV = 0;
+  besV *= Math.pow(0.04, dt);
+}
 const padMid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 function padNear(L) {
   let r = null,
@@ -32973,6 +33586,8 @@ function padNear(L) {
 function padMenu(hit, L) {
   L = L.filter((b) => !b.dm);
   if (PF.st != st) {
+ 
+    if (PF.nw != st) return void (PF.nw = st);
     PF.st = st;
     PF.t = performance.now();
  
@@ -33382,6 +33997,8 @@ function drawHist() {
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
   T(histPg + 1 + '/' + hp_, 501, 302, 8, '#8d99ae', 'center');
   btn(544, 286, 76, 24, () => histPg++, '>', '#8d99ae');
+  padTag(460, 286, 'LB');
+  padTag(622, 286, 'RB');
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
@@ -33413,9 +34030,12 @@ function drawAch() {
   });
   btn(144, 326, 172, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
   btn(324, 326, 172, 26, () => (st = 'hist'), _('CHRONICLE (C)', 'CHRONIK (C)'), '#b48cff', 'clock');
+  padTag(498, 326, 'X');
   if (pages > 1) {
     btn(14, 326, 120, 26, () => (achPg = (achPg + pages - 1) % pages), '<  ' + (achPg + 1) + '/' + pages, '#8d99ae');
     btn(W - 134, 326, 120, 26, () => (achPg = (achPg + 1) % pages), (achPg + 1) + '/' + pages + '  >', '#8d99ae');
+    padTag(136, 326, 'LB');
+    padTag(W - 12, 326, 'RB');
   }
 }
 
@@ -33692,7 +34312,7 @@ const KEYNAME = { up: ['Up', 'Hoch'], left: ['Left', 'Links'], down: ['Down', 'R
 const KEYFIX = ['escape', 'enter', 'tab', 'p', '+', '-', '=', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'meta', 'dead', 'unidentified', 'contextmenu', 'capslock'];
 const kd = (a) => (opt.keys && opt.keys[a]) || KEYDEF[a];
 const PADKEY = { dash: 'A', smash: 'X', item: 'Y' };
-const kl = (a) => (padOn && PADKEY[a] ? PADKEY[a] : klK(a));
+const kl = (a) => (padOn && PADKEY[a] ? pn(PADKEY[a]) : klK(a));
 const klK = (a) => {
   const k = kd(a);
   return k == ' ' ? _('SPACE', 'LEER') : ({ shift: 'SHIFT', control: _('CTRL', 'STRG'), alt: 'ALT' }[k] || k).toUpperCase().slice(0, 8);
@@ -33926,7 +34546,18 @@ function cvDown(e) {
     fit();
   }
   const p = cpos(e);
-  if (st == 'bes' && p.x < 330 && p.y > BES_VY - 6 && p.y < BES_VY + BES_VH + 6) besDrag = { y: p.y, s: besScroll };
+  if (e.pointerType == 'touch') {
+    (TAPP.x = p.x), (TAPP.y = p.y), (TAPP.t = performance.now());
+ 
+    const m = st == 'pause' && MAPV.on;
+    (MOUSE.x = m ? p.x : -99), (MOUSE.y = m ? p.y : -99);
+  }
+  if (st == 'bes' && p.x < 330 && p.y > BES_VY - 6 && p.y < BES_VY + BES_VH + 6) {
+    besDrag = { y: p.y, s: besScroll, ly: p.y, lt: performance.now() };
+    besV = 0;
+ 
+    if (e.pointerType == 'touch') return void (besDrag.tap = p);
+  }
   for (const b of BTN)
     if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
       if (b.sl) {
@@ -33952,6 +34583,7 @@ function cvDown(e) {
     if (near) {
       near.fn();
       sfx.click();
+      buzz(0, 0, [12]);
       return;
     }
   }
@@ -33991,6 +34623,14 @@ cv.addEventListener('pointermove', (e) => {
     MOUSE.y = p.y;
   }
   if (besDrag && st == 'bes') {
+    if (besDrag.tap) {
+      if (Math.abs(p.y - besDrag.y) < 6 && !besDrag.mv) return;
+      besDrag.mv = 1;
+      const n = performance.now(),
+        q = Math.max(1, n - besDrag.lt) / 1000;
+      besV = besV * 0.6 + Math.max(-1500, Math.min(1500, (besDrag.ly - p.y) / q)) * 0.4;
+      (besDrag.ly = p.y), (besDrag.lt = n);
+    }
     besScroll = Math.max(0, Math.min(Math.max(0, besLayout().h - BES_VH), besDrag.s - (p.y - besDrag.y)));
     return;
   }
@@ -34022,7 +34662,13 @@ cv.addEventListener('pointermove', (e) => {
   }
 });
 const rel = (e) => {
+  const bd = besDrag;
   besDrag = null;
+  if (bd && bd.tap && performance.now() - bd.lt > 90) besV = 0; 
+  if (bd && bd.tap && !bd.mv && e.type == 'pointerup' && st == 'bes') {
+    const q = BTN.find((b) => bd.tap.x >= b.x && bd.tap.x <= b.x + b.w && bd.tap.y >= b.y && bd.tap.y <= b.y + b.h);
+    if (q) q.fn(), sfx.click(), buzz(0, 0, [12]);
+  }
   if (dragSl) {
     const k = dragSl.k;
     dragSl = null;
@@ -34889,16 +35535,22 @@ function frame(now) {
   if (shake > 0) shake = Math.max(0, shake - dt * 30);
   if (hsCd > 0) hsCd -= dt;
   const gp = pad0();
+  if (PF.nw != st && PF.st != st) PF.st = '';
   if (gp) {
  
     const bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed),
       ax = (i) => (st != 'play' && gp.axes[i]) || 0,
-      now = [bt(0), bt(1), bt(9), bt(12) || ax(1) < -0.6, bt(13) || ax(1) > 0.6, bt(14) || ax(0) < -0.6, bt(15) || ax(0) > 0.6, bt(2), bt(3)],
-      [A, Bk, S, U, D, Lf, Rt] = now,
-      hit = (i) => now[i] && !padPrev[i];
+      dtp = Math.min(0.05, FDT),
+      now = [bt(0), bt(1), bt(9), bt(12) || ax(1) < -0.6, bt(13) || ax(1) > 0.6, bt(14) || ax(0) < -0.6, bt(15) || ax(0) > 0.6, bt(2), bt(3), bt(4), bt(5), bt(8)],
+      rep = padRepeat(now, dtp),
+      hit = (i) => (now[i] && !padPrev[i]) || i === rep;
+    padLook(gp);
  
-    if (PF.scr != st) ((PF.scr = st), (padPrev = now));
-    if (st == 'title' || st == 'camp') {
+    if (PF.scr != st) ((PF.scr = st), (padPrev = now), (PF.hold = 1));
+    if (![0, 2, 3, 4, 5, 6, 7].some(bt)) PF.hold = 0;
+    const sheet = padSheet(hit);
+    if (sheet);
+    else if (st == 'title' || st == 'camp') {
       const M = st == 'title' ? TM() : CM();
       if (hit(3)) msel = (msel + M.length - 1) % M.length;
       if (hit(4)) msel = (msel + 1) % M.length;
@@ -34918,7 +35570,8 @@ function frame(now) {
     } else if (st == 'hist') {
       if (hit(1)) st = 'ach';
     }
-    if (hit(2)) {
+    if (sheet);
+    else if (hit(2)) {
       if (st == 'play') st = 'pause';
       else if (st == 'pause') st = 'play';
     } else if (hit(1) && st == 'pause') st = 'play';
@@ -34926,12 +35579,19 @@ function frame(now) {
     MAPV.back = bt(8);
     if (st == 'tree' && bt(4) && !PF.lb) (PF.lb = 1), pracStart(TV.k);
     PF.lb = bt(4);
-    featPad(hit);
-    padMenu(hit, BL);
+    if (!sheet) {
+      if (hit(9)) padPages(-1);
+      if (hit(10)) padPages(1);
+      featPad(hit);
+      padMenu(hit, BL);
+    }
+    if (PF.scr != st) PF.hold = 1;
     if (now.some((q) => q)) padUsed();
     if (st == 'play' && hit(0)) skipIntro();
     padPrev = now;
   }
+  if (st != 'play') softTime(0);
+  wakeKeep();
   if (PRAC) pracTick(dt);
   if (st == 'play') {
     if (TRANS) {
@@ -34947,7 +35607,7 @@ function frame(now) {
       if (fadeT > 0) fadeT -= dt;
       if (floorBanner > 0) floorBanner -= dt;
       if (hs > 0) hs = Math.max(0, hs - dt * 60);
-      else update(dt);
+      else update(softTime(dt));
       drawSafe(draw);
     }
   }
@@ -34966,6 +35626,7 @@ function frame(now) {
     drawCamp();
   } else if (st == 'bes') {
     P.t += dt;
+    besGlide(dt);
     drawBes();
   } else if (st == 'ach') {
     P.t += dt;
