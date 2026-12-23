@@ -4,9 +4,9 @@ name: Apps
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'android/**', 'release/**', 'tests/**', 'app-version.json', '.github/workflows/apps.yml']
+    paths: ['desktop/**', 'android/**', 'release/**', 'tests/**', 'tools/**', '.gitattributes', 'app-version.json', '.github/workflows/apps.yml']
   workflow_dispatch:
-concurrency: apps
+concurrency: { group: apps, cancel-in-progress: false }
 permissions:
   contents: read
 jobs:
