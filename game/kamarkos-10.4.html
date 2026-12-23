@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 10.2</title>
+<title>Kamarkos' Adventures 10.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -7291,6 +7291,9 @@ function genFloor(fl) {
     const cands = rooms.filter((r) => r.type == 'arena' && r.nc == 1 && r.d >= 2),
       cg = cands.length ? cands[(R() * cands.length) | 0] : null;
     if (cg && FEAT.cage) cg.cage = { k: FEAT.cage, t: 0, free: 0 };
+ 
+    const c2 = cands.length > 1 && FEAT.cage2 ? cands[(cands.indexOf(cg) + 1) % cands.length] : null;
+    if (c2) c2.cage = { k: FEAT.cage2, t: 0, free: 0 };
     const sh = rooms.find((r) => r.shop),
       ap = actPool(),
       ak = ap[(R() * ap.length) | 0];
@@ -20733,11 +20736,11 @@ function fmGround(ox, oy) {
   g.globalAlpha = 1;
 }
  
-function fmPic(k, t, x, y, fx, fly) {
+function fmPic(k, t, x, y, fx, fly, s = 1) {
   const im = FM_IM[k][((t * (k == 'bat' ? 9 : k == 'bug' ? 12 : k == 'skull' ? 3 : 5)) | 0) & 1], h = fly ? 7 + Math.round(Math.sin(t * 3.4) * 2) : 0;
   g.save();
   g.translate(Math.round(x), Math.round(y - h));
-  if (fx < 0) g.scale(-1, 1);
+  g.scale(fx < 0 ? -s : s, s);
   g.drawImage(im, -(im.width >> 1), -im.height);
   g.restore();
 }
@@ -20782,6 +20785,19 @@ function fmChron() {
   });
   T(s ? (s == '?' ? '???' : shortN(tl(FM[s].n), 16)) : _('STRAYS', 'FINDLINGE'), 24, 262, 8, '#ffe14d');
   T(s && s != '?' ? 'x' + q[s] : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
+}
+ 
+const FM_WALK = { bat: 0.42, snail: 0.09, pig: 0.2, toad: 0.24, hedge: 0.22, bug: 0.34, skull: 0.26, wisp: 0.3 };
+function fmCamp(by) {
+  const L = FMK.filter((k) => (sv.fm || {})[k]);
+  L.map((k, i) => {
+    const m = FM[k], w = 252 / L.length, u = (P.t * FM_WALK[k] + i * 1.37) % 4, a = Math.min(1, u), b = Math.max(0, Math.min(1, u - 2)), go = u < 1 || (u >= 2 && u < 3),
+      f = a - b, e = f * f * (3 - 2 * f), hop = !go || m.fly || k == 'snail' ? 0 : Math.abs(Math.sin(P.t * (k == 'toad' ? 5 : 9))) * (k == 'toad' ? 7 : 2);
+    return { k, m, go, hop, x: 366 + (i + 0.5) * w + (e - 0.5) * Math.min(56, w * 0.8), y: by - ((i * 5) % 3) * 2, fx: u < 2 ? 1 : -1 };
+  }).sort((p, q) => p.y - q.y).forEach((o) => {
+    shadow(o.x, o.y, 11, 3, o.m.fly ? 0.28 : 0.42);
+    fmPic(o.k, o.go || o.m.fly ? P.t : P.t * 0.3, o.x, o.y - o.hop - (o.m.fly ? 2 : 0), o.fx, 0, 2);
+  });
 }
  
 function fmRow(x, y) {
@@ -22690,7 +22706,7 @@ function runWrite() {
   gem = Math.round(gem);
   const s = {
     v: 1, gv: FEAT.gv | 0, tw: FEAT.tower | 0, char: CHAR, pact: PACT, P: p, time, kills, xp, gem, lvl, need, pending, gold, sumW, paid, endless, bossIdx, act: ACTS,
-    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
+    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
     clr: DG.rooms.filter((r) => r.st == 2).map((r) => r.i), vis: DG.rooms.filter((r) => r.visited).map((r) => r.i), use, at: FEAT.safe,
     portal: !!ROOM.portal, route: ROOM.route || null, stars: DG.stars, lost: DG.lost, dt0: time - DG.t0,
     pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), q.rare ? 1 : 0])),
@@ -22751,6 +22767,7 @@ function featStartRun() {
     FEAT.bio = s.bio || 'crypt';
     FEAT.seen = s.seen || [FEAT.bio];
     FEAT.cage = s.cage || null;
+    FEAT.cage2 = s.cage2 || null;
     FEAT.skip = s.skip | 0;
     FEAT.paidGold = s.pg | 0;
     DG = { usedMinis: (s.um || []).slice(), stars: s.stars0 | 0 };
@@ -22791,7 +22808,12 @@ function featFloorPre(fl, seed) {
   endlessCurse(fl);
   FEAT.um = DG && DG.usedMinis ? DG.usedMinis.slice() : [];
   FEAT.stars0 = DG ? DG.stars | 0 : 0;
-  if (seed == null) FEAT.cage = pickCage(fl) || fmPick(fl);
+  if (seed == null) {
+    FEAT.cage = pickCage(fl);
+ 
+    FEAT.cage2 = fmPick(fl);
+    if (!FEAT.cage) (FEAT.cage = FEAT.cage2), (FEAT.cage2 = null);
+  }
   if (!FEAT.seen.includes(FEAT.bio)) FEAT.seen.push(FEAT.bio);
   wayFloor(FEAT.tower ? FEAT.tower - 1 : fl);
   sv.bio = sv.bio || {};
@@ -23311,7 +23333,7 @@ function cageUpdate(dt) {
   if (z.st == 2 && Math.hypot(P.x - z.cx, P.y - z.cy) < 30) {
     c.free = 1;
     c.ft = 0;
-    if (fmOf(c.k)) return (FEAT.cage = null), fmJoin(z);
+    if (fmOf(c.k)) return (FEAT[FEAT.cage2 == c.k ? 'cage2' : 'cage'] = null), fmJoin(z);
     sv.npc[c.k] = 1;
     save();
     FEAT.cage = null;
@@ -32182,6 +32204,7 @@ function drawCamp() {
     campBanners();
   }
   const keep = campShelf();
+  fmCamp(touch ? 344 : 341);
   const cm = CM(),
     cs = Math.min(40, Math.floor(262 / cm.length));
  
