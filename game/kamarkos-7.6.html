@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.4</title>
+<title>Kamarkos' Adventures 7.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -18970,7 +18970,7 @@ function toastPlay(o, i) {
   const h = (o.h || _('ACHIEVEMENT', 'ERFOLG')) + (o.r ? ' +' + o.r + ' MP' : ''), w = Math.max(h.length, o.n.length) * 8 + 38, u = Math.min(1, (4 - Math.min(4, o.t)) * 4, o.t * 3), x = Math.round(W - 6 - w * u + (1 - u) * 6), y = 62 + i * 30;
   box(x, y, w, 26, '#ffe14d', 'rgba(24,14,10,.94)');
   if (o.im) g.drawImage(o.im, x + 6, y + 3, Math.round(o.im.width * 1.7), Math.round(o.im.height * 1.7));
-  else icon((o.k && ACH_IC[o.k]) || 'trophy', x + 6, y + 4, 1.8);
+  else icon((o.k && ACH_IC[o.k]) || o.ic || 'trophy', x + 6, y + 4, 1.8);
   T(h, x + 32, y + 11, 8, '#4de3ff'), T(o.n, x + 32, y + 22, 8, '#ffe14d');
 }
  
@@ -19477,6 +19477,15 @@ function drawBuild2(x, y) {
     T(z ? '' + Math.round(d) : w.evo ? _('evolved', 'weiterentwickelt') : w.lv >= EVO_LV ? _('evolves on the next level', 'wandelt sich gleich') : _('evolves after step ', 'wandelt sich nach Stufe ') + EVO_LV, X + 34, y + 36, 8, w.evo ? '#b8923a' : '#8d99ae');
   });
   Object.keys(P.it || {}).filter((k) => PD[k]).slice(0, 4).forEach((k, i) => icon(PD[k].ic, x + 480 + i * 27, y + 6, 1.7));
+}
+ 
+const VERS = (document.title.match(/\d+(\.\d+)+$/) || [''])[0];
+function versSeen() {
+  if (sv.ver === VERS) return;
+ 
+  if (VERS && sv.st.runs) TOASTS.push({ t: 4.5, n: 'Version ' + VERS, r: 0, h: _('UPDATED', 'AKTUALISIERT'), ic: 'star' });
+  sv.ver = VERS;
+  save();
 }
  
 function quietThing(X, Y, kind, x, y, pal) {
@@ -25459,6 +25468,8 @@ function fit() {
     s = Math.min(aw / W, ah / H),
     d = window.devicePixelRatio || 1;
   K = Math.max(1, Math.min(4, Math.round(s * d)));
+ 
+  if (!opt.q && K > 2 && coarse()) K = 2;
   if (lowLv()) K = lowLv() > 1 ? 1 : Math.ceil(K / 2);
   if (cv.width != W * K) {
     cv.width = W * K;
@@ -30368,6 +30379,7 @@ function statStrip(y) {
     T(v, x + 17, y + 16, 8, c);
     x += 30 + v.length * 8 + 20;
   }
+  if (x < W - 24 - VERS.length * 8) T(VERS, W - 24, y + 16, 8, '#6b6585', 'right');
 }
  
  
@@ -30686,6 +30698,7 @@ function heroArrow(x, y, d) {
   for (let i = 0; i < 6; i++) g.fillRect(d > 0 ? x + 8 + i * 2 : x + w - 10 - i * 2, y + h / 2 - 12 + i * 2, 2, 24 - i * 4);
 }
 function drawTitle() {
+  versSeen();
   drawTitleScene();
   g.save();
   g.globalCompositeOperation = 'lighter';
@@ -31126,6 +31139,7 @@ function drawOpts() {
     g.fillRect(0, 0, W, H);
   } else titleBG();
   hdr(_('OPTIONS', 'OPTIONEN'));
+  T('Version ' + VERS, W - 16, 22, 8, '#8d86a8', 'right');
   let x = 116;
   const two = true,
     w = two ? 296 : 408,
