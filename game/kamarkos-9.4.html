@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.2</title>
+<title>Kamarkos' Adventures 9.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -10627,6 +10627,7 @@ function fightPlan(rm, waves) {
   return w;
 }
 function fightPlan2(rm, waves) {
+  if (PRAC) return waves;
   if (rm.type == 'elite' && DG) return trialPlan(rm, waves);
   if (rm.type != 'arena' || !DG) return waves;
  
@@ -15106,7 +15107,7 @@ function bossMid(e, dt, col) {
   sfx.roar(e.x, e.y, 0.6);
   bossVoice(e, 1.6, 0.8);
   shake = 8 * opt.shake;
-  num(e.x, e.y + e.foot + 3 - e.h - 6, tl(midOf(e).n), '#ffe14d', true);
+  bigTag(e, tl(midOf(e).n), '#ffe14d');
   midGo(e, col);
   return true;
 }
@@ -15118,7 +15119,7 @@ function midEnd(e, broken) {
   shake = 6 * opt.shake;
   sfx.smash();
   snd('afxBreak', e.x, e.y, 1.6);
-  num(e.x, e.y + e.foot + 3 - e.h - 6, broken ? _('SHIELD BROKEN!', 'SCHUTZ GEBROCHEN!') : _('DAZED!', 'BENOMMEN!'), '#7dff8a', true);
+  bigTag(e, broken ? _('SHIELD BROKEN!', 'SCHUTZ GEBROCHEN!') : _('DAZED!', 'BENOMMEN!'), '#7dff8a');
 }
  
 function midHit(e, d, src) {
@@ -15165,6 +15166,14 @@ function midHint() {
   g.fillStyle = 'rgba(13,10,26,.8)';
   g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14);
   T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
+ 
+  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0);
+  const bw = s.length * 8 + 16,
+    f = Math.max(0, Math.min(1, (e.diz > 0 ? e.diz : e.mid) / e.midM));
+  g.fillStyle = '#0d0a1a';
+  g.fillRect(W / 2 - bw / 2, 78, bw, 4);
+  g.fillStyle = e.diz > 0 ? '#34d399' : '#c98a2a';
+  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, 79, Math.max(0, Math.round(bw * f) - 2), 2);
 }
  
  
@@ -18929,6 +18938,11 @@ function atkTag(e, s, col, say) {
     ATAG.splice(i, 1);
   }
   ATAG.push({ e, s, col: col || '#ff9a7a', t: 0, say, m: say ? 1.3 + s.length * 0.035 : 1.25 });
+}
+ 
+function bigTag(e, s, col) {
+  atkTag(e, s, col);
+  ATAG[ATAG.length - 1].m = 2.4;
 }
 function atkTags(ox, oy, top) {
   const D = [];
@@ -24515,7 +24529,7 @@ function trKey(k) {
   else if (k == 'r') trReset();
   else if (k == 'b') trBuild();
   else if (k == 'f') trPage();
-  else if (k == 'p' && TV.pg == 2) pracStart(TV.k);
+  else if (k == 'p') pracStart(TV.k);
 }
 function trBuild() {
   const t = trOf(TV.k);
@@ -24533,7 +24547,7 @@ function trRoot(x0, y0, x1, y1, col, on, seed) {
       j = i == 0 || i == n ? 0 : ((hash(seed + i * 7, f) % 100) / 100 - 0.5) * (on ? 6 : 5);
     P_.push([x0 + (x1 - x0) * q + j * (Math.abs(y1 - y0) > Math.abs(x1 - x0) ? 1 : 0.2), y0 + (y1 - y0) * q + j * (Math.abs(y1 - y0) > Math.abs(x1 - x0) ? 0.2 : 1)]);
   }
-  for (const [c, w] of on ? [[mixC(col, '#07050e', 0.55), 5], [col, 3], ['#ffffff', 1]] : [['#07050e', 5], ['#3a3054', 2]]) {
+  for (const [c, w] of on ? [[mixC(col, '#07050e', 0.55), 5], [col, 3], ['#ffffff', 1]] : [['#07050e', 5], ['#54468a', 2]]) {
     g.fillStyle = c;
     for (let i = 0; i < n; i++) {
       const [ax, ay] = P_[i],
@@ -24598,7 +24612,7 @@ function drawTree() {
   });
  
   [[8, _('WEAPONS', 'WAFFEN')], [142, _('TALENTS', 'TALENTE')], [276, 'ULTIMATE']].forEach(([x, l], p) => btn(x, 326, 126, 24, () => trPage(p), l + (p == (TV.pg + 1) % 3 && !touch ? ' (F)' : ''), TV.pg == p ? H_.col : '#5a4a8a'));
-  if (TV.pg == 2) btn(276, 290, 126, 26, () => pracStart(k), _('TRY IT', 'TESTEN') + (touch ? '' : ' (P)'), '#ffe14d');
+  btn(300, 292, 102, 26, () => pracStart(k), _('TRY IT', 'TESTEN') + (touch ? '' : ' (P)'), '#ffe14d');
  
   trHex(ROOT[0], ROOT[1], 27, '#07050e');
   trHex(ROOT[0], ROOT[1], 25, H_.col);
@@ -24614,13 +24628,13 @@ function drawTree() {
       sx = fx > 0.5 && !opt.calm ? Math.max(0.15, Math.abs(Math.cos((1 - fx) * 2 * Math.PI))) : 1;
     if (TV.sel == n.id) trHex(n.x, n.y, r + 4, '#ffe14d', sx);
     trHex(n.x, n.y, r + 2, '#07050e', sx);
-    trHex(n.x, n.y, r, o ? H_.col : can ? mixC('#34d399', '#07050e', 0.35 - 0.3 * pu) : '#3a3054', sx);
+    trHex(n.x, n.y, r, o ? H_.col : can ? mixC('#34d399', '#07050e', 0.35 - 0.3 * pu) : '#5c4c8c', sx);
     trHex(n.x, n.y, r - 2, o ? mixC(H_.col, '#140f28', 0.72) : can ? '#0b2a20' : '#141024', sx);
     if (sx > 0.5) {
       const s = n.crown ? 1.7 : n.leaf ? 1.1 : 1.4,
         im = ICONS[n.ic] || ICONS.dice;
       g.save();
-      if (!o) g.globalAlpha = can ? 0.9 : 0.35;
+      if (!o) g.globalAlpha = can ? 1 : 0.62;
       g.drawImage(im, Math.round(n.x - (im.width * s) / 2), Math.round(n.y - (im.height * s) / 2), Math.round(im.width * s), Math.round(im.height * s));
       g.restore();
     }
@@ -30147,7 +30161,9 @@ function shotPic(f, col, big, fr, a) {
   SHOT_C.set(key, c);
   return c;
 }
+let BOSS_K = null;
 function drawFoeShots(ox, oy) {
+  BOSS_K = BOSS_K || new Set(BOSSES.map((b) => b.k));
   for (let i = 0; i < PR.length; i++) {
     const p = PR[i];
     if (!p.a || p.fr) continue;
@@ -30156,7 +30172,20 @@ function drawFoeShots(ox, oy) {
       r = p.r || 3,
       fr = F.r.length > 1 ? Math.floor(P.t * (F.t || 8) + i) % F.r.length : 0,
       a = F.dir ? (Math.round((Math.atan2(p.vy, p.vx) * 8) / Math.PI) + 16) % 16 : 0,
-      im = shotPic(f, p.col ? hexCol(p.col) : '#e05aff', r > 4 ? Math.min(4, (r - 4) * 2) : 0, fr, a);
+      big = BOSS_K.has(p.who),
+      hue = p.col ? hexCol(p.col) : '#e05aff',
+      im = shotPic(f, hue, (r > 4 ? Math.min(4, (r - 4) * 2) : 0) + (big ? 2 : 0), fr, a);
+ 
+    if (big) {
+      const v = Math.hypot(p.vx, p.vy);
+      if (v > 20)
+        for (let q = 3; q > 0; q--) {
+          const d = im.width * 0.22 + q * 4,
+            z = 5 - q;
+          g.fillStyle = mixC(hue, '#1a0c22', 0.2 + q * 0.18);
+          g.fillRect(Math.round(p.x - (p.vx / v) * d - ox + W / 2 - z / 2), Math.round(p.y - (p.vy / v) * d - oy + H / 2 - z / 2), z, z);
+        }
+    }
     g.drawImage(im, Math.round(p.x - ox + W / 2 - im.width / 2), Math.round(p.y - oy + H / 2 - im.height / 2));
   }
 }
@@ -34199,7 +34228,7 @@ function frame(now) {
     } else if (hit(1) && st == 'pause') st = 'play';
     if (bt(8) && !MAPV.back) st == 'pause' && MAPV.on ? ((MAPV.on = 0), (st = 'play')) : mapOpen();
     MAPV.back = bt(8);
-    if (st == 'tree' && TV.pg == 2 && bt(4) && !PF.lb) (PF.lb = 1), pracStart(TV.k);
+    if (st == 'tree' && bt(4) && !PF.lb) (PF.lb = 1), pracStart(TV.k);
     PF.lb = bt(4);
     featPad(hit);
     padMenu(hit, BL);
