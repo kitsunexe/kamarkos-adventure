@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 9.7</title>
+<title>Kamarkos' Adventures 9.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3106,6 +3106,7 @@ function gainXp(v) {
     lvl++;
     need = needFor(lvl);
     pending++;
+    buzz(0.2, 0.4, [20, 50, 40]);
     sfx.lvl();
   }
   if (pending > 0 && st == 'play') openLevel();
@@ -3520,7 +3521,7 @@ function hurt(dm, who) {
   if (tk('smoke')) P.cloak = P.inv;
   P.hurtT = 0.2;
   shake = 6 * opt.shake;
-  buzz(0.22, 0.7);
+  buzz(0.22, 0.7, P.hp <= 1 ? [45, 60, 70] : [55]);
   sfx.hurt();
   qtBat(tk('batHurt'));
   perkHurt();
@@ -4536,12 +4537,22 @@ function updateOrbit(dt) {
       }
 }
  
-function buzz(t, k) {
+ 
+let buzzT = 0;
+function buzz(t, k, pat) {
   if (opt.vib === 0) return;
   try {
     const gp = pad0();
     if (gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: t * 1000, strongMagnitude: k, weakMagnitude: k * 0.6 }).catch(() => {});
-    else if (touch && navigator.vibrate) navigator.vibrate(Math.round(t * 1000 * k));
+    else if (touch && navigator.vibrate) {
+      const n = performance.now(),
+        L = pat || [Math.max(16, Math.round(t * 1000 * k))],
+        w = L.reduce((a, b) => a + b, 0);
+ 
+      if (n < buzzT && w < 60) return;
+      buzzT = n + w;
+      navigator.vibrate(L);
+    }
   } catch (e) {}
 }
  
@@ -4683,7 +4694,7 @@ function update(dt) {
   if (DBUF > 0) DBUF -= dt;
   if ((keyDash || padDash || DBUF > 0) && P.dcd <= 0 && P.dash <= 0) {
     DBUF = 0;
-    buzz(0.08, 0.15);
+    buzz(0.08, 0.15, [18]);
     P.dash = CONFIG.dashDur;
     P.dcd = dashCd();
     P.dashHit = new Set();
@@ -13842,6 +13853,8 @@ function behave(e, dt, dx, dy, d, sp, ux, uy) {
       e.mode = 0;
       e.hop = 0;
       e.cd = (A == 'jump' ? 0.45 : 1.6) + R() * (A == 'jump' ? 0.5 : 1.4);
+ 
+      if (e.k == 'old_Blister Slime') bmHaz(...tileOf(e.x, e.y + e.foot), 'slime', 2.2, e.k);
       if (A == 'jump' && e.mini) {
         for (let k = 0; k < 10; k++) eshotC(e.x, e.y, (k * PI2) / 10, 75, e.k, col, 3, e.fxs);
         shake = 3 * opt.shake;
@@ -15136,6 +15149,7 @@ function midEnd(e, broken) {
   shake = 6 * opt.shake;
   sfx.smash();
   snd('afxBreak', e.x, e.y, 1.6);
+  buzz(0.25, 0.8, broken ? [40, 40, 90] : [30, 40, 50]);
   bigTag(e, broken ? _('SHIELD BROKEN!', 'SCHUTZ GEBROCHEN!') : _('DAZED!', 'BENOMMEN!'), '#7dff8a');
 }
  
@@ -18883,6 +18897,7 @@ function nearMiss() {
   if (!(P.dash > 0) || dead || !FIGHT || NEARM.id === P.dashHit) return;
   NEARM.id = P.dashHit;
   NEARM.n++;
+  buzz(0.1, 0.4, [14, 35, 26]);
   const full = (P.sm || 0) >= 1;
   smashCharge(smashNeed() * NEAR_CH);
   tipDone('near');
@@ -19399,7 +19414,7 @@ function smashGo() {
   P.inv = Math.max(P.inv, 0.6);
   P.dash = 0;
   ULT = { P, h: CHAR, t: opt.calm ? ULT_IN - 0.4 : 0, m: ultDur(), nx: 0, L: [], G: [], S: [], x: P.x, y: P.y, k: 0, hit: new Map() };
-  buzz(0.35, 1);
+  buzz(0.35, 1, [25, 45, 25, 45, 25, 45, 80]);
   snd('ult_in');
   snd('ult_' + CHAR);
 }
@@ -19580,7 +19595,7 @@ function ultBlast(x, y, r, f, v) {
   ultSweep(x, y, r + 20);
   breakNear(x, y, r);
   shake = 11 * opt.shake;
-  buzz(0.4, 1);
+  buzz(0.4, 1, [110]);
   smashFlash = 0.07;
   const [tx, ty] = tileOf(x, y), n = Math.round(r / RT), L = [];
   for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
@@ -19940,7 +19955,9 @@ function drawSmashUI() {
     T(s, cx + 1, y + S + 3, 8, '#1a1230', 'center', 1);
   }
   nearUI(cx, cy, S >> 1);
-  if (touch || full) BTN.push({ x: x - 6, y: y - 6, w: S + 12, h: S + 12, fn: smashGo });
+ 
+  if (touch && full) BTN.push({ x: x - 16, y: y - 18, w: S + 32, h: S + 22, fn: smashGo });
+  else if (touch || full) BTN.push({ x: x - 6, y: y - 6, w: S + 12, h: S + 12, fn: smashGo });
 }
  
 const ultRiff = (k, N, d, v, a, rv) => N.map((f, i) => [k, f, f, i == N.length - 1 ? d * 4 : d * 1.3, v, 0.16 + i * d, a, rv]);
@@ -20424,6 +20441,85 @@ Object.assign(BMB, {
     return bmGo(c);
   },
 });
+ 
+ 
+{
+ 
+  const turn = (e, c, r, cd, n, special, rush) => {
+    if (e.cd > 0 || c.d > r) return false;
+    e.cd = cd + R() * 0.9;
+    (e.q.n = (e.q.n | 0) + 1) % n == 0 ? special() : rush();
+    return true;
+  };
+  const rush = (e, t, v, len, f) => bmWindDash(e, t, () => bmDash(e, bmAim(e), v, len, f));
+ 
+  const armour = (col, k) => (e, dt, c, q) => {
+    if (turn(e, c, 62, 2.1, 1, () => {
+      bmStrike(e, mbSelf(e, k), 0.75, { boom: 1, col });
+      bmWind(e, 0.75, () => (q.rest = 0.6));
+    })) return BM_STOP;
+    return bmGo(c);
+  };
+ 
+  const wasp = (col, sting) => (e, dt, c, q) => {
+    if (turn(e, c, 130, 1.9, 3,
+      () => bmWind(e, 0.4, () => bmFan(e, sting, 0.3, 125, { r: 3, col })),
+      () => mbLunges(e, 2, 0.35, 190, 0.22, () => (q.rest = 0.4)))) return BM_STOP;
+    return [c.ux * c.sp - c.dy * q.s * c.sp * 0.5, c.uy * c.sp + c.dx * q.s * c.sp * 0.5];
+  };
+ 
+  const drake = (col, n, reach) => (e, dt, c, q) => {
+    if (turn(e, c, 95, 2.3, 2,
+      () => bmWind(e, 0.5, () => {
+        const a = bmAim(e);
+        for (let i = 0; i < n; i++) mbAt(e, q, i * 0.07, () => bmShot(e, a + (i - (n - 1) / 2) * 0.16, 120, { r: 3, col, life: reach }));
+        q.rest = 0.5;
+      }),
+      () => rush(e, 0.35, 170, 0.32))) return BM_STOP;
+    return bmGo(c);
+  };
+ 
+  const cat = (col) => (e, dt, c, q) => {
+    if (turn(e, c, 110, 2, 2,
+      () => bmWind(e, 0.4, () => bmDash(e, bmAim(e), Math.min(260, (c.d + 45) / 0.4), 0.4, () => rush(e, 0.3, 190, 0.26), 20)),
+      () => rush(e, 0.32, 175, 0.3))) return BM_STOP;
+    return bmGo(c, 1.1);
+  };
+  const flap = (special) => (e, dt, c, q) => {
+    if (turn(e, c, 150, 2.1, 2, () => special(e, c, q), () => rush(e, 0.35, 180, 0.36))) return BM_STOP;
+    return [c.ux * c.sp - c.dy * q.s * c.sp * 0.4, c.uy * c.sp + c.dx * q.s * c.sp * 0.4];
+  };
+  Object.assign(BMB, {
+    'old_Haunted Armor': armour('#a08cff', 1),
+    'old_Iron Sentinel': armour('#c8d0dc', 1),
+    'old_Rusted Armor': armour('#d08a4a', 1),
+    'old_Hornet': wasp('#ffd34d', 1),
+    'old_Killer Bee': wasp('#ffb02a', 2),
+    'old_Stinger': wasp('#ff6a6a', 1),
+    'old_Drakeling': drake('#ff9a4d', 3, 0.7),
+    'old_Mini Wyrm': drake('#9ae860', 3, 0.7),
+    'old_Horned Drake': drake('#ff7a3a', 4, 0.8),
+    'old_Shadow Cat': cat('#a08cff'),
+    'old_Sabrecub': cat('#ffd070'),
+ 
+    'old_Storm Bird': flap((e) => (bmStrike(e, mbHero(0).concat(mbRim(P.x, P.y + 7, 1).filter(([i, j]) => { const [a, b] = tileOf(P.x, P.y + 7); return i == a || j == b; })), 0.9, { beam: 1, col: '#8adfff' }), bmWind(e, 0.6))),
+ 
+    'old_Chimaera': flap((e) => bmWind(e, 0.45, () => ['#ff9a4d', '#8adfff', '#9ae860'].forEach((col, i) => bmShot(e, bmAim(e) + (i - 1) * 0.3, 90 + i * 15, { r: 3, col })))),
+ 
+    'old_Bat Fiend': flap((e) => bmWind(e, 0.45, () => bmFan(e, 2, 0.34, 75, { r: 4, col: '#d0a0ff', b: { wave: 1 } }))),
+    'old_Gremlin': flap((e) => bmWind(e, 0.4, () => bmShot(e, bmAim(e), 130, { r: 4, col: '#7dff8a' }))),
+    'old_Imp': flap((e) => bmWind(e, 0.45, () => bmShot(e, bmAim(e), 105, { r: 4, col: '#ff8a3a' }))),
+ 
+    'old_Wild Hound'(e, dt, c, q) {
+      if (!q.howl && c.d < 150 && q.t > 1) {
+        q.howl = 1;
+        bmWind(e, 0.6, () => ((e.haste = 3), bmFriends(e, 170, (o) => (o.haste = Math.max(o.haste || 0, 3))), spark(e.x, e.y - 10, '#ffd070', 8)));
+        return BM_STOP;
+      }
+      return bmLunge(e, c, 85, 0.32, 180, 0.3, 1.7) ? BM_STOP : bmGo(c, 1.1);
+    },
+  });
+}
  
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
@@ -33378,6 +33474,7 @@ function cvDown(e) {
       } else {
         b.fn();
         sfx.click();
+        if (st != 'play') buzz(0, 0, [12]);
       }
       return;
     }
