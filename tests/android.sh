@@ -24,3 +24,6 @@ adb shell am force-stop $APP
 begin; wait_for "start game $LIVE" offline; sleep 10; shot offline
 node tests/android-page.mjs saved
 ! grep -h 'E Kamarkos\|FATAL' test-out/*.log
+# small pictures in the log, for a look without downloading anything
+sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+convert test-out/finished.png test-out/back.png test-out/save.png test-out/offline.png -resize 760x -append -quality 60 test-out/all.jpg && echo "PICTURE $(base64 -w0 test-out/all.jpg)"

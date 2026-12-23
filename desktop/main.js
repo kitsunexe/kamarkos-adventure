@@ -21,6 +21,12 @@ else {
   });
   app.whenReady().then(main);
 }
+if (SMOKE)
+  for (const k of ['uncaughtException', 'unhandledRejection'])
+    process.on(k, (e) => {
+      console.log(k, e);
+      app.exit(1);
+    });
 app.on('window-all-closed', () => app.quit());
 
 function open() {
@@ -106,8 +112,9 @@ async function smoke() {
   const js = (c) => win.webContents.executeJavaScript(c);
   await new Promise((r) => setTimeout(r, 6000));
   const seen = await js('({ title: document.title, state: typeof st == "undefined" ? null : st, runs: (localStorage.testRuns = (+localStorage.testRuns || 0) + 1), pads: !!navigator.getGamepads(), secure: isSecureContext })');
-  fs.writeFileSync(SMOKE + '.png', (await win.webContents.capturePage()).toPNG());
-  fs.writeFileSync(SMOKE + '.json', JSON.stringify({ app: app.getVersion(), game: game.version, ...seen, errors }));
+  const report = () => fs.writeFileSync(SMOKE + '.json', JSON.stringify({ app: app.getVersion(), game: game.version, ...seen, errors }));
+  report();
+  fs.writeFileSync(SMOKE + '.jpg', (await win.webContents.capturePage()).resize({ width: 800 }).toJPEG(60));
   await session.defaultSession.flushStorageData();
   app.quit();
 }
