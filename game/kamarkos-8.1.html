@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.9</title>
+<title>Kamarkos' Adventures 8.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4498,13 +4498,13 @@ function updateWeapons(dt) {
 }
  
  
-const EVO_POW = { qt: { blaster: 1.45, scatter: 1.7 }, juno: { pipe: 1.2, herbs: 2 }, lux: { frost: 1.4, nova: 1.4 } };
+const EVO_POW = { qt: { blaster: 1.15, scatter: 1.35 }, juno: { pipe: 1.2, herbs: 2 }, lux: { frost: 1.4, nova: 1.4 } };
 function evoPow(src) {
   const f = (EVO_POW[CHAR] || 0)[src];
-  if (!f) return 1;
+  if (!f) return CHAR == 'qt' && src != 'smash' && src != 'turret' ? 0.8 : 1;
   if (P.wp.some((w) => w.id == src && w.evo)) return f;
   if (CHAR == 'lux') return FEAT.tower ? 1.2 : 1.1; 
-  return CHAR == 'qt' ? 1.25 : src == 'herbs' ? 1.6 : 1; 
+  return src == 'herbs' ? 1.6 : 1; 
 }
 function orbAt(w, i) {
   const m = w.evo ? Math.ceil(w.n / 3) : 0,
@@ -19526,6 +19526,65 @@ const fullBack = (e) => {
 };
 addEventListener('keydown', fullBack), addEventListener('pointerup', fullBack);
  
+const WUT_COL = ['#ff9a4d', '#5af0ff', '#ff7a2a', '#b06aff', '#ffd070', '#7dff8a', '#c8f080', '#7affff', '#c8a070', '#e8e0ff', '#ff4a3a', '#9af0ff'];
+const WUT_RAMP = {}, WUT_SIL = new WeakMap(), WUT_BURST = 0.55;
+const wutCol = (e) => WUT_COL[e.bi] || (BX[e.k] && BX[e.k].col) || '#ff4d4d';
+function wutRamp(c) {
+  return (WUT_RAMP[c] = WUT_RAMP[c] || [mixC(c, '#ffffff', 0.45), c, mixC(c, '#5a1020', 0.35), mixC(c, '#1a0c16', 0.6)]);
+}
+function wutSil(im, c) {
+  if (!WUT_SIL.has(im)) WUT_SIL.set(im, tint(im, c));
+  return WUT_SIL.get(im);
+}
+function wutWatch(e) {
+  const p = e.phase | 0;
+  if (p > (e.wutP | 0)) e.wutT = P.t;
+  if (!p) e.wutT = -9; 
+  e.wutP = p;
+}
+ 
+function wutBack(e, im, w, h) {
+  if (!e.boss || e.clone) return;
+  wutWatch(e);
+  const u = (P.t - (e.wutT === undefined ? -9 : e.wutT)) / WUT_BURST;
+  if (u < 0 || u >= 1 || opt.calm) return;
+  const a = g.globalAlpha, s = wutSil(im, wutCol(e));
+  for (let k = 0; k < (e.phase == 2 ? 3 : 2); k++) {
+    const v = u * 1.25 - k * 0.16;
+    if (v <= 0 || v >= 1) continue;
+    const z = 1 + Math.round(v * 6) * 0.09;
+    g.globalAlpha = a * (1 - v) * 0.8;
+    g.drawImage(s, Math.round((-w / 2) * z), Math.round(-h * (1 + (z - 1) * 0.7)), Math.round(w * z), Math.round(h * z));
+  }
+  g.globalAlpha = a;
+}
+ 
+const WUT_FL = new Map();
+const WUT_SH = [['..1..', '..21.', '.221.', '22122', '21012', '.202.', '..2..'], ['..1.', '.21.', '2212', '2112', '.22.'], ['.2.', '232', '.3.']];
+function wutFlame(c, n) {
+  const k = c[1] + n;
+  if (!WUT_FL.has(k)) {
+    const S = WUT_SH[n];
+    WUT_FL.set(k, ol(mk(S[0].length + 2, S.length + 2, (x, r) => S.forEach((l, j) => [...l].forEach((q, i) => q != '.' && r(c[+q], i + 1, j + 1, 1, 1))))));
+  }
+  return WUT_FL.get(k);
+}
+ 
+function wutFront(e, x, by, w, h) {
+  if (!e.boss || e.clone || !(e.phase > 0) || e.mid > 0 || e.diz > 0) return;
+  const c = wutRamp(wutCol(e)), n = Math.round((e.phase == 2 ? 18 : 10) * (opt.calm ? 0.5 : 1)), top = by - h;
+  for (let i = 0; i < n; i++) {
+    const t = P.t * (0.75 + (i % 3) * 0.14) + i * 0.377, u = t % 1, r = Math.floor(t) * 7 + i,
+      side = i & 1 ? 1 : -1,
+      X = Math.round(x + side * w * (0.16 + 0.24 * bedRnd(r, i, 81)) + Math.sin(u * 7 + i) * 2 + side * u * 4),
+      Y = Math.round(top + h * (0.2 + 0.22 * bedRnd(r, i, 82)) - u * (24 + 14 * bedRnd(r, i, 83))),
+      f = wutFlame(c, u < 0.3 ? 0 : u < 0.6 ? 1 : 2);
+    g.globalAlpha = u > 0.85 ? 0.5 : 1;
+    g.drawImage(f, X - (f.width >> 1), Y - f.height);
+  }
+  g.globalAlpha = 1;
+}
+ 
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
   if (kind.startsWith('statue')) {
@@ -23543,7 +23602,7 @@ function kamKill() {
   P.fzT = KAMF.killT;
 }
  
-const QTF = { life: 5, cd: 0.5, reach: 170, dmg: 1.5, perLvl: 0.35, mark: 0.1, markT: 3 };
+const QTF = { life: 5, cd: 0.5, reach: 170, dmg: 1.2, perLvl: 0.28, mark: 0.1, markT: 3 };
 const QTUR = []; 
 const QMK = { e: null, t: 0 }; 
 function qtBuild() {
@@ -27904,6 +27963,7 @@ function drawEnemy(e, ox, oy) {
     g.globalAlpha = a;
   }
   if (e.mid > 0) midAura(e, im, w, h);
+  wutBack(e, im, w, h);
   g.drawImage(im, Math.round(-w / 2), -h, w, h);
  
   const wind_ = e.st ? Math.min(1, mx.w / 0.45) : 0;
@@ -27920,6 +27980,7 @@ function drawEnemy(e, ox, oy) {
   if (e.afx) drawAfx(e, x, by);
   drawLead(e, x, by);
   midStars(e, x, by);
+  wutFront(e, x, by + fl - (e.hop || 0), w, h);
   if (e.bm || e.arm > 0) bmDrawOver(e, x, by);
   if (e.fz > 0) heldDraw(e, im, x, by, w, h);
   if (e.mini && !e.dy) {
