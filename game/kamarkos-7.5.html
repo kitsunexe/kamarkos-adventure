@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 7.3</title>
+<title>Kamarkos' Adventures 7.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -21042,10 +21042,10 @@ function featStartWeapons() {
 const VOWS = [
   { k: 'hp', n: ['Broken Heart', 'Gebrochenes Herz'], d: (L) => [`${L} heart${L > 1 ? 's' : ''} less`, `${L} Herz${L > 1 ? 'en' : ''} weniger`], max: 2, h: 1 },
   { k: 'dmg', n: ['Sharp Claws', 'Scharfe Krallen'], d: () => ['Every hit: half a heart more', 'Jeder Treffer: ein halbes Herz mehr'], max: 1, h: 2 },
-  { k: 'spd', n: ['Swift Foes', 'Flinke Feinde'], d: (L) => [`Monsters move and strike ${15 * L}% faster`, `Monster laufen und schlagen ${15 * L} % schneller`], max: 2, h: 1 },
+  { k: 'spd', n: ['Swift Foes', 'Flinke Feinde'], d: (L) => [`Monsters move and strike ${15 * L}% faster`, `Monster sind ${15 * L} % schneller`], max: 2, h: 1 },
   { k: 'more', n: ['Hordes', 'Horden'], d: (L) => [`${25 * L}% more monsters, less XP each`, `${25 * L} % mehr Monster, je weniger XP`], max: 2, h: 1 },
   { k: 'elite', n: ['Chosen Foes', 'Erlesene Feinde'], d: (L) => (L > 1 ? ['Many elites, two traits each', 'Viele Elite, je zwei Eigenschaften'] : ['More elites, from floor 1', 'Mehr Elite, ab Etage 1']), max: 2, h: 1 },
-  { k: 'boss', n: ['Exalted Bosses', 'Erhabene Bosse'], d: () => ['Bosses: +50% life, attack 25% faster', 'Bosse: +50 % Leben, greifen 25 % schneller an'], max: 1, h: 2 },
+  { k: 'boss', n: ['Exalted Bosses', 'Erhabene Bosse'], d: () => ['Bosses: +50% life, 25% faster', 'Bosse: +50 % Leben, 25 % schneller'], max: 1, h: 2 },
   { k: 'heal', n: ['Scarce Healing', 'Karge Heilung'], d: () => ['Healing heals half', 'Heilung heilt nur halb'], max: 1, h: 1 },
   { k: 'price', n: ['Usury', 'Wucher'], d: (L) => [`Merchant ${40 * L}% dearer`, `Händler ${40 * L} % teurer`], max: 2, h: 1 },
   { k: 'dark', n: ['Dark Halls', 'Finstere Hallen'], d: () => ['Every room lies in the dark', 'Jeder Raum liegt im Dunkeln'], max: 1, h: 1 },
@@ -21706,7 +21706,7 @@ function featMenu(a, camp) {
         c: '#ff4d4d',
         ic: 'skull',
       });
-    if (towerOpen()) add.push({ l: _('TOWER OF PRINCES', 'FÜRSTENTURM') + (sv.tw && sv.tw[CHAR] ? ' ' + fmtT(sv.tw[CHAR]) : ''), f: towerStart, c: '#c084fc', ic: 'stairs' });
+    if (towerOpen()) add.push({ l: _('PRINCE TOWER', 'FÜRSTENTURM') + (!touch && sv.tw && sv.tw[CHAR] ? ' ' + fmtT(sv.tw[CHAR]) : ''), f: towerStart, c: '#c084fc', ic: 'stairs' });
     a.splice(at, 0, ...add);
   }
   if (s) a[1].l = !camp && titleSure() ? _('DROP SAVED RUN?', 'LAUF VERWERFEN?') : _('NEW RUN', 'NEUER RUN');
@@ -25459,6 +25459,8 @@ function fit() {
     s = Math.min(aw / W, ah / H),
     d = window.devicePixelRatio || 1;
   K = Math.max(1, Math.min(4, Math.round(s * d)));
+ 
+  if (!opt.q && K > 2 && coarse()) K = 2;
   if (lowLv()) K = lowLv() > 1 ? 1 : Math.ceil(K / 2);
   if (cv.width != W * K) {
     cv.width = W * K;
@@ -31406,7 +31408,7 @@ function drawPause() {
   const rows = touch
     ? [
         [lefty() ? _('RIGHT', 'RECHTS') : _('LEFT', 'LINKS'), _('walk (stick where you touch)', 'laufen (Stick, wo du tippst)')],
-        [lefty() ? _('TAP LEFT', 'LINKS') : _('TAP RIGHT', 'RECHTS'), _('dash', 'Dash')],
+        [lefty() ? _('LEFT', 'LINKS') : _('RIGHT', 'RECHTS'), _('dash', 'Dash')],
         ['SMASH', _('button when the ring is full', 'Knopf, wenn der Ring voll ist')],
         [_('ITEM', 'ITEM'), _('the box beside it', 'das Feld daneben')],
       ]
