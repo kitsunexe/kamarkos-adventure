@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 10.0</title>
+<title>Kamarkos' Adventures 10.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19423,6 +19423,10 @@ function smashGo() {
  
 const ULT_BOSS = 0.34;
  
+const ULT_FL = [1, 1, 1.35, 1.7],
+  ULT_HB = { kam: 0.85, qt: 1, juno: 1.35, lux: 0.8 };
+const ultBossF = () => ULT_FL[Math.min(3, DG ? DG.fl : 0)] * (ULT_HB[CHAR] || 1);
+ 
 function ultHit(e, f, ux, uy, v) {
   if (!e.a || e.dy || e.sum > 0) return;
   if (tk('smashFire')) ignite(e, 3 + lvl);
@@ -19432,7 +19436,7 @@ function ultHit(e, f, ux, uy, v) {
       h = e.hp;
     if (left <= 0) return;
  
-    hitE(e, Math.min(ultDmg(f) * (CHAR == 'lux' ? 0.7 : 1), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
+    hitE(e, Math.min(ultDmg(f) * ultBossF(), left / Math.max(1, dmgMul() * tkDmg(e, 'smash'))), 'smash', ux * v, uy * v);
     if (ULT) ULT.bd = (ULT.bd || 0) + h - e.hp;
     return;
   }
@@ -20579,7 +20583,14 @@ function fmJoin(z) {
   P.fm = P.fm || [];
   P.fm.push({ k, x: z.cx, y: z.cy, t: 0, cd: 1.5, fx: 1, n: 0, up: 0.8 });
   sv.fm = sv.fm || {};
+  const fresh = !sv.fm[k];
   sv.fm[k] = (sv.fm[k] | 0) + 1;
+  if (fresh) {
+ 
+    const c = fmSeen(), all = c == FMK.length;
+    if (all) sv.pts += 100;
+    TOASTS.push({ t: 4, n: all ? _('All strays found', 'Alle Findlinge gefunden') : tl(m.n), r: all ? 100 : 0, h: _('STRAYS ', 'FINDLINGE ') + c + '/' + FMK.length, im });
+  }
   save();
   num(z.cx, z.cy - 40, tl(m.n) + _(' is free!', ' ist frei!'), m.c, true);
   TOASTS.push({ t: 4.5, n: tl(m.d), r: 0, h: tl(m.n).toUpperCase() + _(' FOLLOWS YOU', ' FOLGT DIR'), im });
@@ -20753,6 +20764,24 @@ function fmSorted(list, ox, oy) {
       g.globalAlpha = 1;
     }]);
   }
+}
+const fmSeen = () => FMK.filter((k) => (sv.fm || {})[k]).length;
+ 
+function fmChron() {
+  const q = sv.fm || {}, n = fmSeen();
+  let s = null;
+  g.fillStyle = '#3a2f5e';
+  g.fillRect(20, 246, 336, 1);
+  FMK.forEach((k, i) => {
+    const x = 158 + i * 25, y = 251, im = FM_IM[k][0], on = q[k];
+    g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
+    g.fillRect(x, y, 23, 26);
+    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 23, 1);
+    g.drawImage(on ? im : silOf(im), x + 11 - (im.width >> 1), y + 13 - (im.height >> 1));
+    if (hovered(x, y, 23, 26)) s = on ? k : '?';
+  });
+  T(s ? (s == '?' ? '???' : shortN(tl(FM[s].n), 16)) : _('STRAYS', 'FINDLINGE'), 24, 262, 8, '#ffe14d');
+  T(s && s != '?' ? 'x' + q[s] : n + '/' + FMK.length, 24, 274, 8, n == FMK.length ? '#7dff8a' : '#8d99ae');
 }
  
 function fmRow(x, y) {
@@ -33138,7 +33167,8 @@ function drawHist() {
   T(_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), 24, 72, 8, '#ffe14d');
   if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
   encRow();
-  sv.hist.slice(0, 10).forEach((h, i) => {
+  fmChron();
+  sv.hist.slice(0, 8).forEach((h, i) => {
     const y = 80 + i * 20,
       C = CHARS[h.c] || (OLDH[h.c] ? { n: OLDH[h.c], col: '#8d99ae' } : CHARS.kam);
     if (i % 2 == 0) {
