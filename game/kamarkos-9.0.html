@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 8.8</title>
+<title>Kamarkos' Adventures 9.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19380,6 +19380,7 @@ function ultHit(e, f, ux, uy, v) {
     return;
   }
   hitE(e, ultDmg(f) * (e.mini ? 1.3 : 1), 'smash', ux * v, uy * v);
+  ultFell(e);
   if (e.mini) return;
   if (e.dy) launch(e, ux, uy, 380);
   else if (v > 150) plungeSmash(e, ux, uy);
@@ -19409,7 +19410,7 @@ function ultStep(dt) {
   for (const L of [U.L, U.G, U.S]) for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) > L[i].m) L.splice(i, 1);
   if (U.k >= U.m) {
     ULT_END[U.h](U);
-    ULT = null;
+    if (!ultTwin(U)) ULT = null;
   }
   return false;
 }
@@ -19433,9 +19434,11 @@ const ULT_ACT = {
     if (e) moveBox(P, ux * Math.min(14, Math.max(0, Math.hypot(e.x - P.x, e.y - P.y) - 34)), uy * 10, 7, 5, 'h');
     P.swT = 0.26, P.swA = a;
     U.L.push({ t: 0, m: 0.3, a, s: U.n & 1 ? 1 : -1 });
+    const ar = 1 + tk('ulArea'), ring = tk('ulRing') && U.n % 3 == 0;
+    if (ring) for (let i = 1; i < 4; i++) U.L.push({ t: 0, m: 0.3, a: a + (i * Math.PI) / 2, s: 1 });
     for (const q of ultFoes()) {
       const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy) || 1;
-      if (d < 74 + q.r && (d < 26 || Math.cos(Math.atan2(dy, dx) - a) > 0.1)) ultHit(q, 0.42, dx / d, dy / d, 190);
+      if (d < 74 * ar + q.r && (ring || d < 26 || Math.cos(Math.atan2(dy, dx) - a) > 0.1)) ultHit(q, 0.42, dx / d, dy / d, 190);
     }
     ultSweep(P.x, P.y, 74);
     breakNear(P.x, P.y, 60);
@@ -19449,7 +19452,7 @@ const ULT_ACT = {
     }
     const e = QMK.e && QMK.e.a && !QMK.e.dy ? QMK.e : nearest(U.x, U.y, 500);
     if (e) {
-      const dx = e.x - U.x, dy = e.y + e.foot - U.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, 150 * dt);
+      const dx = e.x - U.x, dy = e.y + e.foot - U.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, 150 * (1 + tk('ulRun')) * dt);
       U.x += (dx / d) * s, U.y += (dy / d) * s;
     }
  
@@ -19457,14 +19460,14 @@ const ULT_ACT = {
       if (q.boss) continue;
       const dx = U.x - q.x, dy = U.y - q.y - q.foot, d = Math.hypot(dx, dy);
       if (d < 8 || d > 130) continue;
-      const v = (1 - d / 150) * (q.mini ? 60 : 150) * dt;
+      const v = (1 - d / 150) * (q.mini ? 60 : 150) * (1 + tk('ulPull')) * dt;
       moveBox(q, (dx / d) * v, (dy / d) * v, q.foot, bodyW(q), q.fly ? 'f' : 'w');
     }
     const i = tileOf(U.x, U.y);
     if (!U.G.some((q) => q.i == i[0] && q.j == i[1])) U.G.push({ i: i[0], j: i[1], t: 0, m: 1.6 });
     if ((U.nx -= dt) > 0) return;
     U.nx = 0.2;
-    for (const q of ultFoes()) if (Math.abs(q.x - U.x) < 24 + q.r && Math.abs(q.y + q.foot - U.y) < 22 + q.r) ultHit(q, 0.2, 0, 0, 0);
+    for (const q of ultFoes()) if (Math.abs(q.x - U.x) < 24 * (1 + tk('ulArea')) + q.r && Math.abs(q.y + q.foot - U.y) < 22 + q.r) ultHit(q, 0.2, 0, 0, 0);
     ultSweep(U.x, U.y, 40);
     breakNear(U.x, U.y, 18);
     snd('ult_beam', U.x, U.y);
@@ -19482,7 +19485,7 @@ const ULT_ACT = {
     if (U.n % 3 == 0)
       for (const e of F) {
         U.S.push({ x: e.x + (R() - 0.5) * 8, y: e.y + e.foot, t: 0, m: 0.5, v: (R() * 4) | 0 });
-        later(0.13, () => (ultHit(e, 0.25, 0, 0, 0), e.boss || (e.sl = Math.max(e.sl || 0, 0.6))));
+        later(0.13, () => (ultHit(e, 0.25, 0, 0, 0), e.boss || (e.sl = Math.max(e.sl || 0, tk('ulSlow') ? 3 : 0.6))));
       }
     if (U.n % 9 == 0) ultSweep((R4[0] + R4[2]) / 2, (R4[1] + R4[3]) / 2, 900);
     snd('ult_arr');
@@ -19492,13 +19495,21 @@ const ULT_ACT = {
     if ((U.nx -= dt) <= 0 && U.k < U.m - 1.3) {
       U.nx = 1.05;
       U.n = (U.n | 0) + 1;
-      const F = ultFoes(), l = U.n & 1 ? 1 : -1, h = R4[3] - R4[1] - 34, n = Math.max(4, Math.min(7, Math.round(h / 30)));
+      const F = ultFoes(), l = U.n & 1 ? 1 : -1, h = R4[3] - R4[1] - 34, n = Math.max(4, Math.min(7, Math.round(h / 30))) + tk('ulHerd');
       for (let i = 0; i < n; i++) {
         const e = F.length && i % 2 == 0 ? F[(U.n * 3 + i) % F.length] : null;
         U.L.push({ x: l > 0 ? R4[0] - 30 - R() * 90 : R4[2] + 30 + R() * 90, y: e ? e.y + e.foot : R4[1] + 28 + ((i + 0.5) / n) * h, l, t: 0, m: 4, v: 330 + R() * 60, S: new Set(), p: R() * 3 });
       }
       snd('ult_herd');
       shake = Math.max(shake, 4 * opt.shake);
+    }
+ 
+    if (!U.wh && U.k > U.m - 1.7 && tk('ulEnd')) {
+      U.wh = 1;
+      const F = ultFoes(), l = P.fx > 0 ? 1 : -1, y = F.length ? F.reduce((a, e) => a + e.y + e.foot, 0) / F.length : (R4[1] + R4[3]) / 2;
+      U.L.push({ x: l > 0 ? R4[0] - 60 : R4[2] + 60, y: Math.max(R4[1] + 60, Math.min(R4[3] - 24, y)), l, t: 0, m: 4, v: Math.max(380, (R4[2] - R4[0] + 130) / 1.55), S: new Set(), p: 0, big: 1 });
+      snd('ult_herd');
+      shake = Math.max(shake, 9 * opt.shake);
     }
     for (const q of U.L) {
       q.x += q.l * q.v * dt;
@@ -19508,11 +19519,12 @@ const ULT_ACT = {
         if (!tileSolid(i[0], i[1], 'w') && !U.G.some((b) => b.i == i[0] && b.j == i[1])) U.G.push({ i: i[0], j: i[1], t: 0, m: 2.2 });
       }
       for (const e of ultFoes())
-        if (!q.S.has(e) && Math.abs(e.x - q.x) < 16 + e.r && Math.abs(e.y + e.foot - q.y) < 13 + e.r) {
+        if (!q.S.has(e) && Math.abs(e.x - q.x) < (q.big ? 40 : 16) + e.r && Math.abs(e.y + e.foot - q.y) < (q.big ? 46 : 13) + e.r) {
           q.S.add(e);
  
           const n = (U.hit.get(e) || 0);
-          if (n < U.n * 2) U.hit.set(e, n + 1), ultHit(e, 0.62, q.l, (R() - 0.5) * 0.5, 230);
+          if (q.big) ultHit(e, 1.5, q.l, (R() - 0.5) * 0.5, 300);
+          else if (n < U.n * 2) U.hit.set(e, n + 1), ultHit(e, 0.62, q.l, (R() - 0.5) * 0.5, 230);
           if (e.a && !e.dy) e.fz = Math.max(e.fz, e.boss ? 0.25 : e.mini ? 0.5 : 1.3);
         }
       ultSweep(q.x, q.y - 10, 26);
@@ -19540,12 +19552,17 @@ function ultBlast(x, y, r, f, v) {
 }
 let UBL = null;
 const ULT_END = {
-  kam: () => ultBlast(P.x, P.y + 6, 96, 1.2, 300),
-  qt: (U) => ultBlast(U.x, U.y, 88, 1.6, 300),
+  kam: () => {
+    const e = tk('ulEnd');
+    if (e) for (const q of ultFoes()) if (Math.hypot(q.x - P.x, q.y - P.y) < 135 + q.r) ignite(q, 3 + lvl);
+    ultBlast(P.x, P.y + 6, e ? 134 : 96, e ? 1.8 : 1.2, 300);
+  },
+  qt: (U) => ultBlast(U.x, U.y, 88, U.two ? 0.96 : 1.6, 300),
   juno: () => {
-    ultBlast(P.x, P.y + 6, 64, 0.7, 260);
-    P.inv = Math.max(P.inv, 0.6);
-    if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + 1)), num(P.x, P.y - 24, _('+1 heart', '+1 Herz'), '#7dff8a');
+    const q = tk('ulEnd');
+    ultBlast(P.x, P.y + 6, q ? 96 : 64, q ? 1.05 : 0.7, 260);
+    P.inv = Math.max(P.inv, tk('ulInv') ? 2 : 0.6);
+    if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + (q ? 2 : 1))), num(P.x, P.y - 24, q ? _('+2 hearts', '+2 Herzen') : _('+1 heart', '+1 Herz'), '#7dff8a');
   },
   lux: () => 0,
 };
@@ -19687,9 +19704,10 @@ function ultSorted(list, ox, oy) {
     g.save();
     g.translate(sx(q.x), sy(q.y));
     if (q.l < 0) g.scale(-1, 1);
-    for (let k = opt.calm ? 0 : 2; k >= 0; k--) {
-      g.globalAlpha = k ? 0.34 - k * 0.1 : 0.94;
-      g.drawImage(k ? wutSil(im, HK.lux[k == 1 ? 2 : 0]) : im, -(im.width >> 1) - k * 13, 2 - im.height);
+    for (let k = opt.calm ? 0 : q.big ? 4 : 2; k >= 0; k--) {
+      g.globalAlpha = k ? (q.big ? 0.5 : 0.34) - k * 0.1 : 0.94;
+      const z = q.big ? 3 : 1;
+      g.drawImage(k ? wutSil(im, HK.lux[k == 1 ? 2 : 0]) : q.big ? ultWhite(im) : im, -((im.width * z) >> 1) - k * 13 * (q.big ? 1.6 : 1), 2 - im.height * z, im.width * z, im.height * z);
     }
     g.restore();
   }]);
@@ -19732,12 +19750,13 @@ function ultOver(ox, oy) {
     for (const q of U.L) {
       const im = ultSickle(q.a, q.s, Math.min(4, Math.floor((q.t / q.m) * 5)));
       g.globalAlpha = q.t > q.m * 0.75 ? 0.6 : 1;
-      g.drawImage(im, sx(P.x) - (im.width >> 1), sy(P.y - 2) - (im.height >> 1));
+      const z = 1 + tk('ulArea');
+      g.drawImage(im, sx(P.x) - Math.round((im.width * z) / 2), sy(P.y - 2) - Math.round((im.height * z) / 2), Math.round(im.width * z), Math.round(im.height * z));
     }
   if (U.h == 'qt') {
     const X = sx(U.x), Y = sy(U.y), left = U.m - U.k, on = Math.min(1, U.k / 0.25) * (left < 0.7 ? Math.max(0, (left - 0.45) / 0.25) : 1), top = Math.min(Y - 60, sy(P.y) - 150);
     if (on > 0) {
-      const w = Math.max(1, Math.round((17 + 2 * Math.sin(P.t * 30)) * on));
+      const w = Math.max(1, Math.round((17 + 2 * Math.sin(P.t * 30)) * (1 + tk('ulArea')) * on));
       for (const [k, c, a] of [[1.35, HK.qt[1], 0.4], [1, HK.qt[0], 0.55], [0.62, HK.qt[2], 0.75], [0.28, '#ffffff', 0.95]]) {
         const q = Math.max(1, Math.round(w * k));
  
@@ -19775,7 +19794,7 @@ function ultGlow(ox, oy) {
     if (U.h == 'kam') lit(P.x, P.y, 230, 190, 0.5 + 0.12 * Math.sin(P.t * 17));
     if (U.h == 'qt') lit(U.x, U.y, 170, 110, 0.7), lit(U.x, U.y - 90, 90, 240, 0.35);
     if (U.h == 'juno') for (const q of U.S) if (q.t < 0.3) lit(q.x, q.y - 8, 56, 60, 0.4 * (1 - q.t / 0.3));
-    if (U.h == 'lux') for (const q of U.L) lit(q.x, q.y - 14, 96, 76, 0.42);
+    if (U.h == 'lux') for (const q of U.L) q.big ? lit(q.x, q.y - 50, 300, 240, 0.6) : lit(q.x, q.y - 14, 96, 76, 0.42);
   }
   g.restore();
 }
@@ -20066,6 +20085,176 @@ Object.assign(SD, {
   luv_eat: [['s', 420, 150, 0.09, 0.16], ['n', 900, 300, 0.07, 0.1, 0.05]],
   luv_burp: [['w', 130, 74, 0.32, 0.12, 0, 0.02], ['w', 98, 60, 0.3, 0.09, 0.03, 0.02], ['n', 500, 200, 0.3, 0.12, 0.02, 0.03]],
 });
+ 
+const uHeal = (n) => [n, ['Defeat 6 foes in one ultimate and it heals 1 heart', 'Besiegst du mit einer Ultimate 6 Gegner, heilt sie 1 Herz'], { ulHeal: 1 }, 'heal', 2];
+const uLong = (n) => [n, ['The ultimate lasts 20% longer', 'Die Ultimate dauert 20 % länger'], { smashR: 0.2 }, 'clock', 1];
+const uFast = (n) => [n, ['The ultimate fills 15% faster', 'Die Ultimate lädt 15 % schneller'], { smash: 0.15 }, 'haste', 1];
+ 
+const TREE_U = {
+  kam: [
+    uFast(['Prelude', 'Vorspiel']),
+    [['Broad Flames', 'Breite Flammen'], ['The sword of fire reaches 25% further and hits 15% harder', 'Das Flammenschwert reicht 25 % weiter und trifft 15 % härter'], { ulArea: 0.25, smashD: 0.15 }, 'area', 1],
+    [['Ring of Fire', 'Feuerkreis'], ['Every third swing hits all around you', 'Jeder dritte Hieb trifft rundherum'], { ulRing: 1 }, 'nova', 2],
+    uLong(['Long Ballad', 'Lange Ballade']),
+    uHeal(['Thirst for Blood', 'Blutdurst']),
+    [['Grand Finale', 'Großes Finale'], ['The last blow is 40% bigger, hits 50% harder and sets everything ablaze', 'Der letzte Schlag ist 40 % größer, trifft 50 % härter und setzt alles in Brand'], { ulEnd: 1 }, 'trophy', 3],
+  ],
+  qt: [
+    uFast(['Second Battery', 'Zweite Batterie']),
+    [['Strong Gravity', 'Starke Schwerkraft'], ['The moon pulls foes in 60% harder', 'Der Mond zieht Gegner 60 % stärker an'], { ulPull: 0.6 }, 'mag', 1],
+    [['Wide Beam', 'Breiter Strahl'], ['The moonbeam is 40% wider and hits 15% harder', 'Der Mondstrahl ist 40 % breiter und trifft 15 % härter'], { ulArea: 0.4, smashD: 0.15 }, 'area', 2],
+    uLong(['Long Night', 'Lange Nacht']),
+    [['Swift Moon', 'Flinker Mond'], ['The beam runs after foes 50% faster', 'Der Strahl jagt Gegner 50 % schneller'], { ulRun: 0.5 }, 'spd', 2],
+    [['Twin Moon', 'Zwillingsmond'], ['A second moon falls on the strongest foe left, with 60% of the force', 'Ein zweiter Mond stürzt mit 60 % Wucht auf den stärksten Gegner'], { ulEnd: 1 }, 'moon', 3],
+  ],
+  juno: [
+    uFast(['Full Quiver', 'Voller Köcher']),
+    [['Iron Tips', 'Eisenspitzen'], ['The ultimate deals 10% more damage', 'Die Ultimate macht 10 % mehr Schaden'], { smashD: 0.1 }, 'dmg', 1],
+    [['Barbed Arrows', 'Widerhaken'], ['Whoever is hit stays slow for 3 seconds', 'Getroffene Gegner bleiben 3 Sekunden lang langsam'], { ulSlow: 1 }, 'clock', 2],
+    uLong(['High Leap', 'Hoher Sprung']),
+    [['Soft Paws', 'Weiche Pfoten'], ['Nothing can hurt you for 2 seconds after you land', 'Nach der Landung bist du 2 Sekunden unverwundbar'], { ulInv: 1 }, 'arm', 2],
+    [['Field of Clover', 'Kleefeld'], ['The landing is 50% bigger, hits 50% harder and heals 1 heart more', 'Die Landung ist 50 % größer, trifft 50 % härter und heilt 1 Herz mehr'], { ulEnd: 1 }, 'clover', 3],
+  ],
+  lux: [
+    uFast(['Call of the Horn', 'Ruf des Horns']),
+    [['Hard Hooves', 'Harte Hufe'], ['The ultimate deals 15% more damage', 'Die Ultimate macht 15 % mehr Schaden'], { smashD: 0.15 }, 'dmg', 1],
+    [['Great Herd', 'Große Herde'], ['Two more forest spirits in every wave', 'Zwei Waldgeister mehr in jeder Welle'], { ulHerd: 2 }, 'multi', 2],
+    uLong(['Long Hunt', 'Lange Jagd']),
+    uHeal(['Blessing of the Forest', 'Waldsegen']),
+    [['The White Stag', 'Der weiße Hirsch'], ['At the end a giant white stag storms through the middle, nothing stops it', 'Zum Schluss stürmt ein riesiger weißer Hirsch mitten durch den Raum'], { ulEnd: 1 }, 'trophy', 3],
+  ],
+};
+function treeUlt(k, N) {
+  const X = 204, P_ = [[X, 236], [X - 74, 206], [X - 96, 150], [X + 74, 206], [X + 96, 150], [X, 62]], R_ = [null, 0, 1, 0, 3, 0], id = (j) => k + '*' + j;
+  TREE_U[k].forEach((f, j) => N.push({ id: id(j), n: f[0], d: f[1], fx: f[2], ic: (CHARS[k].ic || {})[f[3]] || f[3], cost: f[4], b: 1, j, pg: 2, leaf: false, crown: j == 5, x: P_[j][0], y: P_[j][1], req: R_[j] == null ? null : id(R_[j]) }));
+ 
+  const B = [];
+  B[1] = { x: X, n: ULT_D[k].n, f: TREE_U[k], w: null };
+  return B;
+}
+ 
+function treeUltSign(k) {
+  const S = 84, B = ultBadge(k, S), ic = ULT_IC[k], x = 204 - (S >> 1), y = 146 - (S >> 1);
+  g.drawImage(B.o, x, y), g.drawImage(B.rf, x, y), g.drawImage(B.d, x, y);
+  const w = ic.width * 3, h = ic.height * 3, u = opt.calm ? 0 : Math.round(Math.sin(P.t * 2.4) * 2);
+  g.drawImage(ic, 204 - (w >> 1), 146 - (h >> 1) + u, w, h);
+}
+ 
+function ultFell(e) {
+  if (!ULT || !e.dy) return;
+  ULT.kl = (ULT.kl | 0) + 1;
+  if (ULT.kl == 6 && tk('ulHeal') && P.hp < P.max) {
+    P.hp = Math.min(P.max, P.hp + 1);
+    num(P.x, P.y - 24, _('+1 heart', '+1 Herz'), '#7dff8a');
+  }
+}
+function ultTwin(U) {
+  if (U.h != 'qt' || U.two || !tk('ulEnd')) return false;
+  const e = ultFoes().sort((a, b) => b.hp - a.hp)[0];
+  if (!e) return false;
+  U.two = 1, U.fall = 0, U.x = e.x, U.y = e.y + e.foot, U.k = U.m - 0.7;
+  return true;
+}
+ 
+const ULT_WH = new Map();
+function ultWhite(im) {
+  if (ULT_WH.has(im)) return ULT_WH.get(im);
+  const w = im.width, h = im.height, a = document.createElement('canvas'), ax = a.getContext('2d'), c = document.createElement('canvas'), x = c.getContext('2d');
+  a.width = w, a.height = h, c.width = w * 3, c.height = h * 3;
+  ax.drawImage(im, 0, 0);
+  const S = new Uint32Array(ax.getImageData(0, 0, w, h).data.buffer), D = x.createImageData(w * 3, h * 3), O = new Uint32Array(D.data.buffer),
+    at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? 0 : S[j * w + i]);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const A = at(i - 1, j - 1), B = at(i, j - 1), C = at(i + 1, j - 1), L = at(i - 1, j), M = at(i, j), R_ = at(i + 1, j), G = at(i - 1, j + 1), U = at(i, j + 1), I = at(i + 1, j + 1),
+      q = B != U && L != R_ ? [L == B ? L : M, (L == B && M != C) || (B == R_ && M != A) ? B : M, B == R_ ? R_ : M, (L == B && M != G) || (L == U && M != A) ? L : M, M, (B == R_ && M != I) || (U == R_ && M != C) ? R_ : M, L == U ? L : M, (L == U && M != I) || (U == R_ && M != G) ? U : M, U == R_ ? R_ : M] : Array(9).fill(M);
+    q.forEach((v, k) => (O[(j * 3 + ((k / 3) | 0)) * w * 3 + i * 3 + (k % 3)] = v));
+  }
+  const d = D.data;
+  for (let n = 0; n < d.length; n += 4) {
+    const l = d[n] * 0.3 + d[n + 1] * 0.6 + d[n + 2] * 0.1;
+    if (l < 45 || !d[n + 3]) continue;
+    const i = (n >> 2) % (w * 3), j = ((n >> 2) / (w * 3)) | 0, f = bedRnd(i >> 2, (j + (i >> 1)) >> 1, 77), v = Math.min(255, 136 + l * 0.62 + (f > 0.8 ? 16 : f < 0.16 ? -26 : 0));
+    d[n] = v * 0.91, d[n + 1] = v, d[n + 2] = v * 0.95;
+  }
+  x.putImageData(D, 0, 0);
+  return ULT_WH.set(im, c), c;
+}
+ 
+let PRAC = null;
+function pracStart(k) {
+  if (PRAC || SAVEHOLD || !CHARS[k] || !CHARS[k].u()) return;
+  save();
+  PRAC = { ch: CHAR, k, sv: JSON.stringify(sv), best, pact: PACT, bio: FEAT.bio, tw: FEAT.towerNext, t: 0, n: 0, add: 0 };
+  SAVEHOLD = true;
+  CHAR = k;
+  FEAT.resume = null;
+  FEAT.towerNext = 0;
+  st = 'play';
+  startRun();
+  FEAT.bio = 'crypt';
+  newFloor(2, (Math.random() * 1e9) | 0);
+  const L = DG.rooms.filter((r) => r.type == 'arena'), r = L.find((q) => q.nc == 1 && !q.cage && !q.enc) || L[0] || DG.rooms.find((q) => q.type != 'boss' && q.type != 'start');
+  enterRoom(r);
+  r.cage = r.enc = null;
+  if (!FIGHT) startFight(r);
+  PRAC.L = r.waves.flat().filter((q) => q.k && !q.mini).map((q) => q.k);
+  if (!PRAC.L.length) PRAC.L = DG.pool.slice();
+  r.plan = null;
+  INTRO = TRANS = null;
+  floorBanner = 0;
+  lvl = 12;
+  P.sm = 1;
+  P.inv = 1.5;
+}
+function pracTick(dt) {
+  if (st != 'play' || !DG || !FIGHT) return pracEnd();
+  const r = FIGHT;
+  PRAC.t += dt;
+ 
+  r.waves = [[]];
+  r.spawnT = 99;
+  r.plan = null;
+  let n = 0;
+  for (const e of E) if (e.a && !e.dy) n++;
+  if ((PRAC.add -= dt) <= 0 && n < 9 && !(ULT && ULT.t < ULT_IN)) (PRAC.add = n < 5 ? 0.25 : 0.6), spawnWave([{ k: PRAC.L[(Math.random() * PRAC.L.length) | 0] }], r);
+  P.hp = P.max;
+  xp = pending = 0;
+  achT = 9;
+  if (!(ULT && ULT.P === P)) {
+    const a = P.sm || 0;
+    P.sm = Math.min(1, a + dt / 4);
+    if (a < 1 && P.sm >= 1) sfx.ready(), (ULTB.p = 1);
+  }
+}
+function pracEnd() {
+  const Q = PRAC;
+  if (!Q) return;
+  PRAC = null;
+  ULT = null;
+  FIGHT = null;
+  INTRO = TRANS = null;
+  for (const a of [E, PR, NUM, Z, PK]) for (const o of a) o.a = 0;
+  GN = 0;
+ 
+  const o = JSON.parse(Q.sv);
+  for (const f in sv) if (!(f in o)) delete sv[f];
+  Object.assign(sv, o);
+  best = Q.best;
+  PACT = Q.pact;
+  CHAR = Q.ch;
+  FEAT.bio = Q.bio;
+  FEAT.towerNext = Q.tw;
+  SAVEHOLD = false;
+  achT = 1.5;
+  shake = 0;
+  st = 'tree';
+}
+function pracHud() {
+  if (!PRAC) return;
+  const s = touch ? _('PRACTICE  Pause: back to the skill tree', 'ÜBUNG  Pause: zurück zum Skilltree') : _('PRACTICE  Esc: back to the skill tree', 'ÜBUNG  Esc: zurück zum Skilltree'), w = s.length * 8 + 16;
+  box((W - w) / 2, 26, w, 18, hc(), 'rgba(13,10,26,.88)');
+  T(s, W / 2, 39, 8, '#fff', 'center');
+}
  
 function quietThing(X, Y, kind, x, y, pal) {
   if (kind == 'standside') return true;
@@ -21939,6 +22128,7 @@ function runSaved() {
   }
 }
 function runDrop() {
+  if (SAVEHOLD) return;
   try {
     localStorage.removeItem(SAVE_K);
   } catch (e) {}
@@ -24158,9 +24348,10 @@ function treeOf(k) {
       N.push({ id: id(j), n: f[0], d: f[1], fx: f[2], ic: (h.ic || {})[f[3]] || f[3], cost: f[4] || TCOST[j], b: bi, j, pg: 1, leaf, crown: j == 7, x: b.x + b.bend[j] + (leaf ? (j == 1 ? b.side : -b.side) * 40 : 0), y: Y[j], req: j == 0 ? null : id([0, 0, 0, 2, 2, 3, 5, 6][j]) });
     });
   });
-  const by = {};
+  const B3 = treeUlt(k, N),
+    by = {};
   N.forEach((n) => (by[n.id] = n));
-  return (TREES[k] = { N, by, B, B2 });
+  return (TREES[k] = { N, by, B, B2, B3 });
 }
 const trOwn = (k) => {
   const t = trOf(k);
@@ -24183,15 +24374,16 @@ function trWhy(k, n) {
 const TV = { k: 'kam', sel: null, msg: '', fx: null, ret: 'camp', pg: 0 };
  
 const trSide = (T_) => T_.N.filter((n) => (n.pg | 0) == TV.pg);
+const trFirst = () => { const q = trSide(treeOf(TV.k)); return q[8] || q[0]; };
 function trPage(p) {
-  TV.pg = p == null ? 1 - TV.pg : p;
-  TV.sel = trSide(treeOf(TV.k))[8].id;
+  TV.pg = p == null ? (TV.pg + 1) % 3 : p;
+  TV.sel = trFirst().id;
   TV.msg = '';
   sfx.dash();
 }
 function openTree(k, from) {
   TV.k = CHARS[k] && CHARS[k].u() ? k : 'kam';
-  TV.sel = trSide(treeOf(TV.k))[8].id;
+  TV.sel = trFirst().id;
   TV.msg = '';
   TV.ret = from;
   st = 'tree';
@@ -24270,6 +24462,7 @@ function trKey(k) {
   else if (k == 'r') trReset();
   else if (k == 'b') trBuild();
   else if (k == 'f') trPage();
+  else if (k == 'p' && TV.pg == 2) pracStart(TV.k);
 }
 function trBuild() {
   const t = trOf(TV.k);
@@ -24311,7 +24504,7 @@ function drawTree() {
   const k = TV.k,
     H_ = CHARS[k],
     T0_ = treeOf(k),
-    T_ = { N: trSide(T0_), by: T0_.by, B: TV.pg ? T0_.B2 : T0_.B },
+    T_ = { N: trSide(T0_), by: T0_.by, B: [T0_.B, T0_.B2, T0_.B3][TV.pg] },
     own = trOwn(k),
     L = hLvl(k),
     free = trFree(k),
@@ -24340,6 +24533,7 @@ function drawTree() {
         o = own.includes(n.id);
       if (o == on) trRoot(p.x, p.y, n.x, n.y, H_.col, o, n.x * 3 + n.y);
     }
+  if (TV.pg == 2) treeUltSign(k);
  
   T_.B.forEach((b, bi) => {
     const s = tl(b.n).toUpperCase(),
@@ -24350,7 +24544,8 @@ function drawTree() {
     T(s, x + 4, 18, 8, bi == 1 || !b.w ? H_.col : wCol(b.w, k));
   });
  
-  [[8, _('WEAPONS', 'WAFFEN')], [276, _('TALENTS', 'TALENTE')]].forEach(([x, l], p) => btn(x, 326, 132, 24, () => trPage(p), l + (p && TV.pg == 0 && !touch ? ' (F)' : !p && TV.pg == 1 && !touch ? ' (F)' : ''), TV.pg == p ? H_.col : '#5a4a8a'));
+  [[8, _('WEAPONS', 'WAFFEN')], [142, _('TALENTS', 'TALENTE')], [276, 'ULTIMATE']].forEach(([x, l], p) => btn(x, 326, 126, 24, () => trPage(p), l + (p == (TV.pg + 1) % 3 && !touch ? ' (F)' : ''), TV.pg == p ? H_.col : '#5a4a8a'));
+  if (TV.pg == 2) btn(276, 290, 126, 26, () => pracStart(k), _('TRY IT', 'TESTEN') + (touch ? '' : ' (P)'), '#ffe14d');
  
   trHex(ROOT[0], ROOT[1], 27, '#07050e');
   trHex(ROOT[0], ROOT[1], 25, H_.col);
@@ -24421,7 +24616,7 @@ function drawTree() {
     btn(X + Wp - 32, 10, 26, 22, () => trHero(1), '>', '#8d99ae');
   }
  
-  const n = T_.by[TV.sel] || T_.N[8],
+  const n = T_.by[TV.sel] || T_.N[8] || T_.N[0],
     o = own.includes(n.id),
     why = o ? null : trWhy(k, n);
   box(X, 100, Wp, 154, n.crown ? '#ffd34d' : '#5a4a8a', 'rgba(13,10,26,.94)');
@@ -30332,6 +30527,7 @@ function drawHUD() {
   lvPlates();
   drawStarBanner();
   drawSmashUI();
+  pracHud();
   featHUD();
   drawTouch();
   ultScene();
@@ -30391,6 +30587,7 @@ const eqMax = () => 2 + (sv.up.slot | 0);
 function lines(s, n) {
   const out = [];
   let l = '';
+  s = s.replace(/(\d) %/g, '$1\u00a0%');
   for (const w of s.split(' ')) {
     if (l && (l + ' ' + w).length > n) {
       out.push(l);
@@ -33948,12 +34145,15 @@ function frame(now) {
     } else if (hit(1) && st == 'pause') st = 'play';
     if (bt(8) && !MAPV.back) st == 'pause' && MAPV.on ? ((MAPV.on = 0), (st = 'play')) : mapOpen();
     MAPV.back = bt(8);
+    if (st == 'tree' && TV.pg == 2 && bt(4) && !PF.lb) (PF.lb = 1), pracStart(TV.k);
+    PF.lb = bt(4);
     featPad(hit);
     padMenu(hit, BL);
     if (now.some((q) => q)) padUsed();
     if (st == 'play' && hit(0)) skipIntro();
     padPrev = now;
   }
+  if (PRAC) pracTick(dt);
   if (st == 'play') {
     if (TRANS) {
       updTrans(dt);
