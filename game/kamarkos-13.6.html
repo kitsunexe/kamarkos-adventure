@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.4</title>
+<title>Kamarkos' Adventures 13.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5009,7 +5009,7 @@ function update(dt) {
                 ox = e.x - o.x,
                 oy = e.y - o.y,
                 od = ox * ox + oy * oy,
-                mr = (e.r + o.r) * 1.15;
+                mr = Math.max((e.r + o.r) * 1.15, e.mini || o.mini || o.boss ? 0 : Math.min(25, (e.w + o.w) * 0.42));
               if (od < mr * mr && od > 0.01) {
                 const dd = Math.sqrt(od),
                   f = (mr - dd) * 0.5;
@@ -22989,6 +22989,15 @@ function breakProp(i) {
   flowT = 0;
   return true;
 }
+ 
+function wallBetween(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6);
+  for (let k = 1; k < n; k++) {
+    const i = Math.floor((y0 + ((y1 - y0) * k) / n) / RT) * RW + Math.floor((x0 + ((x1 - x0) * k) / n) / RT);
+    if (ZW[i] === 1 || ZG[i]) return true;
+  }
+  return false;
+}
 function breakNear(x, y, rad, a, half) {
   if (!ROOM) return;
   const t0 = Math.max(0, Math.floor((x - rad - 8) / RT)),
@@ -23000,7 +23009,7 @@ function breakNear(x, y, rad, a, half) {
       const i = ty * RW + tx;
       if (!ZP[i] || ZB[i] || !BREAK[ZP[i]]) continue;
  
-      if (rad > 200 && CUR && roomAt(tx, ty) !== CUR) continue;
+      if (CUR && roomAt(tx, ty) !== CUR && (rad > 200 || FIGHT || (ULT && ULT.P === P) || wallBetween(P.x, P.y + 7, tx * RT + 8, ty * RT + 8))) continue;
       const px = tx * RT + 8,
         py = ty * RT + 8,
         d = Math.hypot(px - x, py - y);
@@ -35104,8 +35113,20 @@ function drawLose() {
   if (FEAT.near) a.push(_('The boss had only ', 'Der Boss hatte noch ') + FEAT.near + _('% left', ' %'));
   else if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
   if (lk) a.push(_('New hero: ', 'Neue Figur: ') + tl(CHARS[lk].ud));
+  const na = achNear();
+  if (na) a.push(_('Achievement ', 'Erfolg ') + na);
   if (L.l < HLV_MAX) a.push(L.n - L.x + _(' XP to level ', ' XP bis Stufe ') + (L.l + 1));
   a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i ? '#8d99ae' : '#c9bfe0', 'center'));
+}
+ 
+function achNear() {
+  let b = null, bs = 0.55;
+  for (const a of A_) {
+    if (sv.ach['a_' + a.k] || a.goal < 4) continue;
+    const c = a.cur(), q = c / a.goal;
+    if (q > bs && q < 1) ((bs = q), (b = Math.floor(c) + '/' + a.goal + ': ' + (tl(a.d).length > 24 ? tl(a.n) : tl(a.d))));
+  }
+  return b;
 }
 const drawEnd = (win) => (win ? drawWin() : drawLose());
  
@@ -35189,6 +35210,7 @@ function drawAch() {
     T('+' + a.rew + ' MP', x + cw - 8, y + 13, 8, '#4de3ff', 'right');
     T(tl(a.d), x + 36, y + 26, 8, done ? '#c9b070' : '#8d99ae');
     if (!done) pbar(x + 36, y + ch - 4, cw - 44, 1, c / a.goal, '#ff9a4d');
+    if (!done && a.goal > 1) T(c + '/' + a.goal, x + cw - 20 - 8 * (a.rew + ' MP+').length, y + 13, 8, c ? '#ff9a4d' : '#8d7fb8', 'right');
   });
   btn(144, 326, 172, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
   btn(324, 326, 172, 26, () => (st = 'hist'), _('CHRONICLE (C)', 'CHRONIK (C)'), '#b48cff', 'clock');
