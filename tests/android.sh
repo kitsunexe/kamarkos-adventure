@@ -8,6 +8,9 @@ begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; }
 wait_for() { for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$2.log; grep -q "$1" test-out/$2.log && return 0; sleep 2; done; cat test-out/$2.log; echo "missing: $1"; exit 1; }
 shot() { adb exec-out screencap -p > test-out/$1.png; }
 
+# On a slow emulator Android reports an uninstall only after the next install, and then restarts or closes the new app.
+settle() { timeout 90 adb shell am wait-for-broadcast-idle >/dev/null || echo 'broadcasts are still running'; }
+
 # over the first public app: works only while key and version code fit
 curl -sSLfo /tmp/first.apk https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure.apk
 # why the app is gone, if it is
@@ -17,9 +20,9 @@ adb install /tmp/first.apk
 adb install -r release/KamarkosAdventure.apk
 begin; wait_for 'start game' finished; sleep 15; shot finished
 adb shell input keyevent 4; sleep 1; shot back
-adb uninstall $APP
+adb uninstall $APP; settle
 
-adb install android/app/build/outputs/apk/debug/app-debug.apk
+adb install android/app/build/outputs/apk/debug/app-debug.apk; settle
 begin; wait_for "start game $LIVE" update; sleep 12; shot update
 node tests/android-page.mjs
 sleep 4; shot save; adb shell dumpsys activity activities > test-out/activities.txt
