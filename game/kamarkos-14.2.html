@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.0</title>
+<title>Kamarkos' Adventures 14.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -22976,6 +22976,13 @@ const mapKind = (r) => (r.cage && !r.cage.free ? 'cage' : MM_IC[r.type] ? r.type
 const mapDone = (r) => r.visited && mapKind(r) == r.type && ((!!ARENA[r.type] && r.st == 2) || (r.type == 'fountain' && !!r.used) || (r.type == 'check' && !!r.wisp && !!r.wisp.used));
  
  
+ 
+const WAYEND = { r: null, t: 0 };
+function wayEnd() {
+  if (WAYEND.r !== CUR || FIGHT) ((WAYEND.r = FIGHT ? null : CUR), (WAYEND.t = 0));
+  if (!CUR || FIGHT || st != 'play' || CUR.type == 'boss' || !mapCan() || CUR.dl.some((d) => !d.n.visited) || !DG.rooms.some((q) => q.seen && !q.visited)) return false;
+  return (WAYEND.t += FDT) < 6;
+}
 function drawMinimap() {
   if (!DG) return;
   let a0 = 99,
@@ -23047,6 +23054,13 @@ function drawMinimap() {
       g.fillStyle = LEFT_N[l][0];
       g.fillRect(X(a) + cw - 2 - i * 4, Y(b), 2, 2);
     });
+  }
+  if (wayEnd()) {
+    if (Math.sin(WAYEND.t * 5) > -0.3) {
+      g.fillStyle = '#ffe14d';
+      for (const [a, b, w, h] of [[-5, -5, mw + 10, 1], [-5, mh + 4, mw + 10, 1], [-5, -5, 1, mh + 10], [mw + 4, -5, 1, mh + 10]]) g.fillRect(x0 + a, y0 + b, w, h);
+    }
+    if (!TOASTS.length && !hovered(x0 - 4, y0 - 4, mw + 8, mh + 8)) T(touch ? _('TAP: MAP', 'ANTIPPEN') : padOn ? pn('BACK') + _(': MAP', ': KARTE') : _('MAP (M)', 'KARTE (M)'), touch ? W - 50 : W - 8, y0 + mh + 16, 8, '#ffe14d', 'right');
   }
   if (st == 'play') {
     MAPV.on = 0;
@@ -34729,6 +34743,7 @@ function drawKarte() {
   g.fillRect(0, 0, W, H);
   hdr(_('MAP', 'KARTE'));
   T(floorWord() + floorNo() + '  ' + tl(DG.name), 14, 26, 8, bioOf().col);
+  if (can) T(touch ? _('Tap a room: go there', 'Raum antippen: hingehen') : _('Choose a room: go there', 'Raum wählen: hingehen'), W - 14, 26, 8, '#ffe14d', 'right');
   g.imageSmoothingEnabled = false;
   g.drawImage(M.cv, M.x, M.y, (M.cv.width / 2) * s, (M.cv.height / 2) * s);
   let hot = null;
@@ -34778,7 +34793,12 @@ function drawKarte() {
     } else if (!r.visited) T('?', cx, cy + 4, 8, '#6a6488', 'center');
     leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
     const go = can && r !== CUR && (r.visited || !!mapDoor(r));
-    if (go || padOn) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
+    if (go || padOn) {
+ 
+      const cs = r.cells, xs = cs.map((c) => c[0]), ys = cs.map((c) => c[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1,
+        one = padOn && bw * bh == cs.length;
+      for (const [a, b] of one ? [[bx, by]] : cs) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s * (one ? bw : 1)) - 1, h: Math.round(RH * s * (one ? bh : 1)) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
+    }
   }
  
   const px = X(P.x / RT),
@@ -35021,7 +35041,7 @@ function padMenu(hit, L) {
     PF.st = st;
     PF.t = performance.now();
  
-    const b = st == 'win' ? L.filter((q) => q.y == 291).pop() : L[0];
+    const b = st == 'win' ? L.filter((q) => q.y == 291).pop() : st == 'over' && !trFree(CHAR) ? L.find((q) => q.fn === runAgain) || L[0] : L[0];
     if (!L.length || (st == 'win' && !b)) return void (PF.st = '');
     [PF.x, PF.y] = padMid(b);
     return;
