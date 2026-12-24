@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.8</title>
+<title>Kamarkos' Adventures 18.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8953,7 +8953,7 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K0 = FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K0 = FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
     K = avPick(K0, 'e', (k) => k, 3);
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
@@ -8987,8 +8987,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -11060,6 +11060,135 @@ function ropeLight(e, Ls, CS, X0, Y0) {
   CS.push(['255,214,130', x, y, 40, 0.28]);
 }
  
+ 
+ENC_N.trail = { n: ['YOUR SHADOW', 'DEIN SCHATTEN'], d: ['Gather the lights, never cross its way', 'Sammle die Lichter und weich ihm aus'], c: '#b89cff' };
+const SHW_X = 88, SHW_Y = 40, SHW_NOTE = [57, 60, 62, 64, 65, 67, 69, 72, 74, 76], SHW_D = 1.15; 
+ENCF.trail = {
+  go(e) {
+    Object.assign(e, { n: 0, need: 7 + Math.min(2, DG.fl), T: [], q: 0, S: [], bad: 0, fl: 0, lx: 0, ly: 0, lt: 0, last: -1 });
+    this.light(e);
+  },
+ 
+  light(e) {
+    let b = 0, bd = -1;
+    for (let k = 0; k < 8; k++) {
+      const i = (R() * 45) | 0, x = e.x + (i % 9) - 4, y = e.y + ((i / 9) | 0) - 2, d = Math.min(95, Math.hypot(x * RT + 8 - P.x, y * RT + 1 - P.y)) + R() * 12;
+      if (i != e.last && d > bd) (bd = d), (b = i);
+    }
+    e.last = b;
+    e.lx = (e.x + (b % 9) - 4) * RT + 8, e.ly = (e.y + ((b / 9) | 0) - 2) * RT + 8, e.lt = 0;
+  },
+  upd(e, dt, z) {
+    e.lt += dt;
+    e.bad = Math.max(0, e.bad - dt * 1.4), e.fl = Math.max(0, e.fl - dt * 2);
+ 
+    if (e.n > 0 || e.S.length) {
+      e.q += dt * 60;
+      const [im, fl] = bwFrame();
+      for (; e.q >= 1; e.q--) e.T.push([P.x, P.y, im, fl]);
+      while (e.T.length > 400) {
+        e.T.shift();
+        for (const s of e.S) s.i--;
+      }
+    }
+    for (const s of e.S) {
+      s.w -= dt;
+      const at = e.T.length - 1 - Math.round(SHW_D * 60 * s.d);
+      s.i = at;
+      s.p = at >= 0 ? e.T[at] : null;
+      if (!s.p || s.w > 0) continue;
+      if (P.dash <= 0 && Math.hypot(s.p[0] - P.x, s.p[1] - P.y) < 9) {
+ 
+        e.n = Math.max(0, e.n - 1);
+        e.bad = 1;
+        for (const q of e.S) q.w = 1.6;
+        e.T.length = 0;
+        encNote(45, 0.45);
+        num(P.x, P.y - 24, e.n + '/' + e.need, '#b89cff');
+        spark(P.x, P.y, '#4a2a7a', 14);
+        break;
+      }
+    }
+    if (Math.hypot(e.lx - P.x, e.ly - P.y - 7) < 13) {
+      e.n++, e.fl = 1;
+      encNote(SHW_NOTE[e.n - 1], 0.45);
+      spark(e.lx, e.ly - 4, '#fff0b0', 12);
+      if (e.n >= e.need) {
+        for (const s of e.S) if (s.p) spark(s.p[0], s.p[1], '#8a6ae0', 16);
+        e.S = [];
+        return encEnd(e, z, true, e.x * RT + 8, e.y * RT + 8);
+      }
+      num(P.x, P.y - 24, e.n + '/' + e.need, '#ffe9a0');
+      if (e.S.length < Math.min(3, 1 + DG.fl) && e.n >= [1, 4, 6][e.S.length]) e.S.push({ d: e.S.length + 1, w: 0, i: -1, p: null });
+      this.light(e);
+    }
+  },
+};
+const SHWM = new WeakMap();
+ 
+function shwPic(im) {
+  let c = SHWM.get(im);
+  if (!c) SHWM.set(im, (c = mk(im.width, im.height, (x) => {
+    x.drawImage(wh(im), 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#a07cff', x.fillRect(0, 0, 99, 99);
+    x.globalCompositeOperation = 'source-atop';
+    x.drawImage(tintOf(im), 0, 1);
+  })));
+  return c;
+}
+function tintOf(im) {
+  return mk(im.width, im.height, (x) => {
+    x.drawImage(wh(im), 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#1c1038', x.fillRect(0, 0, 99, 99);
+  });
+}
+function trailFloor(e, ox, oy) {
+  const X0 = Math.round(W / 2 - ox), Y0 = Math.round(H / 2 - oy), X = e.x * RT + 8 + X0, Y = e.y * RT + 8 + Y0, done = CUR.encDone, x0 = X - SHW_X, y0 = Y - SHW_Y;
+  g.globalAlpha = done ? 0.45 : 0.9;
+  for (let b = 0; b < 5; b++) for (let a = 0; a < 11; a++) g.drawImage(slabPic('dark', (a * 5 + b * 3) & 3), x0 + a * RT, y0 + b * RT);
+  g.globalAlpha = 1;
+  for (let i = 0; i < e.need; i++) {
+    const x = X - e.need * 4 + i * 8;
+    (g.fillStyle = '#0d0a1a'), g.fillRect(x, y0 + 80, 6, 5), (g.fillStyle = i < e.n ? '#fff0a8' : e.bad > 0 ? '#7a4a9a' : '#5a4e42'), g.fillRect(x + 1, y0 + 81, 4, 3);
+  }
+  if (done) return;
+ 
+  const lx = Math.round(e.lx + X0), ly = Math.round(e.ly + Y0), up = Math.min(1, e.lt * 4), by = ly - 5 - Math.round(Math.sin(P.t * 4) * 1.5), r = up < 1 ? 1 : 2;
+  g.globalAlpha = 0.16 + 0.06 * Math.sin(P.t * 5), g.fillStyle = '#ffd98a', g.fillRect(lx - 7, ly - 7, 14, 14);
+  g.globalAlpha = 1;
+  g.fillStyle = '#0d0a1a', g.fillRect(lx - r - 2, by - r, r * 2 + 4, r * 2), g.fillRect(lx - r, by - r - 2, r * 2, r * 2 + 4), g.fillRect(lx - r - 1, by - r - 1, r * 2 + 2, r * 2 + 2);
+  g.fillStyle = '#ffd98a', g.fillRect(lx - r - 1, by - r + 1, r * 2 + 2, r * 2 - 2 || 1), g.fillRect(lx - r, by - r, r * 2, r * 2), g.fillRect(lx - r + 1, by - r - 1, r * 2 - 2 || 1, r * 2 + 2);
+  g.fillStyle = '#ffffff', g.fillRect(lx - 1, by - 1, 2, 2);
+ 
+  for (const s of e.S) {
+    if (s.w > 0) continue;
+    g.fillStyle = '#8a6ae0';
+    for (let i = Math.max(0, s.i) + 6; i < e.T.length - 6; i += 7) {
+      const t = e.T[i], u = e.T[Math.max(0, i - 7)];
+      if (Math.abs(t[0] - u[0]) + Math.abs(t[1] - u[1]) < 2) continue;
+      g.globalAlpha = 0.4;
+      g.fillRect(Math.round(t[0] + X0) - 1, Math.round(t[1] + 8 + Y0), 2, 2);
+    }
+    if (!s.p) continue;
+    const [px, py, im, fl] = s.p;
+    g.globalAlpha = 0.82;
+    g.save();
+    g.translate(Math.round(px + X0), Math.round(py + Y0) + 11);
+    if (fl < 0) g.scale(-1, 1);
+    g.drawImage(shwPic(im), im.ox ? -im.ox : -29, im.ox ? -im.height : -46);
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+function trailLight(e, Ls, CS, X0, Y0) {
+  if (CUR.encDone) return;
+  Ls.push([X0 + e.x * RT + 8, Y0 + e.y * RT + 8, 110], [X0 + e.lx, Y0 + e.ly, 40]);
+  CS.push(['255,214,130', X0 + e.lx, Y0 + e.ly - 4, 34, 0.4]);
+  for (const s of e.S) if (s.p && !(s.w > 0)) CS.push(['140,100,255', X0 + s.p[0], Y0 + s.p[1], 30, 0.3]);
+}
+ 
 function encFloor(ox, oy) {
   const e = CUR && CUR.enc;
   if (e && e.on && e.k == 'pond' && e.wet) return pondFloor(e, ox, oy);
@@ -11069,6 +11198,7 @@ function encFloor(ox, oy) {
   if (e && e.on && e.k == 'plates' && e.pl) return platesFloor(e, ox, oy);
   if (e && e.on && e.k == 'mirror' && e.g) return mirrorFloor(e, ox, oy);
   if (e && e.on && e.k == 'rope' && e.need) return ropeFloor(e, ox, oy);
+  if (e && e.on && e.k == 'trail' && e.need) return trailFloor(e, ox, oy);
   if (!e || !e.on || e.k != 'stones') return;
   const done = CUR.encDone;
   if (e.bad > 0) e.bad -= FDT;
@@ -11209,6 +11339,7 @@ function encSorted(list, ox, oy) {
  
 function encLight(z, Ls, X0, Y0, CS) {
   const e = z.enc;
+  if (e && e.on && e.k == 'trail' && e.need) return trailLight(e, Ls, CS, X0, Y0);
   if (e && e.on && e.k == 'rope' && e.need) return ropeLight(e, Ls, CS, X0, Y0);
   if (e && e.on && e.k == 'mirror' && e.g) return mirrorLight(e, Ls, CS, X0, Y0);
   if (e && e.on && e.k == 'plates' && e.pl) return platesLight(e, Ls, CS, X0, Y0);
@@ -12786,6 +12917,7 @@ function endFight(rm) {
   rm.st = 2;
   if (FIGHT && wiF === FIGHT && DG.lost == wiLost) wish('clean');
   if (rm.trial) wish('trial');
+  planWon(rm);
   FIGHT = null;
   setGate(rm, false);
   clrStart(rm);
@@ -20965,7 +21097,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -20975,6 +21107,7 @@ const ENC_ICO = {
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
   flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
+  trail: ['...kkkk..', '..kyyyyk.', '..kywwyk.', '..kyyyyk.', 'kkkkyykkk', 'kPPPPkkk.', 'kPwPwPk..', 'kPPPPPPkP', '.kPPPPPk.', '.kPPkPPk.', '.kPk.kPk.', '..k...k..'],
   rope: ['..kkkkk..', '.kyywyyk.', 'kyykkkyyk', 'kyk...kyk', 'kok...kok', 'kyk...kyk', 'kok...kok', 'kyk...kyk', 'ktk...ktk', 'kTk...kTk', 'ktk...ktk', 'kkk...kkk'],
   mirror: ['..kkkkk..', '.ksssssk.', 'kskkkkksk', 'kskSwkksk', 'kskwkkksk', 'kskkkkSsk', 'kskkkSksk', '.ksssssk.', '..kkkkk..', '...kok...', '...kok...', '...kkk...'],
   plates: ['.kkkk.....', 'kooook....', 'koyyok....', 'koyyokkkk.', 'kooookssk.', '.kkkkkSSk.', '....kssssk', '....ksSSsk', '....kSSSSk', '.....kkkk.'],
@@ -20992,7 +21125,7 @@ function encWon(k) {
   if (q[k] > 1) return;
   const all = n0 + 1 == ENC_ALL.length;
   if (all) sv.pts += 100;
-  TOASTS.push({ t: 4, n: all ? _('All fourteen encounters', 'Alle vierzehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
+  TOASTS.push({ t: 4, n: all ? _('All fifteen encounters', 'Alle fünfzehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
   save();
 }
 function encRow() {
@@ -21001,13 +21134,13 @@ function encRow() {
   g.fillStyle = '#3a2f5e';
   g.fillRect(20, 283, 336, 1);
   ENC_ALL.forEach((k, i) => {
-    const x = 118 + i * 17, y = 288, im = ENC_ICO[k], on = q[k];
+    const x = 118 + i * 16, y = 288, im = ENC_ICO[k], on = q[k];
     g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
-    g.fillRect(x, y, 16, 26);
-    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 16, 1);
+    g.fillRect(x, y, 15, 26);
+    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 15, 1);
     const w = im.width * 1.5, h = im.height * 1.5;
-    g.drawImage(on ? im : silOf(im), Math.round(x + 8 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
-    if (pointed(x, y, 16, 26)) s = on ? tl(ENC_N[k].n) : '???';
+    g.drawImage(on ? im : silOf(im), Math.round(x + 7.5 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
+    if (pointed(x, y, 15, 26)) s = on ? tl(ENC_N[k].n) : '???';
   });
   const Z_ = linesOf(s || _('ENCOUNTERS', 'BEGEGNUNGEN'), 90).slice(0, 2);
   Z_.forEach((q, i) => T(shortN(q, 11), 24, (Z_.length > 1 ? 297 : 299) + i * 12, 8, '#ffe14d'));
@@ -25925,7 +26058,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 15;
+  FEAT.gv = s ? s.gv | 0 : 16;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   if (s) {
@@ -28955,7 +29088,7 @@ FEAT_ACH.push(
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
-  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 14, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
+  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 15, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.length, rew: 250, cur: () => BOSSES.filter((b) => besRec(b.k).k > 0).length },
   { k: 'minis', n: ['Pest Control', 'Kammerjäger'], d: ['Defeat 50 minibosses', 'Besiege 50 Minibosse'], goal: 50, rew: 60, cur: () => (sv.st.q || {}).mini | 0 },
@@ -33828,7 +33961,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y, ch = CHAR) {
   const C = BW_NOTE[ch] || BW_NOTK[ch],
@@ -37310,6 +37443,7 @@ const crownIm = (() => {
 A_.push(
   { k: 'pure', n: ['Without a Scratch', 'Ohne Kratzer'], d: ['Beat a boss unhurt', 'Besiege einen Boss ohne Treffer'], goal: 1, rew: 60, cur: bossPure },
   { k: 'pure5', n: ['Five Crowns', 'Fünf Kronen'], d: ['Beat 5 different bosses unhurt', '5 Bosse ohne Treffer besiegen'], goal: 5, rew: 150, cur: bossPure },
+  { k: 'plans', n: ['Every Kind of Fight', 'Alle Kampfarten'], d: ['Win every kind of fight once', 'Gewinne jede Kampfart einmal'], goal: Object.keys(PLANS).length, rew: 200, cur: plansWon },
 );
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
@@ -37331,6 +37465,43 @@ function bossRecord(e) {
 const OLDH = { sira: 'Sira', brokk: 'Brokk', nyx: 'Nyx' };
 let histPg = 0;
  
+ 
+const PLK = { sel: '' },
+  PLAN_SHORT = { masters: ['MASTERS', 'MEISTERPRÜFUNG'] },
+  PLAN_D = {
+    ambush: ['They rise all around you. Break out on one side.', 'Sie kommen rings um dich hoch. Brich zu einer Seite aus.'],
+    swarm: ['Many of one kind, but each is weak.', 'Viele von einer Art, aber jeder ist schwach.'],
+    charge: ['They come as one line from the far side.', 'Sie kommen als eine Linie von der anderen Seite.'],
+    pack: ['A leader drives them on. When it falls, the rest lose heart.', 'Ein Anführer treibt sie an. Fällt er, verlieren sie den Mut.'],
+    pincer: ['Two groups come at you from two sides.', 'Zwei Gruppen kommen von zwei Seiten auf dich zu.'],
+  };
+function plansWon() {
+  return Object.keys(PLANS).filter((k) => ((sv.pk || {})[k] | 0) > 0).length;
+}
+function planWon(rm) {
+  if (!rm.plan || !PLANS[rm.plan] || PRAC) return;
+  sv.pk = sv.pk || {};
+  sv.pk[rm.plan] = (sv.pk[rm.plan] | 0) + 1;
+  PLK.sel = rm.plan;
+}
+function drawPlans() {
+  const L = Object.keys(PLANS), n = Math.ceil(L.length / 2), V = sv.pk || {}, h = Math.min(14, Math.floor(134 / n));
+  if (!PLK.sel || !(V[PLK.sel] > 0)) PLK.sel = L.find((k) => V[k] > 0) || '';
+  L.forEach((k, i) => {
+    const x = 18 + ((i / n) | 0) * 172, y = 80 + (i % n) * h, v = V[k] | 0, a = v && PLK.sel == k, D = PLANS[k];
+    g.fillStyle = a ? 'rgba(255,225,77,.16)' : 'rgba(255,255,255,' + (i % n % 2 ? 0.02 : 0.05) + ')';
+    g.fillRect(x, y, 168, h);
+    g.fillStyle = v ? D.c : '#3a3450';
+    g.fillRect(x, y, 3, h - 1);
+    T(v ? tl(PLAN_SHORT[k] || D.n) : '???', x + 8, y + h - 2, 8, v ? (a ? '#fff' : D.c) : '#6f6890');
+    if (v) T(String(Math.min(999, v)), x + 165, y + h - 2, 8, '#a29bc4', 'right');
+    if (v) BTN.push({ x, y, w: 168, h, fn: () => (PLK.sel = k) });
+  });
+  const k = PLK.sel, y = 80 + n * h + 5;
+  g.fillStyle = k ? PLANS[k].c : '#3a3450';
+  g.fillRect(18, y, 340, 1);
+  linesOf(k ? tl(PLAN_D[k] || PLANS[k].d) : _('Win a special fight, and it is written down here.', 'Gewinne einen besonderen Kampf, dann steht er hier.'), 338).slice(0, 2).forEach((l, i) => T(l, 20, y + 13 + i * 11, 8, k ? '#fff' : '#8a83aa'));
+}
 const HSUM = { on: false };
  
 const deathN = () => {
@@ -37355,8 +37526,8 @@ function headOf(k) {
 const bigNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, opt.lang == 'de' ? '.' : ',');
 const longT = (s) => (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min' : Math.floor(s) + ' s');
 function histTabs() {
-  [[_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), false, 164], [_('ALL IN ALL', 'BILANZ'), true, 90]].forEach(([l, on, w], i) => {
-    const x = 20 + i * 168, a = HSUM.on == on;
+  [[_('LAST RUNS', 'LETZTE LÄUFE'), false, 108, 18], [_('SUMMARY', 'BILANZ'), true, 68, 130], [_('FIGHTS', 'KAMPFARTEN'), 2, 92, 202]].forEach(([l, on, w, x]) => {
+    const a = HSUM.on == on;
     g.fillStyle = a ? '#2a1d4a' : '#120e26';
     g.fillRect(x, 58, w, 17);
     g.fillStyle = a ? '#ffe14d' : '#3a2f5a';
@@ -37364,7 +37535,7 @@ function histTabs() {
     T(l, x + w / 2, 70, 8, a ? '#ffe14d' : '#a29bc4', 'center');
     BTN.push({ x, y: 55, w, h: 23, fn: () => (HSUM.on = on) });
   });
-  if (!touch && !padOn) T('Tab', 284, 70, 8, '#6f6890');
+  if (!touch && !padOn) T('Tab', 304, 70, 8, '#6f6890');
 }
 function sumRows() {
   const s = sv.st, r = s.runs | 0, w = s.wins | 0;
@@ -37428,7 +37599,8 @@ function drawHist() {
   hdr(_('CHRONICLE', 'CHRONIK'));
   box(12, 54, 352, 266, '#5a4a8a', 'rgba(13,10,26,.92)');
   histTabs();
-  if (HSUM.on) drawSum();
+  if (HSUM.on == 2) drawPlans();
+  else if (HSUM.on) drawSum();
   else if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
   encRow();
   fmChron();
@@ -37466,7 +37638,7 @@ function drawHist() {
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
-const ACH_IC = { first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
+const ACH_IC = { plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
 function drawAch() {
   titleBG();
   const got = A_.filter((a) => sv.ach['a_' + a.k]).length;
@@ -37964,7 +38136,7 @@ addEventListener('keydown', (e) => {
     else if (k == 'arrowup' || k == 'w') besMove(0, -1);
     else if (k == 'arrowdown' || k == 's') besMove(0, 1);
   } else if (st == 'hist') {
-    if (k == 'tab') e.preventDefault(), (HSUM.on = !HSUM.on);
+    if (k == 'tab') e.preventDefault(), (HSUM.on = HSUM.on == 2 ? false : HSUM.on ? 2 : true);
     if (k == 'arrowright' || k == 'd') histPg++;
     if (k == 'arrowleft' || k == 'a') histPg--;
     if (k == 'escape' || k == 'c' || k == 'enter') st = 'ach';
@@ -39047,6 +39219,7 @@ function frame(now) {
       if (st == 'ach' && hit(7)) st = 'hist';
     } else if (st == 'hist') {
       if (hit(1)) st = 'ach';
+      if (hit(7)) HSUM.on = HSUM.on == 2 ? false : HSUM.on ? 2 : true;
     }
     if (sheet);
     else if (hit(2)) {
