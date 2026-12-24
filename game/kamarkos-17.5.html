@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.3</title>
+<title>Kamarkos' Adventures 17.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3469,6 +3469,10 @@ function hitNum(e, d, crit) {
 }
 function hitE(e, d, src, kx, ky, elem) {
   if (e.dy || e.sum > 0 || e.under) return;
+  if (e.slp) {
+    if (src != 'smash' && sleepFar(e)) return;
+    d = sleepHit(e, d);
+  }
   let crit = R() < CONFIG.critBase + 0.12 * pl('crit') + tk('crit') + (src == 'chain' ? tk('chainCrit') : src == 'blaster' ? tk('blasCrit') : src == 'pipe' ? tk('pipeCrit') : 0);
   d *= dmgMul() * tkDmg(e, src) * evoPow(src);
   if (crit) d *= pl('crit') >= 3 ? 2 : CONFIG.critMul;
@@ -3705,7 +3709,7 @@ function nearest(x, y, r, skip) {
   let b = null,
     bd = r * r;
   for (const e of E)
-    if (e.a && !e.dy && !(e.sum > 0) && !e.under && e !== skip) {
+    if (e.a && !e.dy && !(e.sum > 0) && !e.under && e !== skip && !(e.slp && sleepFar(e))) {
       const d = (e.x - x) ** 2 + (e.y - y) ** 2;
       if (d < r * r && d * (e.taunt > 0 ? 0.05 : 1) < bd) {
         bd = d * (e.taunt > 0 ? 0.05 : 1);
@@ -4886,6 +4890,8 @@ function update(dt) {
   echUpd(dt);
   avUpd(dt);
   rastUpd(dt);
+  sleepUpd(dt);
+  feelUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -4941,7 +4947,7 @@ function update(dt) {
     let sp = e.sp * e.vr * (e.haste > 0 ? 1.45 : 1) * (e.fz > 0 ? 0 : e.sl > 0 ? 0.5 : 1),
       vx = ux * sp,
       vy = uy * sp;
-    if (e.mode != 2) e.fx = dx >= 0 ? 1 : -1;
+    if (e.mode != 2 && !e.slp) e.fx = dx >= 0 ? 1 : -1;
     if (e.fz > 0 || e.toll > 0) vx = vy = 0;
     else if (e.mini && miniAct(e, dt)) vx = vy = 0;
     else if (e.boss) {
@@ -5490,7 +5496,7 @@ function drawComps(ox, oy, front) {
     }
     if (c.k == 'luvil') luvilTail(c, ox, oy);
     g.save();
-    g.translate(x | 0, y | 0);
+    g.translate(x | 0, (y | 0) - feelHop(c));
     if (flip) g.scale(-1, 1);
     if (sc > 0) {
       g.globalAlpha = Math.min(1, sc * 1.4) * (c.k == 'luvil' ? compFade(c, 26, 36) : compFade(c, 21, 24));
@@ -6005,7 +6011,7 @@ function golemDraw(ox, oy) {
     by = Math.round(gy - hop);
   shadow(x, gy - 1, fr[0] == 'rise' ? 6 : G.k == 'fuchs' ? 12 : 10, 2, 0.32);
   g.globalAlpha = hop > 8 ? 1 : compFade(G, 21, G.k == 'mond' ? 22 : 30);
-  golemPic(G.k, fr[0], fr[1], x, by, 1, G.fx > 0);
+  golemPic(G.k, fr[0], fr[1], x, by - feelHop(G), 1, G.fx > 0);
   g.globalAlpha = 1;
   if (G.m == 'grab' && G.t >= 0.18 && G.t < 0.6) {
     const k = G.t < 0.36 ? (G.t - 0.18) / 0.18 : G.t < 0.42 ? 1 : 1 - (G.t - 0.42) / 0.18;
@@ -12036,7 +12042,7 @@ function toyOver(ox, oy) {
       F(x, y - 9, 6, 2, FEUD_C[e.fd]);
       F(x, y - 7, 4, 2, mixC(FEUD_C[e.fd], '#0c0a12', 0.35));
     }
-    if (e.toll > 0)
+    if (e.toll > 0 && !e.slp && !(e.wkT > 0))
       for (let i = 0; i < 3; i++) {
         const a = P.t * 5 + i * 2.1, sx = Math.round(x + Math.cos(a) * 8), sy = Math.round(y - 3 + Math.sin(a) * 3);
         F(sx - 2, sy - 1, 5, 3, '#0c0a12');
@@ -12636,6 +12642,7 @@ function setGate(rm, on) {
 let lastHit = 0;
 function startFight(rm) {
   FIGHT = rm;
+  sleepAway();
   floorBanner = Math.min(floorBanner, 0.4); 
   if (rm.type == 'boss') GQ_TIP.t = 0;
   rm.t0 = time;
@@ -12665,6 +12672,7 @@ function endFight(rm) {
   setGate(rm, false);
   clrStart(rm);
   fmRoom();
+  feel(rm.type == 'boss' ? 'heart' : 'note', 1.6);
   featRoomClear(rm);
   if (rm.type == 'boss') return;
   muSting('clear');
@@ -12770,9 +12778,12 @@ function updateRoom(dt) {
     }
   } else {
  
-    if (zT > 0.25) for (const pk of z.packs) if (!pk.on) {
-      pk.on = 1;
-      spawnWave(pk.list, z);
+    if (zT > 0.25 && z.packs.some((p) => !p.on)) {
+      const sl = sleepRoom(z);
+      for (const pk of z.packs) if (!pk.on) {
+        pk.on = 1;
+        (sl ? sleepSpawn(z, pk) : spawnWave(pk.list, z));
+      }
     }
  
     for (const e of E) if (e.a && !e.dy && !e.boss && (Math.abs(e.x - P.x) > 700 || Math.abs(e.y - P.y) > 460)) e.a = 0;
@@ -23087,6 +23098,200 @@ function rastSorted(list, ox, oy) {
     if (rastNear() && !bwSolo() && o.got < RAST_MAX && (P.sm || 0) < 1) T(_('Stand still to play along', 'Bleib stehen und spiel mit'), x, y + 22, 8, '#fff6e0', 'center');
   }]);
 }
+ 
+ 
+ 
+const SLP_R = 48, 
+  SLP = { dg: null, L: [] }; 
+Object.assign(BM_SIGN, { wake: ['..#..', '..#..', '..#..', '.....', '..#..'] });
+Object.assign(SD, {
+  slp_breath: [['n', 260, 420, 0.7, 0.02, 0, 0.3, 0.2, 'lowpass'], ['n', 420, 220, 0.8, 0.016, 0.8, 0.3, 0.2, 'lowpass']],
+  slp_wake: [['q', 620, 980, 0.09, 0.05], ['q', 980, 1240, 0.12, 0.045, 0.09]],
+  slp_hit: [['s', 240, 70, 0.2, 0.28], ['n', 2200, 500, 0.14, 0.2], ['t', 1560, 1040, 0.16, 0.05, 0.03]],
+});
+const slpCount = () => E.reduce((n, e) => n + (e.a && !e.dy && e.slp ? 1 : 0), 0);
+function sleepRoom(z) {
+  if (!DG || z.type != 'path' || z.enc || z.cage || PRAC || FEAT.tower || (DG.rast && DG.rast.z === z) || z.slpN) return false;
+  if (bedRnd(z.x0 + DG.fl * 17, z.y0 + (Math.abs(FEAT.seed | 0) % 9973), 1711) > 0.45) return false;
+  return z.packs.every((p) => p.list.every((s) => s.boss == null && !s.mini && !'bm_shambler bm_sentinel bm_cryo'.includes(s.k)));
+}
+ 
+function sleepSpawn(z, pk) {
+  const list = pk.list;
+  if (SLP.dg !== DG) (SLP.dg = DG), (SLP.L = []);
+  const s = toySpots(z, 8, 60, 170).find((q) => Math.hypot(q[0] - P.x, q[1] - P.y - 7) > 98 && SLP.L.every((o) => Math.hypot(o.x - q[0], o.y - q[1]) > 110)),
+    old = new Set(E.filter((e) => e.a));
+  spawnWave(list, z);
+  if (!s) return;
+  const N = E.filter((e) => e.a && !old.has(e)), c = { z, pk, x: s[0], y: s[1], t: 0, n: 0 };
+  SLP.L.push(c);
+  N.forEach((e, i) => {
+    for (let k = 0; k < 24; k++) {
+      const a = (i / N.length) * PI2 + 0.5 + k * 0.7, r = 30 + (k >> 2) * 5 + (N.length > 6 ? 5 : 0),
+        x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * 0.8;
+      if (roomAt(...tileOf(x, y)) !== z || !boxFree(x, y, bodyW(e), 3, 'w') || FLOW[Math.floor(y / RT) * RW + Math.floor(x / RT)] >= 9999) continue;
+      if (N.some((o) => o !== e && o.slp && Math.hypot(o.x - x, o.y + o.foot - y) < (e.w + o.w) * 0.4)) continue;
+      e.x = x;
+      e.y = y - e.foot;
+      e.slp = c;
+      e.fx = x < c.x ? 1 : -1;
+      e.sum = 0.05;
+      break;
+    }
+  });
+  if (!((sv.tips.slp | 0) >= 3)) {
+    sv.tips.slp = (sv.tips.slp | 0) + 1;
+    roomBanner = { t: 3.6, m: 3.6, s: _('A SLEEPING CAMP', 'EIN SCHLAFENDES LAGER'), c: '#a8c8ff', d: _('The first blow on a sleeper counts double', 'Der erste Schlag auf Schlafende zählt doppelt') };
+  }
+}
+ 
+function sleepWake(c, hit) {
+  if (c.up) return;
+  c.up = 1;
+  snd('slp_wake', c.x, c.y, 1);
+  for (const e of E)
+    if (e.a && e.slp === c && e !== hit) (e.slp = 0), (e.toll = 0.45 + R() * 0.35), (e.wkT = 0.9), (e.arr = 0.5);
+}
+function sleepHit(e, d) {
+  const c = e.slp;
+  e.slp = 0;
+  e.toll = 1.1;
+  e.arr = 1.1;
+  snd('slp_hit', e.x, e.y, 1);
+  num(e.x, e.y - e.h - 6, _('SURPRISE!', 'ÜBERRASCHT!'), '#a8c8ff');
+  shake = Math.max(shake, 3 * opt.shake);
+  later(0.35, () => sleepWake(c, e));
+  return d * 2;
+}
+ 
+function sleepAway() {
+  for (let i = SLP.L.length - 1; i >= 0; i--) {
+    const c = SLP.L[i];
+    if (c.z === CUR || c.up) continue;
+    const L = E.filter((e) => e.a && e.slp === c);
+    for (const e of L) (e.a = 0), (e.slp = 0);
+    if (L.length) (c.pk.list = c.pk.list.slice(0, L.length)), (c.pk.on = 0);
+    SLP.L.splice(i, 1);
+  }
+}
+const sleepFar = (e) => Math.hypot(P.x - e.x, P.y - e.y) > SLP_R + e.r;
+function sleepUpd(dt) {
+  if (!SLP.L.length) return;
+  if (SLP.dg !== DG) return void (SLP.L = []);
+  if (FIGHT || zT > 0.5) sleepAway();
+  for (const c of SLP.L) {
+    c.t += dt;
+    if (c.up) continue;
+    let close = false;
+    for (const e of E) {
+      if (!e.a || e.dy || e.slp !== c) continue;
+      e.toll = 0.3;
+      e.arr = 0.3;
+      e.st = 0;
+      const d = Math.hypot(P.x - e.x, P.y - e.y);
+      if (d < SLP_R) close = true;
+ 
+      if (P.dash > 0 && d < e.r + 13) hitE(e, 9 + 5 * DG.fl + lvl, 'quake', P.dvx * 120, P.dvy * 120);
+    }
+    if (close && P.mv && P.dash <= 0) c.n += dt / 1.1;
+    else c.n = Math.max(0, c.n - dt * 0.5);
+    if (c.n >= 1) sleepWake(c);
+    else if ((c.b = (c.b || 0) - dt) <= 0) (c.b = 2.6), CUR === c.z && snd('slp_breath', c.x, c.y, 1);
+  }
+  for (const e of E) if (e.a && !e.slp) (e.toll > 0 && !FIGHT && (e.toll -= dt)), e.wkT > 0 && (e.wkT -= dt);
+}
+function sleepSorted(list, ox, oy) {
+  if (SLP.dg !== DG) return;
+  for (const c of SLP.L) {
+    if (c.z !== CUR) continue;
+    const x = Math.round(c.x - ox + W / 2), y = Math.round(c.y - oy + H / 2);
+    if (x < -90 || x > W + 90 || y < -60 || y > H + 90) continue;
+    list.push([c.y + 1, () => {
+      if (!CFS) cfBuild();
+      for (const im of [CFS.back, CFS.flames[Math.floor(P.t * 11) % CFN], CFS.front]) g.drawImage(im, x - 21, y - 41);
+    }]);
+  }
+}
+function sleepOver(ox, oy) {
+  const X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2);
+  for (const e of E) {
+    if (!e.a || e.dy || !(e.slp || e.wkT > 0)) continue;
+    const x = Math.round(X0 + e.x), y = Math.round(Y0 + e.y + e.foot - e.h - 9);
+    if (e.slp) bmSign('zzz', x + 5, y - (((P.t * 1.6 + e.x * 0.13) | 0) & 1) * 2, '#a8c8ff');
+    else bmSign('wake', x, y - Math.round(Math.min(1, e.wkT * 3) * 3), '#ffe14d');
+  }
+}
+const sleepLight = (z, Ls, X0, Y0) => {
+  if (SLP.dg === DG) for (const c of SLP.L) if (c.z === z) Ls.push([X0 + c.x, Y0 + c.y - 12, Math.round(118 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
+};
+ 
+ 
+const FEEL = new WeakMap(),
+  FEELS = { hp: 0, cd: 0, room: null, low: 0 },
+  FEEL_IC = {
+    note: [{ a: '#ffe14d', b: '#fff6c0' }, '....aaa', '...bbba', '...b..a', '...b..a', '.aab.aa', '.aaaaa.', '..a....'],
+    heart: [{ a: '#ff4d6d', b: '#ffb0c0', c: '#a81838' }, '.aa.aa.', 'abaaaac', 'abaaaac', 'aaaaaac', '.aaaac.', '..aac..', '...c...'],
+    bang: [{ a: '#ff6a4d', b: '#ffd0a0' }, '..baa..', '..baa..', '..baa..', '..baa..', '...a...', '.......', '..baa..'],
+    drop: [{ a: '#5ab4ff', b: '#d8f0ff', c: '#2a6ab8' }, '...a...', '...a...', '..aaa..', '.abaac.', '.abaac.', '.aaacc.', '..ccc..'],
+    coin: [{ a: '#ffc83a', b: '#fff0a0', c: '#a86a10' }, '..aaa..', '.abbaa.', 'ab.c.ac', 'ab.c.ac', 'ab.c.ac', '.aaaac.', '..ccc..'],
+    what: [{ a: '#c8a8ff', b: '#f0e4ff' }, '..baa..', '.b...a.', '.....a.', '...aa..', '...a...', '.......', '...a...'],
+  };
+Object.assign(SD, {
+  feel_joy: [['t', 880, 1180, 0.08, 0.03, 0, 0.003], ['t', 1180, 1560, 0.1, 0.028, 0.09, 0.003]],
+  feel_bang: [['q', 520, 880, 0.07, 0.03]],
+  feel_sad: [['t', 720, 520, 0.16, 0.026, 0, 0.004]],
+});
+function feelAll() {
+  const L = [];
+  if (GO && GO.p === P && golemThere() && golemFrame()) L.push(GO);
+  for (const c of P.cm || []) L.push(c);
+  for (const c of P.fm || []) L.push(c);
+  return L;
+}
+ 
+function feel(k, l, one) {
+  let L = feelAll();
+  if (!L.length || PRAC) return;
+  if (one) L = [L.reduce((a, b) => (Math.hypot(b.x - P.x, b.y - P.y) < Math.hypot(a.x - P.x, a.y - P.y) ? b : a))];
+  L.forEach((c, i) => FEEL.set(c, { k, t: -0.13 * i - 0.05, l: l || 1.5, h: k == 'drop' || k == 'what' ? 0 : 1 }));
+  snd(k == 'bang' ? 'feel_bang' : k == 'drop' ? 'feel_sad' : 'feel_joy', L[0].x, L[0].y, 0.8);
+}
+function feelUpd(dt) {
+  if (st != 'play' || !DG) return;
+  for (const c of feelAll()) {
+    const f = FEEL.get(c);
+    if (f && (f.t += dt) > f.l) FEEL.delete(c);
+  }
+  if (FEELS.cd > 0) FEELS.cd -= dt;
+  if (P.hp < FEELS.hp - 0.01 && FEELS.cd <= 0 && P.hp > 0) (FEELS.cd = 5), feel('drop', 1.4, true);
+  FEELS.hp = P.hp;
+  if (!CUR || TRANS || INTRO || zT < 0.7 || FEELS.room === CUR) return;
+  FEELS.room = CUR;
+  if (CUR.felt || FIGHT) return;
+  CUR.felt = 1;
+  const k = CUR.shop ? 'coin' : CUR.type == 'altar' ? 'drop' : CUR.enc && CUR.st != 2 ? 'what' : CUR.spring ? 'heart' : '';
+  if (k) feel(k, 1.7);
+}
+const feelHop = (c) => {
+  const f = FEEL.get(c);
+  return f && f.h && f.t > 0 && f.t < 0.62 ? Math.round(Math.abs(Math.sin((f.t / 0.31) * Math.PI)) * (f.t < 0.31 ? 7 : 4)) : 0;
+};
+const feelPic = (k) => toyPic('feel' + k, 11, 11, (x, y) => {
+  const S = FEEL_IC[k], s = S[y - 1] && S[y - 1][x - 2];
+  return s && s != '.' ? S[0][s] : 0;
+});
+function feelOver(ox, oy) {
+  if (sogAway()) return;
+  for (const c of feelAll()) {
+    const f = FEEL.get(c);
+    if (!f || f.t < 0) continue;
+    const top = c === GO ? (c.k == 'fuchs' ? 24 : 38) : c.k == 'ruby' ? 27 : c.k == 'luvil' ? 40 : FM[c.k] && FM[c.k].fly ? 24 : 16,
+      x = Math.round(c.x - ox + W / 2), y = Math.round(c.y - oy + H / 2) + 8 - top - feelHop(c) - Math.round(Math.min(1, f.t * 5) * 4),
+      e = f.l - f.t, im = feelPic(f.k);
+    if (e < 0.24 && ((e * 24) | 0) & 1) continue; 
+    g.drawImage(im, x - 5, y - 11);
+  }
+}
 const rastLight = (z, Ls, X0, Y0) => {
   const o = DG && DG.rast;
   if (o && o.on && o.z === z) Ls.push([X0 + o.x, Y0 + o.y - 12, Math.round(128 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
@@ -23233,7 +23438,7 @@ function fmSorted(list, ox, oy) {
     const x = c.x - ox + W / 2, y = c.y - oy + H / 2 + 7, m = FM[c.k];
     if (x < -20 || x > W + 20 || y < -20 || y > H + 30) continue;
     list.push([c.y + 6, () => {
-      const hop = c.up > 0 ? Math.abs(Math.sin(c.up * 12)) * 7 : !m.fly && c.mv && c.k != 'snail' ? Math.abs(Math.sin(c.t * 11)) * 2 : 0;
+      const hop = feelHop(c) ? feelHop(c) : c.up > 0 ? Math.abs(Math.sin(c.up * 12)) * 7 : !m.fly && c.mv && c.k != 'snail' ? Math.abs(Math.sin(c.t * 11)) * 2 : 0;
       shadow(x, y, 6, 2, m.fly ? 0.2 : 0.3);
       if (c.k == 'toad' && c.at > 0) {
  
@@ -23775,6 +23980,7 @@ function drawLights(ox, oy) {
     if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
+    sleepLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
     if (z.deal) for (const s of z.deal) if (!s.taken) Ls.push([X0 + s.x, Y0 + s.y - 10, 50]);
     if (z.shop) {
@@ -24646,6 +24852,7 @@ const BOSS_TITLE = {
   nb_witch: ['Never Where You Look', 'Nie dort, wo du hinsiehst'],
 };
 function startIntro(rm) {
+  feel('bang', 1.6);
   INTRO = { t: 0, rm, z: 1, roar: false };
   muSting('bossin');
 }
@@ -26667,7 +26874,7 @@ function afterSpawn(e) {
   e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = e.bh = e.mimCoin = e.arr = 0;
   e.ftx = -1;
   e.sparkW = 0;
-  e.toll = e.fd = e.fdT = e.ballT = 0;
+  e.toll = e.fd = e.fdT = e.ballT = e.slp = e.wkT = 0;
   e.stoT = 2;
   e.menT = 3;
   e.draT = 2.5;
@@ -34010,6 +34217,7 @@ function draw() {
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
   rastSorted(list, ox, oy);
+  sleepSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
@@ -34018,6 +34226,8 @@ function draw() {
   drawChandeliers(Math.round(-ox + W / 2), Math.round(-oy + H / 2));
   envOver(ox, oy);
   toyOver(ox, oy);
+  sleepOver(ox, oy);
+  feelOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
