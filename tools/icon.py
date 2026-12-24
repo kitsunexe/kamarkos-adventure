@@ -41,5 +41,11 @@ layer = Image.new('RGBA', (432, 432))
 layer.alpha_composite(scaled(mono, 192), (120, 120))
 layer.save(os.path.join(res, 'icon_mono.png'))
 
-# Home screen widget: the same picture without a background and without its empty edge
-full.crop((1, 1, 63, 63)).resize((496, 496), Image.NEAREST).save(os.path.join(res, 'widget.png'))
+# Home screen widget: no background, but an outline of four dots instead of one, and no empty edge around it
+thick = Image.new('RGBA', (68, 68))
+for y in range(-3, 4):
+    for x in range(-3, 4):
+        if x * x + y * y <= 10:
+            thick.paste((11, 9, 20, 255), (x + 2, y + 2), full.getchannel('A'))
+thick.alpha_composite(full, (2, 2))
+thick.resize((544, 544), Image.NEAREST).save(os.path.join(res, 'widget.png'))
