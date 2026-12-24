@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 12.9</title>
+<title>Kamarkos' Adventures 13.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3683,7 +3683,7 @@ function finish(win) {
   sv.st.maxGold = Math.max(sv.st.maxGold | 0, gold);
   if (win && FEAT.tower) towerWon();
   else if (win) sv.st.wins++;
-  else sv.st.fell = (sv.st.fell | 0) + 1;
+  else (sv.st.fell = (sv.st.fell | 0) + 1), echFell();
  
   const hs_ = { c: CHAR, w: win ? 1 : 0, f: floorNo(), t: Math.round(time), k: kills, l: lvl, x: win ? '' : cause, near: FEAT.near || 0, g: gold, p: P.wp.map((q) => q.id) };
   if (endless && sv.hist[0] && !win) sv.hist[0] = hs_;
@@ -4862,6 +4862,8 @@ function update(dt) {
   updateOrbit(dt);
   updateComps(dt);
   fmUpdate(dt);
+  echUpd(dt);
+  avUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -7186,8 +7188,8 @@ function genFloor(fl) {
   if (fl >= 2) pool.push(shuffle(luv)[0].key);
   const mAll = MON.filter((m) => m.kind == 'mini' && !(DG && DG.usedMinis.includes(m.key))),
     mRing = mAll.filter((m) => BI.ring && m.ring == BI.ring),
-    minis = mRing.length ? mRing : mAll,
-    tier = BOSS_TIERS[Math.min(3, fl)] || BOSS_TIERS[3],
+    minis = avPick(mRing.length ? mRing : mAll, 'm', (m) => m.key, 3),
+    tier = avPick(BOSS_TIERS[Math.min(3, fl)] || BOSS_TIERS[3], 'b', (i) => BOSSES[i].k, 2),
     fresh = BOSSES.map((b, i) => i).filter((i) => !(P.bkl || []).slice(-12).some((q) => q[0] == BOSSES[i].k)),
     bi = FEAT.tower ? towerBoss() : fl < 4 ? tier[(R() * tier.length) | 0] : fresh[(R() * fresh.length) | 0],
     themes = shuffle(BI.th.slice()).slice(0, 2);
@@ -8884,7 +8886,8 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K = FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
+    K0 = FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K = avPick(K0, 'e', (k) => k, 3);
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
@@ -22006,6 +22009,147 @@ Object.assign(SD, {
   fm_snap: [['s', 900, 240, 0.08, 0.1], ['n', 2200, 700, 0.05, 0.06, 0.03]],
   fm_bite: [['s', 1500, 900, 0.05, 0.05], ['n', 3000, 1500, 0.04, 0.05]],
 });
+ 
+const ECH_MAX = 20;
+Object.assign(SD, { ech_in: [['t', 440, 445, 0.6, 0.07, 0, 0.05, 0.6], ['t', 523, 526, 0.7, 0.06, 0.18, 0.05, 0.6], ['t', 330, 332, 0.8, 0.05, 0.36, 0.05, 0.7]] });
+function echFell() {
+  if (FEAT.tower || !DG) return;
+  sv.ech = { c: CHAR, f: Math.min(3, DG.fl), g: Math.max(3, Math.min(ECH_MAX, Math.ceil(gold / 2))) };
+}
+ 
+function echRoom() {
+  const F_ = (f) => DG.rooms.filter((r) => !r.enc && !r.cage && f(r));
+  let L = F_((r) => r.type == 'arena' && r.d >= 2);
+  if (!L.length) L = F_((r) => r.type == 'arena' || r.type == 'elite');
+  return L.length ? L[Math.floor(bedRnd(DG.fl * 5 + 2, Math.abs(FEAT.seed | 0) % 9973, 1300) * L.length)] : null;
+}
+function echSpot(z) {
+  const cx = Math.floor(z.cx / RT), cy = Math.floor(z.cy / RT);
+  let best = null, bd = 1e9;
+  for (let dy = -6; dy <= 6; dy++)
+    for (let dx = -12; dx <= 12; dx++) {
+      const d = dx * dx + dy * dy * 2, x = cx + dx, y = cy + dy;
+      if (d >= bd || !encReach(x, y)) continue;
+      let ok = true;
+      for (let b = -1; b <= 1 && ok; b++) for (let a = -2; a <= 2 && ok; a++) if (tileSolid(x + a, y + b, 'h') || roomAt(x + a, y + b) !== z) ok = false;
+      if (ok) (bd = d), (best = [x, y]);
+    }
+  return best;
+}
+function echUpd(dt) {
+  const q = FEAT.ech;
+  if (DG && DG.ech && DG.ech.k) DG.ech.k += dt;
+  if (!q || !DG || !DG.enc || DG.fl != q.f || st != 'play') return;
+  if (!DG.echR) DG.echR = { z: echRoom(), t: 0 };
+  const o = DG.echR, z = o.z;
+  if (!z) return;
+  o.t += dt;
+  if (o.t > 3.5 && !o.say && encQuiet()) {
+    o.say = 1;
+    TOASTS.push({ t: 5, n: _('Your gold waits in a fight room', 'Dein Gold wartet in einem Kampfraum'), r: 0, h: _('YOU FELL ON THIS FLOOR', 'HIER BIST DU GEFALLEN'), ic: 'skull' });
+  }
+  if (CUR !== z) return;
+  if (!DG.ech) {
+    if (z.st != 2 || !encQuiet() || zT < 0.9) return;
+    const s = echSpot(z);
+    if (!s) return void (o.z = null);
+    DG.ech = { x: s[0] * RT + 8, y: s[1] * RT + 8, t: 0, k: 0, c: q.c };
+    snd('ech_in', DG.ech.x, DG.ech.y);
+  }
+  const e = DG.ech;
+  e.t += dt;
+  if (e.k || e.t < 0.8 || TRANS || dead || Math.hypot(P.x - e.x, P.y + 7 - e.y) > 24) return;
+  e.k = 0.001;
+  gold += q.g;
+  wish('gold', q.g);
+  num(e.x, e.y - 34, '+' + q.g + _(' gold', ' Gold'), '#ffe14d', true);
+  for (let i = 0; i < 5; i++) later(i * 0.07 + 0.25, () => sfx.coin());
+  spark(e.x, e.y - 8, (HK[q.c] || HK.kam)[0], 16);
+  FEAT.ech = null;
+  sv.ech = null;
+  save();
+  runWrite();
+}
+const ECH_IM = {};
+function echPic(c) {
+  if (ECH_IM[c]) return ECH_IM[c];
+  const im = downPic(c), f = FOGC[c] || FOGC.kam;
+  return (ECH_IM[c] = mk(im.width, im.height, (x) => {
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = `rgba(${f[0]},${f[1]},${f[2]},.32)`;
+    x.fillRect(0, 0, im.width, im.height);
+  }));
+}
+function echGround(ox, oy) {
+  const e = DG && DG.ech;
+  if (!e || e.k > 1.2) return;
+  const x = Math.round(e.x - ox + W / 2), y = Math.round(e.y - oy + H / 2), H_ = HK[e.c] || HK.kam, a = Math.min(1, e.t / 0.8) * (e.k ? Math.max(0, 1 - e.k) : 1);
+ 
+  for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) {
+    if (Math.abs(i) == 2 && j) continue;
+    g.globalAlpha = a * (0.1 + 0.05 * Math.sin(P.t * 2 + i + j * 2)) * (i || j ? 1 : 1.8);
+    g.fillStyle = H_[0];
+    g.fillRect(x - 8 + i * RT + 1, y - 8 + j * RT + 1, RT - 2, RT - 2);
+  }
+  g.globalAlpha = 1;
+}
+function echSorted(list, ox, oy) {
+  const e = DG && DG.ech;
+  if (!e || e.k > 1.2) return;
+  const x = Math.round(e.x - ox + W / 2), y = Math.round(e.y - oy + H / 2), H_ = HK[e.c] || HK.kam;
+  if (x < -60 || x > W + 60 || y < -40 || y > H + 60) return;
+  list.push([e.y + 4, () => {
+    const im = echPic(e.c), s = e.k ? Math.min(4, 1 + ((e.k * 4) | 0)) : 0, A = (DOWN[e.c] || DOWN.kam).a, up = Math.round(e.k * 10);
+    shadow(x, y + 5, 12, 3, 0.3 * (e.k ? Math.max(0, 1 - e.k) : 1));
+    g.globalAlpha = Math.min(1, e.t / 0.8) * (e.k > 0.8 ? Math.max(0, (1.2 - e.k) / 0.4) : 0.94);
+    g.drawImage(s ? mxDissolve(im, s) : im, x - A, y + 6 - im.height - up);
+ 
+    for (let i = 0; i < 9; i++) {
+      const q = (P.t * 0.3 + bedRnd(i, 1, 1301)) % 1;
+      g.globalAlpha = Math.min(1, e.t) * Math.sin(q * Math.PI) * 0.9 * (e.k ? Math.max(0, 1 - e.k) : 1);
+      g.fillStyle = i % 3 ? H_[0] : '#ffffff';
+      g.fillRect(Math.round(x + (bedRnd(i, 2, 1301) - 0.5) * 34 + Math.sin(q * 6 + i) * 2), Math.round(y - 2 - q * 34), 1 + (i & 1), 1 + (i & 1));
+    }
+ 
+    if (e.k) for (let i = 0; i < 7; i++) {
+      const q = (e.k - i * 0.06) / 0.45;
+      if (q <= 0 || q >= 1) continue;
+      const c = LOOT.coins[((P.t * 14 + i) | 0) & 3];
+      g.globalAlpha = 1;
+      g.drawImage(c, Math.round(x + (P.x - e.x) * q - c.width / 2), Math.round(y - 8 + (P.y - e.y) * q - Math.sin(q * Math.PI) * (18 + i * 3) - c.height / 2));
+    }
+    g.globalAlpha = 1;
+  }]);
+}
+const echLight = (z, Ls, X0, Y0) => {
+  const e = DG && DG.ech;
+  if (e && DG.echR.z === z && e.k < 1.2) Ls.push([X0 + e.x, Y0 + e.y - 8, Math.round(86 * Math.min(1, e.t / 0.8) * (1 - e.k / 1.2))]);
+};
+ 
+const AV_N = { b: 8, m: 12, e: 7 };
+let avT = 0;
+const avOf = (k) => (FEAT.av && FEAT.av[k]) || [];
+function avPick(L, k, key, min) {
+ 
+  for (let A = avOf(k); A.length; A = A.slice(1)) {
+    const q = L.filter((v) => !A.includes(key(v)));
+    if (q.length >= min) return q;
+  }
+  return L;
+}
+function avNote(k, v) {
+  const A = (sv.av = sv.av || {}), L = (A[k] || []).filter((q) => q !== v);
+  L.push(v);
+  A[k] = L.slice(-AV_N[k]);
+}
+function avUpd(dt) {
+  if ((avT -= dt) > 0 || !DG || FEAT.tower) return;
+  avT = 0.5;
+  if (FIGHT) for (const e of E) if (e.a && (e.boss || e.mini) && (DG.avS = DG.avS || new Set()) && !DG.avS.has(e.k)) DG.avS.add(e.k), avNote(e.boss ? 'b' : 'm', e.k);
+  const n = CUR && CUR.enc;
+  if (n && n.on && !n.avd) (n.avd = 1), avNote('e', n.k);
+}
 const FMS = []; 
 let FM_DG = null;
 function fmUpdate(dt) {
@@ -22555,6 +22699,7 @@ function drawLights(ox, oy) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
+    echLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
     if (z.deal) for (const s of z.deal) if (!s.taken) Ls.push([X0 + s.x, Y0 + s.y - 10, 50]);
     if (z.shop) {
@@ -24158,7 +24303,7 @@ function runWrite() {
   gem = Math.round(gem);
   const s = {
     v: 1, gv: FEAT.gv | 0, tw: FEAT.tower | 0, char: CHAR, pact: PACT, P: p, time, kills, xp, gem, lvl, need, pending, gold, sumW, paid, endless, bossIdx, act: ACTS,
-    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
+    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, ech: FEAT.ech, av: FEAT.av, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
     clr: DG.rooms.filter((r) => r.st == 2).map((r) => r.i), vis: DG.rooms.filter((r) => r.visited).map((r) => r.i), use, at: FEAT.safe,
     portal: !!ROOM.portal, route: ROOM.route || null, stars: DG.stars, lost: DG.lost, dt0: time - DG.t0,
     pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), q.rare ? 1 : 0])),
@@ -24220,6 +24365,8 @@ function featStartRun() {
     FEAT.seen = s.seen || [FEAT.bio];
     FEAT.cage = s.cage || null;
     FEAT.cage2 = s.cage2 || null;
+    FEAT.ech = s.ech || null;
+    FEAT.av = s.av || null;
     FEAT.skip = s.skip | 0;
     FEAT.paidGold = s.pg | 0;
     DG = { usedMinis: (s.um || []).slice(), stars: s.stars0 | 0 };
@@ -24227,6 +24374,8 @@ function featStartRun() {
     return;
   }
   runDrop();
+  FEAT.av = sv.av ? JSON.parse(JSON.stringify(sv.av)) : null;
+  FEAT.ech = !FEAT.tower && sv.ech && CHARS[sv.ech.c] ? { ...sv.ech } : null;
   PACT = pactOn() ? Object.assign({}, sv.pact) : {};
   const h = CHARS[CHAR];
   for (const k in h.ps) {
@@ -32289,6 +32438,7 @@ function draw() {
   kfDraw(ox, oy);
   encFloor(ox, oy);
   fmGround(ox, oy);
+  echGround(ox, oy);
   dashFloor(ox, oy);
   junoGround(ox, oy);
   luxDraw(ox, oy);
@@ -32319,6 +32469,7 @@ function draw() {
   encSorted(list, ox, oy);
   toySorted(list, ox, oy);
   fmSorted(list, ox, oy);
+  echSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
