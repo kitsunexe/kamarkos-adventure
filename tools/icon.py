@@ -16,9 +16,35 @@ def scaled(im, n):
     return im.convert('RGBa').resize((n, n), Image.LANCZOS).convert('RGBA')
 
 
-# Windows and Linux: no background
-scaled(full, 1024).save(path('desktop', 'build', 'icon.png'))
-sizes = [scaled(head if n <= 24 else full, n) for n in (256, 128, 64, 48, 32, 24, 16)]
+def outlined(im, wide=2):
+    """No background, but a thick outline in two tones, nearly black around dark violet, cut to a square.
+    It is built from blocks of 2 x 2 dots, each tone is as many blocks wide as given."""
+    n = 44
+    alpha = Image.new('L', (2 * n, 2 * n))
+    alpha.paste(im.getchannel('A'), (12, 12))
+    solid = [(x, y) for y in range(n) for x in range(n) if alpha.crop((2 * x, 2 * y, 2 * x + 2, 2 * y + 2)).getbbox()]
+    blocks = Image.new('RGBA', (n, n))
+    for reach, tone in ((2 * wide, (4, 9, 13, 255)), (wide, (19, 13, 27, 255))):
+        for x, y in solid:
+            for dy in range(-reach, reach + 1):
+                for dx in range(-reach, reach + 1):
+                    if dx * dx + dy * dy <= (reach + .25) ** 2:
+                        blocks.putpixel((x + dx, y + dy), tone)
+    out = blocks.resize((2 * n, 2 * n), Image.NEAREST)
+    out.alpha_composite(im, (12, 12))
+    left, top, right, bottom = out.getbbox()
+    side = max(right - left, bottom - top)
+    square = Image.new('RGBA', (side, side))
+    square.paste(out.crop((left, top, right, bottom)), ((side - right + left) // 2, (side - bottom + top) // 2))
+    return square
+
+
+thick = outlined(full)
+
+# Windows and Linux
+scaled(thick, 1024).save(path('desktop', 'build', 'icon.png'))
+tiny = outlined(head, 1)  # a thinner outline leaves more dots for the skull
+sizes = [scaled(tiny if n <= 24 else thick, n) for n in (256, 128, 64, 48, 32, 24, 16)]
 sizes[0].save(path('desktop', 'build', 'icon.ico'), sizes=[i.size for i in sizes], append_images=sizes[1:])
 
 # Android: 108 dp at 4 pixels each. Launchers cut a shape out of the middle 72 dp,
@@ -41,23 +67,5 @@ layer = Image.new('RGBA', (432, 432))
 layer.alpha_composite(scaled(mono, 192), (120, 120))
 layer.save(os.path.join(res, 'icon_mono.png'))
 
-# Home screen widget: no background, but a thick outline in two tones, nearly black around dark violet.
-# It is built from blocks of 2 x 2 dots, each tone is two blocks wide.
-n = 44
-alpha = Image.new('L', (2 * n, 2 * n))
-alpha.paste(full.getchannel('A'), (12, 12))
-solid = [(x, y) for y in range(n) for x in range(n) if alpha.crop((2 * x, 2 * y, 2 * x + 2, 2 * y + 2)).getbbox()]
-blocks = Image.new('RGBA', (n, n))
-for reach, tone in ((4, (4, 9, 13, 255)), (2, (19, 13, 27, 255))):
-    for x, y in solid:
-        for dy in range(-reach, reach + 1):
-            for dx in range(-reach, reach + 1):
-                if dx * dx + dy * dy <= (reach + .25) ** 2:
-                    blocks.putpixel((x + dx, y + dy), tone)
-widget = blocks.resize((2 * n, 2 * n), Image.NEAREST)
-widget.alpha_composite(full, (12, 12))
-left, top, right, bottom = widget.getbbox()
-side = max(right - left, bottom - top)
-square = Image.new('RGBA', (side, side))
-square.paste(widget.crop((left, top, right, bottom)), ((side - right + left) // 2, (side - bottom + top) // 2))
-square.resize((side * 6, side * 6), Image.NEAREST).save(os.path.join(res, 'widget.png'))
+# Home screen widget: the same picture as on Windows
+thick.resize((thick.width * 6, thick.height * 6), Image.NEAREST).save(os.path.join(res, 'widget.png'))

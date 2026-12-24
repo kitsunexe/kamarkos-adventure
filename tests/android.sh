@@ -3,23 +3,28 @@
 set -eu
 mkdir -p test-out
 APP=io.github.kitsunexe.kamarkos
-LIVE=$(curl -s https://raw.githubusercontent.com/kitsunexe/kamarkos-adventure/main/game/version.json | jq -r .version)
+LIVE=$(curl -sSf --retry 6 --retry-all-errors --retry-delay 5 https://raw.githubusercontent.com/kitsunexe/kamarkos-adventure/main/game/version.json | jq -r .version)
 begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; }
 wait_for() { for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$2.log; grep -q "$1" test-out/$2.log && return 0; sleep 2; done; cat test-out/$2.log; echo "missing: $1"; exit 1; }
 shot() { adb exec-out screencap -p > test-out/$1.png; }
 
+# On a slow emulator Android reports an uninstall only after the next install, and then restarts or closes the new app.
+settle() { timeout 90 adb shell am wait-for-broadcast-idle >/dev/null || echo 'broadcasts are still running'; }
+
 # over the first public app: works only while key and version code fit
-curl -sSLfo /tmp/first.apk https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure.apk
+curl -sSLf --retry 6 --retry-all-errors --retry-delay 5 -o /tmp/first.apk https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure.apk
 # why the app is gone, if it is
 why() { [ $? = 0 ] && return; echo '--- failed'; adb shell dumpsys activity exit-info $APP | head -40; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE 'kamarkos|lowmemory|am_kill|am_proc_died|webview' | tail -60; }
 trap why EXIT
+# Google's services restart in a fresh emulator, and Android then closes every app that read a font from them. The game needs none of them.
+adb shell pm disable-user --user 0 com.google.android.gms; settle
 adb install /tmp/first.apk
 adb install -r release/KamarkosAdventure.apk
 begin; wait_for 'start game' finished; sleep 15; shot finished
 adb shell input keyevent 4; sleep 1; shot back
-adb uninstall $APP
+adb uninstall $APP; settle
 
-adb install android/app/build/outputs/apk/debug/app-debug.apk
+adb install android/app/build/outputs/apk/debug/app-debug.apk; settle
 begin; wait_for "start game $LIVE" update; sleep 12; shot update
 node tests/android-page.mjs
 sleep 4; shot save; adb shell dumpsys activity activities > test-out/activities.txt
