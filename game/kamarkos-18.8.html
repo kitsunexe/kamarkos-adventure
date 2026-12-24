@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 18.6</title>
+<title>Kamarkos' Adventures 18.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2649,7 +2649,7 @@ document.addEventListener('visibilitychange', () => {
 for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, acWake, { capture: true, passive: true });
  
 function musicWant() {
-  if (st == 'over' || st == 'intro') return null;
+  if (st == 'over' || st == 'intro' || st == 'start') return null;
   if (MU.hear && st != 'bes') MU.hear = null;
   if (MU.hear) return MU.hear;
   if (!runOn()) return st == 'win' ? 'holy' : 'title';
@@ -8006,6 +8006,33 @@ function isles(rm) {
     for (const [i, j] of F) rm.props[rk(x + i, y + j)] = m;
   }
 }
+ 
+ 
+ 
+const SPIKE_PLANS = {
+  wave: { at: [[3, 3], [3, 4], [3, 5], [3, 6], [7, 3], [7, 4], [7, 5], [7, 6], [11, 3], [11, 4], [11, 5], [11, 6]], ph: (X) => -X * 0.055, f: 'grate', in: [[5, 3, 'skulls'], [9, 3, 'bones']] },
+  mill: { at: [[5, 3], [6, 3], [7, 3], [8, 4], [8, 5], [7, 6], [6, 6], [5, 6], [4, 5], [4, 4]], ph: (X, Y, i) => -i / 10, f: 'cobble', in: [[6, 4, 'skulls'], [10, 3, 'bones']] },
+  blocks: { at: [[3, 3], [4, 3], [3, 4], [4, 4], [6, 5], [7, 5], [6, 6], [7, 6], [9, 3], [10, 3], [9, 4], [10, 4]], ph: (X, Y, i) => (i >> 2) / 3, f: 'flag', in: [[6, 3, 'urn'], [3, 6, 'bones']] },
+  slash: { at: [[3, 3], [4, 4], [5, 5], [6, 6], [6, 3], [7, 4], [8, 5], [9, 6], [9, 3], [10, 4], [11, 5]], ph: (X, Y, i) => -(i >> 2) * 0.3 - (i % 4) * 0.05, f: 'gravel', in: [[3, 6, 'skulls'], [11, 3, 'bones']] },
+  echo: { at: [[11, 6], [9, 6], [11, 4], [7, 6], [9, 4], [5, 6], [7, 4], [11, 3], [3, 6], [5, 4], [3, 4]], ph: (X, Y, i, a, b) => -Math.hypot(a - 15, (b - 8.5) * 1.6) * 0.065, f: 'marble', in: [[4, 3, 'candles'], [8, 3, 'skulls']] },
+  guard: { at: [[2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [11, 5], [11, 4], [11, 3]], ph: (X, Y, i) => -i * 0.07, f: 'planks', in: [[4, 4, 'crates'], [8, 4, 'barrels'], [6, 3, 'skulls']] },
+};
+function spikeField(rm) {
+  if (!(FEAT.gv >= 18) || (rm.tpl != 'spikes' && rm.tpl != 'thorns')) return;
+  const G = rm.grid,
+    names = Object.keys(SPIKE_PLANS),
+    S = SPIKE_PLANS[(rm.spk = names[(DG_FL() + ((DG && DG.start && DG.start.seed) | 0) + (rm.tpl == 'thorns' ? 3 : 0)) % names.length])],
+    free = (x, y) => G[y] && G[y][x] == '.' && !rm.props[rk(x, y)] && !(rm.doorT && rm.doorT[rk(x, y)]),
+    four = (u, v, x, y, fn) => [[x, y], [30 - x, y], [x, 17 - y], [30 - x, 17 - y]].forEach(([a, b]) => fn(u * RW0 + a, v * RH + b, a, b));
+  rm.traps = {};
+  for (const [u, v] of rm.lc || [[0, 0]]) {
+    for (let y = 3; y <= 6; y++) for (let x = 2; x <= 11; x++) four(u, v, x, y, (X, Y) => G[Y] && G[Y][X] == '.' && (rm.fpat[rk(X, Y)] = S.f));
+    S.at.forEach(([x, y], i) => four(u, v, x, y, (X, Y, a, b) => {
+      if (free(X, Y)) rm.traps[rk(X, Y)] = (((S.ph(X, Y, i, a, b) % 1) + 1) % 1);
+    }));
+    for (const [x, y, k] of S.in) four(u, v, x, y, (X, Y) => free(X, Y) && !rm.traps[rk(X, Y)] && (rm.props[rk(X, Y)] = k));
+  }
+}
 function placeRoom(rm) {
   const S = ROOM,
     x0 = rm.x0,
@@ -8015,6 +8042,7 @@ function placeRoom(rm) {
       const [x, y] = k.split(',').map(Number);
       return [x0 + x, y0 + y];
     };
+  spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
   isles(rm);
@@ -26453,7 +26481,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 17;
+  FEAT.gv = s ? s.gv | 0 : 18;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   if (s) {
@@ -30019,12 +30047,37 @@ function hcompose(A, pose, o) {
   return G;
 }
 const HC = new Map();
+ 
+ 
+const QT_WEG = { zeilen: [3, 8, 19, 27], spalten: [7, 18] };
+function qtKlein(G, y0, x0, q) {
+  const hoch = (q.b | 0) + (q.hd | 0),
+    n = QT_WEG.zeilen.length;
+ 
+  const weg = QT_WEG.zeilen.map((z, i) => y0 + z + (i < 2 ? hoch : i == 2 ? q.b | 0 : 0)),
+    R = G.filter((r, j) => !weg.includes(j));
+  for (let j = R.length; j < G.length; j++) R.unshift(new Array(G[0].length).fill(0));
+  for (let j = 0; j < G.length; j++) {
+    const r = R[j];
+    if (!q.kb && j >= y0 + n - 1 + hoch) {
+ 
+      const kopf = j - y0 < 16 + (q.b | 0) + n / 2 ? q.hx | 0 : 0,
+        a = x0 + QT_WEG.spalten[0] + kopf + (q.x | 0),
+        b = x0 + QT_WEG.spalten[1] + kopf + (q.x | 0);
+      for (let i = a; i > 0; i--) r[i] = r[i - 1];
+      for (let i = b; i < r.length - 1; i++) r[i] = r[i + 1];
+    }
+    G[j] = r;
+  }
+  return G;
+}
+ 
 function himg(k, pose, o) {
   const key = [k, pose, o.br, o.sw, o.tl, o.lk, o.bl, o.hf, o.bob, o.legL, o.legR, o.ang].join(',') + (HERO_ART[k].wheels ? ',' + o.rl + ',' + o.gl + ',' + (o.p == null ? '' : o.p < 0.12 ? 0 : o.p < 0.36 ? 1 : o.p < 0.6 ? 2 : o.p < 0.9 ? 3 : 4) : '') + (HERO_ART[k].top ? ',' + ((o.bow | 0) > 0) : '');
   let im = HC.get(key);
   if (im) return im;
   const A = HERO_ART[k],
-    G = hcompose(A, pose, o);
+    G = A.wheels ? qtKlein(hcompose(A, pose, o), KOY, KOX, { b: o.bob, hd: -(o.br | 0) }) : hcompose(A, pose, o);
   im = kolo(
     mk(KCW, KCH, (x, r) => {
       for (let j = 0; j < KCH; j++)
@@ -33872,6 +33925,7 @@ function bwBild(ch, q) {
   if (im) return im;
   const D = bwGrid(BW_W, BW_H, BW_X, BW_Y);
   BW_FIG[ch](D, q);
+  if (ch == 'qt') qtKlein(D.G, BW_Y, BW_X, q);
   im = bwImg(D, ch == 'kam' ? {} : HERO_ART[ch].pal);
   im.ox = BW_X + 13;
   if (ch == 'kam' && !q.sp) im.sp = () => bwBild(ch, { ...q, sp: 1 });
@@ -39358,7 +39412,7 @@ function alpFaceOff(x, im, X, Y, all) {
     for (let b = 0; b < im.height; b++)
       for (let a = 0; a < im.width; a++) {
         const i = (b * im.width + a) * 4,
-          f = a >= 24 && a <= 36 && b >= (all ? 18 : 25) && b <= 30 && p[i] > 120;
+          f = a >= 24 && a <= 36 && b >= (all ? 20 : 27) && b <= 32 && p[i] > 120;
         if (f) ((p[i] = 18), (p[i + 1] = 16), (p[i + 2] = 30));
         else p[i + 3] = 0;
       }
@@ -39546,6 +39600,369 @@ function alpSound(ac, dest, t0, idx) {
   }
 }
  
+ 
+ 
+const STA_T = 6, 
+  STA_X = 0.6;
+let STA = { t: -1, w: 0, end: 0, on: null, pad: true, dn: false };
+
+function staBoot() {
+  STA = { t: -1, w: 0, end: 0, on: null, pad: true, dn: false };
+  st = 'start';
+ 
+  initAudio();
+  if (AC && AC.state == 'running') staPlay();
+}
+function staPlay() {
+  STA.t = 0;
+  initAudio();
+  if (!AC || !sg) return;
+  if (AC.state == 'suspended') AC.resume();
+  STA.on = AC.createGain();
+  STA.on.connect(sg);
+  staSound(AC, STA.on, AC.currentTime + 0.05);
+}
+function staPress() {
+  if (STA.t < 0) staPlay();
+  else if (!STA.end && STA.t > 0.25 && STA.t < STA_T - STA_X) {
+    STA.end = 0.001;
+    if (STA.on) {
+      STA.on.gain.setValueAtTime(1, AC.currentTime);
+      STA.on.gain.linearRampToValueAtTime(0, AC.currentTime + 0.3);
+    }
+  }
+}
+function staInput(e) {
+  if (st != 'start' || e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key || '')) return;
+  e.stopImmediatePropagation();
+  if (e.type == 'keydown' && !e.repeat) e.preventDefault();
+  if ((e.type == 'keydown' && !e.repeat) || (e.type == 'pointerup' && STA.dn)) staPress();
+  if (e.type == 'pointerdown') STA.dn = true;
+}
+for (const ev of ['keydown', 'pointerdown', 'pointerup']) addEventListener(ev, staInput, true);
+
+FDRAW.start = () => {
+  const N = STA,
+    pad = pad0(),
+    hit = !!pad && pad.buttons.some((b) => b.pressed);
+  if (hit && !N.pad) staPress();
+  N.pad = hit;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, W, H);
+  if (N.t < 0) {
+    N.w += FDT;
+    if (AC && AC.state == 'running') return staPlay();
+    g.globalAlpha = Math.min(1, N.w) * (opt.calm ? 0.6 : 0.5 + 0.2 * Math.sin(N.w * 1.5));
+    T(touch || coarse() ? _('TAP', 'TIPPEN') : _('PRESS ANY KEY', 'TASTE DRÜCKEN'), W / 2, H / 2, 10, '#c9b8b4', 'center');
+    g.globalAlpha = 1;
+    return;
+  }
+  N.t += FDT;
+  if (N.end) N.end += FDT;
+  const out = Math.max(N.end / 0.35, (N.t - STA_T + STA_X) / STA_X);
+  if (out >= 1) {
+    st = 'title';
+    drawTitle();
+    return;
+  }
+  staFrame(Math.min(N.t, STA_T), out);
+};
+ 
+let STA_G = null;
+function staFrame(t, out) {
+  const still = opt.calm;
+  staShot(still ? 3.35 : t); 
+  const dark = 1 - alpEase(t / (still ? 0.6 : 0.3));
+  if (dark > 0) {
+    g.fillStyle = 'rgba(0,0,0,' + dark + ')';
+    g.fillRect(0, 0, W, H);
+  }
+  if (out <= 0) return;
+ 
+  if (!STA_G) STA_G = ALP_MK(cv.width, cv.height);
+  if (STA_G.width != cv.width || STA_G.height != cv.height) (STA_G.width = cv.width), (STA_G.height = cv.height);
+  STA_G.getContext('2d').drawImage(cv, 0, 0);
+  drawTitle();
+  BTN.length = 0;
+  g.globalAlpha = 1 - alpEase(out);
+  g.drawImage(STA_G, 0, 0, W, H);
+  g.globalAlpha = 1;
+}
+function staShot(t) {
+  g.imageSmoothingEnabled = false;
+  const x = ALP_C.getContext('2d');
+  x.globalAlpha = 1;
+  x.imageSmoothingEnabled = false;
+  staMond(x, t);
+ 
+  const z = 3 * (opt.calm ? 1 : 1 + 0.3 * alpEase((t - 2.1) / 1.4) - 0.12 * alpEase((t - 3.72) / 0.9));
+  g.drawImage(ALP_C, 320 - 107 * z, 216 - 11 * (z - 3) - 72 * z, 214 * z, 120 * z);
+}
+ 
+function staBake() {
+  alpBack('staM0', 214, 120, (d) => {
+    alpBands(d, 214, ['#08060f', '#100a18', '#1c0d20', '#301226', '#4a182a'], [28, 52, 74, 94]);
+    for (let i = 0; i < 50; i++) d.px(i % 5 ? '#4a3a52' : '#a08a9c', alpRnd(i) * 214, alpRnd(i + 33) * 70);
+  });
+  alpCut('staMond', 92, 92, (e) => {
+    e.disc('#8e2420', 45, 45, 45);
+    e.disc('#c23c28', 44, 44, 43);
+    e.disc('#e0603a', 42, 41, 38);
+    e.disc('#ee8248', 38, 36, 27);
+    for (const [a, b, r] of [[26, 30, 7], [56, 20, 4], [66, 42, 7], [40, 14, 3], [18, 52, 4], [74, 58, 4], [50, 62, 6]]) {
+      e.disc('#b03624', a, b, r, r * 0.9);
+      e.disc('#cc4e30', a + 1, b + 1, r - 1.5, r * 0.9 - 1.5);
+    }
+  });
+  alpBack('staTurm', 214, 120, (d, c) => {
+    for (const [a, w, h, s] of [[8, 12, 40, 10], [26, 18, 26, 0], [50, 9, 34, 9], [152, 10, 32, 10], [168, 20, 24, 0], [194, 13, 42, 12]]) {
+      d.px('#0e0914', a, 120 - h, w, h);
+      if (s) for (let i = 0; i < s; i++) d.px('#0e0914', a - 1 + ((w + 2) / 2) * (1 - i / s), 119 - h - i, ((w + 2) * i) / s + 1, 1);
+      else for (let i = 0; i < w; i += 5) d.px('#0e0914', a + i, 117 - h, 3, 3);
+      d.px('#c8702c', a + (w >> 1), 128 - h, 1, 2);
+    }
+    c.drawImage(
+      alpCut('staZinne', 96, 26, (e) => {
+        alpBricks(e, 2, 6, 92, 20, 10, 6, () => ['#33263e', '#5a4460', '#261c30', '#150f1c']);
+        for (const [a, h] of [[2, 6], [16, 4], [74, 5], [86, 6]]) e.px('#33263e', a, 6 - h, 8, h), e.px('#6e5470', a, 6 - h, 8, 1);
+      }), 58, 97);
+  });
+}
+ 
+ 
+function staMond(x, t) {
+  if (!ALP_BG.staTurm) staBake();
+  const HIT = 3.72,
+    q = t - HIT,
+    still = opt.calm,
+    sy = q > 0 && q < 0.45 && !still ? Math.round((1 - q / 0.45) * 2.4 * Math.cos(t * 44) * Math.min(1, opt.shake)) : 0,
+    up = alpEase((t + 0.2) / 2),
+    zu = alpEase((t - 2) / 0.45), 
+    li = alpEase((t - 2.95) / 0.4), 
+    my = Math.round(112 - 54 * up);
+  x.drawImage(ALP_BG.staM0, 0, 0);
+ 
+  const N = [0.36, 0.93],
+    D = q > 0 ? 17 * (1 - (1 - alpClamp(q / 1.1)) ** 3) + 3 * alpClamp(q / 2) : 0,
+    kante = (y) => Math.round(107 - ((y - my) * N[1]) / N[0]),
+    schein = up * (1 - 0.65 * zu + 0.65 * li) * (1 - 0.6 * alpClamp(q / 1.4));
+  for (const [r, a] of [[58, 0.1], [51, 0.14]]) (x.globalAlpha = a * schein), alpPen(x).disc('#e0402c', 107, my, r);
+  x.globalAlpha = 1;
+  const M = ALP_BG.staMond,
+    dk = ALP_BG.staMondD || (ALP_BG.staMondD = tint(M, '#1a0812')),
+    dunkel = Math.max(0.72 * zu - 0.42 * li, 0.75 * alpEase((q - 0.5) / 0.9));
+  for (const s of q > 0 ? [-1, 1] : [0]) {
+    const dx = Math.round(N[0] * D * s),
+      dy = Math.round(N[1] * D * s);
+    x.save();
+    x.translate(dx, dy);
+    if (s) {
+      x.beginPath();
+      for (let y = 0; y < 124; y++) s < 0 ? x.rect(-60, y, kante(y) + 60, 1) : x.rect(kante(y), y, 280 - kante(y), 1);
+      x.clip();
+    }
+    x.drawImage(M, 60, my - 47);
+    x.globalAlpha = dunkel;
+    x.drawImage(dk, 60, my - 47);
+    x.globalAlpha = 1;
+    x.restore();
+ 
+    if (s) {
+      const a = 1 - alpEase((q - 0.3) / 1.2);
+      for (const [c, w] of [['#b8341c', 3], ['#ff7a2a', 2], ['#ffd24a', 1]]) {
+        const h = Math.round(w * a);
+        if (h) for (let X = 64; X <= 150; X++) {
+          const y = my - ((X - 107) * N[0]) / N[1];
+          if (Math.hypot(X - 107, y - my) < 45) alpPen(x).px(c, X + dx, y + dy - (s < 0 ? h - 1 : 0), 1, h);
+        }
+      }
+    }
+  }
+ 
+  if (q > 0.04)
+    for (let i = 0; i < 26; i++) {
+      const u = (alpRnd(i) - 0.5) * 84,
+        v = 0.6 + alpRnd(i + 30) * 0.8,
+        X = 107 + u + (alpRnd(i + 50) - 0.5) * 34 * q,
+        Y = my - (u * N[0]) / N[1] - 20 * v * q + 34 * q * q * v,
+        w = 1 + (i % 3);
+      if (Y > 118) continue;
+      const d = alpPen(x);
+      d.px(ALP_O, X - 1, Y - 1, w + 2, w + 2);
+      d.px(i % 4 ? (q < 0.7 ? '#e0603a' : '#8e2420') : '#ffd24a', X, Y, w, w);
+    }
+  staWolken(x, t);
+  x.drawImage(ALP_BG.staTurm, 0, sy);
+ 
+  const geigt = t < 2.35,
+    p = t < 3.2 ? 0 : t < HIT ? 0.42 * alpEase((t - 3.2) / 0.36) + 0.08 * alpClamp((t - HIT + 0.08) / 0.08) : Math.min(0.62, 0.5 + q * 0.5),
+    o = p ? { ...kst('swing', t, p), gl: 1 } : { ...kst('idle', 0), br: 0, ang: -4, gl: Math.sin(t * 9) > 0 ? 1 : 0 },
+    F = 104 + sy;
+  let im, X;
+  if (geigt) {
+ 
+    im = bwGeige(P.t - Math.max(0, t - 1.95));
+    if (Array.isArray(im)) im = im[0];
+    X = 107 - (im.ox == null ? im.width >> 1 : im.ox);
+  } else (im = kimg('g', o)), (X = 107 - (im.width >> 1));
+  const Y = F - im.height,
+    um = Math.max(1 - alpEase((t - 0.8) / 0.9), zu * (1 - li)); 
+  x.drawImage(im, X, Y);
+  if (um > 0) (x.globalAlpha = um), x.drawImage(tint(im, '#0a0610'), X, Y), (x.globalAlpha = 1);
+ 
+  const weg = alpEase((t - 4.75) / 0.45);
+  if (weg > 0) {
+    x.fillStyle = 'rgba(0,0,0,' + weg + ')';
+    x.fillRect(0, 0, 214, 120);
+  }
+  if (!geigt) {
+    const e = alpEase((t - 2.62) / 0.42),
+      k1 = 1 - alpEase((t - 4.95) / 0.22),
+      au = alpEase((t - 2.4) / 0.1) * (1 - alpEase((t - 5.12) / 0.08)),
+      h = staKlinge(o.ang, o.gl),
+      y = Math.round(h.height * (1 - e));
+    if (e > 0 && k1 > 0 && (um > 0 || weg > 0)) {
+      x.globalAlpha = k1;
+      x.drawImage(h, 0, y, h.width, h.height - y, X, Y + y + (o.bob | 0), h.width, h.height - y);
+      x.globalAlpha = 1;
+    }
+    if (au > 0 && (um > 0.3 || weg > 0.3))
+      for (const c of [9, 13]) {
+        x.globalAlpha = au;
+        x.fillStyle = '#ff9c38';
+        x.fillRect(X + KOX + c + 1, Y + KOY + 9 + (o.bob | 0) - (o.br | 0), 2, 2);
+        x.fillStyle = '#ffe07a';
+        x.fillRect(X + KOX + c + 1, Y + KOY + 9 + (o.bob | 0) - (o.br | 0), 1, 2);
+        x.globalAlpha = 1;
+      }
+  }
+  if (weg >= 1) return;
+ 
+  for (let i = 0; i < 4; i++) {
+    const v = (t - 0.5 - i * 0.42) / 1.5;
+    if (v <= 0 || v >= 1) continue;
+    x.globalAlpha = Math.min(1, (1 - v) * 2) * (1 - zu);
+    x.drawImage(NOTE, Math.round(118 + (i % 2 ? 1 : -1.6) * 26 * v + Math.sin(t * 4 + i) * 3), Math.round(74 - v * 44));
+    x.globalAlpha = 1;
+  }
+  for (let i = 0; i < 20; i++) {
+    const v = (t * (0.15 + alpRnd(i) * 0.2) + alpRnd(i + 3)) % 1;
+    x.globalAlpha = 1 - weg;
+    alpPen(x).px(i % 3 ? '#ff7a2a' : '#ffd24a', alpRnd(i + 7) * 214 + Math.sin(t * 2 + i) * 5, 118 - v * 110);
+    x.globalAlpha = 1;
+  }
+ 
+  if (q > 0 && q < 0.5) {
+    const u = alpClamp(q / 0.1),
+      a = 1 - alpEase((q - 0.15) / 0.35),
+      d = alpPen(x);
+    for (const [c, w] of [['#7a1a14', 5], ['#e8601f', 3], ['#ffd24a', 1]])
+      for (let i = 0; i < 214 * u; i++) {
+        const X = 213 - i,
+          h = Math.round(w * Math.sin((i / 214) * Math.PI) * a);
+        if (h > 0) d.px(c, X, my - ((X - 107) * N[0]) / N[1] - (h >> 1), 1, h);
+      }
+  }
+}
+ 
+function staWolken(x, t) {
+  const d = alpPen(x);
+  for (const [y, v, c, n] of [[34, 5, '#1c0d20', 0], [70, -8, '#2a1024', 30], [86, 11, '#1a0a1a', 60]])
+    for (let i = 0; i < 4; i++) {
+      const X = (((i * 78 + alpRnd(i + n) * 40 + t * v) % 300) + 300) % 300 - 50,
+        w = 26 + alpRnd(i + n + 9) * 26;
+      d.px(c, X, y, w, 3);
+      d.px(c, X + 5, y - 2, w * 0.6, 2);
+      d.px(c, X - 6, y + 3, w * 0.8, 2);
+    }
+}
+ 
+function staKlinge(ang, gl) {
+  const k = 'staK' + ang + gl;
+  if (!ALP_BG[k]) {
+    const G = Array.from({ length: KCH }, () => new Array(KCW).fill(0)),
+      c = ALP_MK(KCW + 2, KCH + 2),
+      d = alpPen(c.getContext('2d'));
+    ksword(G, ang, 0, 0, gl);
+    G.forEach((r, j) => r.forEach((v, i) => v && d.px(KPAL[v - 1], i + 1, j + 1)));
+    ALP_BG[k] = c;
+  }
+  return ALP_BG[k];
+}
+ 
+function staSound(ac, dest, t0) {
+  const env = (v, a, b, pts) => {
+      const q = ac.createGain();
+      q.gain.setValueAtTime(0.0001, a);
+      for (const [dt, m] of pts) q.gain.linearRampToValueAtTime(Math.max(0.0001, v * m), a + dt);
+      q.gain.linearRampToValueAtTime(0.0001, b);
+      q.connect(dest);
+      return q;
+    },
+    osc = (type, f, a, b, out, f2) => {
+      const o = ac.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t0 + a);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + b);
+      o.connect(out);
+      o.start(t0 + a);
+      o.stop(t0 + b);
+    },
+    E = (v, a, b, pts) => env(v, t0 + a, t0 + b, pts),
+    filt = (type, f, q, out) => {
+      const o = ac.createBiquadFilter();
+      o.type = type;
+      o.frequency.value = f;
+      o.Q.value = q;
+      o.connect(out);
+      return o;
+    },
+    noise = (a, b, out) => {
+      const n = ac.createBuffer(1, Math.ceil(ac.sampleRate * (b - a)), ac.sampleRate),
+        d = n.getChannelData(0),
+        o = ac.createBufferSource();
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      o.buffer = n;
+      o.connect(out);
+      o.start(t0 + a);
+    },
+    thud = (a, v, f = 95) => {
+      osc('sine', f, a, a + 0.34, E(v, a, a + 0.34, [[0.008, 1], [0.12, 0.45]]), 38);
+      noise(a, a + 0.16, filt('lowpass', 620, 0.7, E(v * 0.8, a, a + 0.16, [[0.004, 1]])));
+    },
+    whoosh = (a, b, v, f) => noise(a, b, filt('bandpass', f, 1.2, E(v, a, b, [[(b - a) * 0.35, 1]]))),
+    brumm = filt('lowpass', 260, 0.7, E(0.24, 0, 5.2, [[0.3, 0.7], [2.4, 1], [4.2, 0.7]]));
+  osc('sawtooth', 36.7, 0, 5.2, brumm);
+  osc('sawtooth', 37.2, 0, 5.2, brumm);
+ 
+  const strich = (f, a, l, v) => {
+    const o = ac.createOscillator(), w = ac.createOscillator(), m = ac.createGain();
+    o.type = 'sawtooth';
+    o.frequency.value = f;
+    w.frequency.value = 5.6;
+    m.gain.value = f * 0.007;
+    w.connect(m);
+    m.connect(o.frequency);
+    o.connect(filt('lowpass', 2600, 0.8, filt('peaking', 1100, 1.2, E(v, a, a + l, [[0.07, 1], [l * 0.7, 0.8]]))));
+    for (const q of [o, w]) (q.start(t0 + a), q.stop(t0 + a + l));
+  };
+  [[220, 0.35, 0.65], [293.7, 0.95, 0.42], [349.2, 1.32, 0.42], [329.6, 1.7, 0.42]].forEach(([f, a, l]) => strich(f, a, l, 0.15));
+ 
+  noise(2.08, 2.26, filt('bandpass', 2300, 7, E(0.3, 2.08, 2.26, [[0.02, 1]])));
+  for (const [d, v] of [[0, 0.8], [0.2, 0.5]]) osc('sine', 100, 2.38 + d, 2.58 + d, E(v, 2.38 + d, 2.58 + d, [[0.012, 1]]), 44);
+  whoosh(2.6, 3.2, 0.5, 520);
+  noise(2.9, 3.7, filt('bandpass', 1800, 1, E(0.05, 2.9, 3.7, [[0.3, 1]])));
+  whoosh(3.6, 3.95, 0.9, 2200);
+  for (const f of [1320, 1973, 2790]) osc('triangle', f, 3.72, 4.9, E(0.05, 3.72, 4.9, [[0.004, 1], [0.35, 0.35]]));
+ 
+  thud(3.78, 1.1, 90);
+  osc('sine', 58, 3.85, 5.3, E(0.45, 3.85, 5.3, [[0.12, 1], [0.8, 0.5]]), 30);
+  for (let i = 0; i < 16; i++) {
+    const a = 3.86 + i * 0.05 + alpRnd(i) * 0.03;
+    noise(a, a + 0.06, filt('bandpass', 350 + alpRnd(i + 5) * 900, 3, E(0.42 * (1 - i / 20), a, a + 0.06, [[0.004, 1]])));
+  }
+}
+ 
 let padPrev = [];
  
 P = { t: 0, wp: [], ps: {}, x: 0, y: 0, fx: 1, inv: 0, dcd: 0, dash: 0, hp: 1, max: 1 };
@@ -39701,6 +40118,7 @@ function frame(now) {
   drawPadFocus();
   drawToasts(dt);
 }
+staBoot();
 requestAnimationFrame(frame);
 
 </script>
