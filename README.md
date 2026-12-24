@@ -2,8 +2,7 @@
 
 ![Hauptmenü](docs/menu.png)
 
-Ein Pixel-Action-Roguelite: Räume und Etagen, Bosse, ein Skillbaum und vier Figuren. Deutsch und Englisch, für Tastatur, Controller und Touch.
-
+Pixel-Action-Roguelite
 ## Herunterladen
 
 | | |
@@ -23,7 +22,7 @@ Beide Apps suchen bei jedem Start selbst nach der neuesten Spielversion und lade
 
 ## English
 
-A pixel-art action roguelite: rooms and floors, bosses, a skill tree and four heroes. English and German, for keyboard, gamepad and touch.
+Pixel-art action roguelite
 
 Download it for [Windows](https://github.com/kitsunexe/kamarkos-adventure/releases/latest/download/KamarkosAdventure-Setup.exe) or [Android 8.0 and later](https://github.com/kitsunexe/kamarkos-adventure/releases/latest/download/KamarkosAdventure.apk). Both apps look for the newest version of the game at every start and load it before the game begins. Without internet the last one starts. Your saves are kept.
 
