@@ -16,6 +16,8 @@ curl -sSLf --retry 6 --retry-all-errors --retry-delay 5 -o /tmp/first.apk https:
 # why the app is gone, if it is
 why() { [ $? = 0 ] && return; echo '--- failed'; adb shell dumpsys activity exit-info $APP | head -40; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE 'kamarkos|lowmemory|am_kill|am_proc_died|webview' | tail -60; }
 trap why EXIT
+# Google's services restart in a fresh emulator, and Android then closes every app that read a font from them. The game needs none of them.
+adb shell pm disable-user --user 0 com.google.android.gms; settle
 adb install /tmp/first.apk
 adb install -r release/KamarkosAdventure.apk
 begin; wait_for 'start game' finished; sleep 15; shot finished
