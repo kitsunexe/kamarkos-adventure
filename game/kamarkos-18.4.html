@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 18.2</title>
+<title>Kamarkos' Adventures 18.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5001,6 +5001,7 @@ function update(dt) {
  
     e.blk = wantMv > 0.15 && d > 40 && Math.hypot(e.x - px0, e.y - py0) < wantMv * 0.2 ? (e.blk || 0) + dt : Math.max(0, (e.blk || 0) - dt);
     if (hit && !e.fly && !e.boss && !e.mini) plunge(e);
+    if (hit) wndWall(e, hit);
     if (hit && e.mode == 2) {
       if (e.boss) e.wallHit = 1;
       else if (e.t == 'wolf') e.tm = 3;
@@ -11923,6 +11924,133 @@ Object.assign(SD, {
   kegGo: [['n', 900, 300, 0.09, 0.09, 0, 0.002, 0.1, 'lowpass'], ['t', 240, 170, 0.1, 0.05]],
   kegTick: [['n', 5200, 3800, 0.03, 0.022, 0, 0.001, 0.03, 'highpass']],
 });
+ 
+ 
+Object.assign(PLANS, { gusts: { n: ['GUSTS', 'STURMBÖEN'], c: '#a8d8e8', fl: 1, d: ['The wind hurls them against the wall', 'Der Wind schleudert sie an die Wand'] } });
+const WND = { rm: null, t: 0, dx: 0, dy: 0, hit: new Map(), L: [] },
+  WND_REST = 3.6,
+  WND_WARN = 1.1,
+  WND_BLOW = 1.15;
+const wndOn = () => !!FIGHT && FIGHT.plan == 'gusts' && WND.rm === FIGHT && WND.t < 0;
+ 
+const wndK = () => (WND.t < 0 ? 1 : Math.max(0, 1 - WND.t / WND_WARN));
+function wndTurn() {
+ 
+  let b = null, bs = -1;
+  const rm = WND.rm;
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (x == WND.dx && y == WND.dy) continue;
+    const s = R() + (x ? 0.35 : 0);
+    if (s > bs) (bs = s), (b = [x, y]);
+  }
+  [WND.dx, WND.dy] = b;
+  WND.rm = rm;
+}
+function wndUpd(dt) {
+  const rm = FIGHT;
+  if (!rm || rm.plan != 'gusts') return void (WND.rm = null);
+  if (WND.rm !== rm) Object.assign(WND, { rm, t: WND_WARN + 2.4, dx: 0, dy: 0, L: [] }), wndTurn();
+  const o = WND.t;
+  WND.t -= dt;
+  if (o > WND_WARN && WND.t <= WND_WARN) snd('wndUp', P.x, P.y);
+  if (o > 0 && WND.t <= 0) WND.hit.clear(), snd('wndGo', P.x, P.y);
+  if (WND.t < -WND_BLOW) {
+    WND.t = WND_WARN + WND_REST;
+    wndTurn();
+  }
+  if (WND.t < 0) {
+    const k = Math.pow(0.88, dt * 60), pull = (1 - k) * 260;
+    for (const e of E) {
+      if (!e.a || e.dy || e.under || e.boss || e.sum > 0 || e.slp) continue;
+      const h = WND.hit.get(e);
+      if (h && h.w) continue;
+      if (!h) WND.hit.set(e, { x: e.x, y: e.y, w: 0 });
+      const f = pull * (e.mini ? 0.45 : e.elite ? 0.75 : 1);
+      e.kx += WND.dx * f;
+      e.ky += WND.dy * f;
+    }
+    if (P.dash <= 0) moveBox(P, WND.dx * 46 * dt, WND.dy * 46 * dt, 7, 5, 'h');
+  }
+ 
+  const n = WND.t < 0 ? 80 : WND.t < WND_WARN ? 24 : 0;
+  while (WND.L.length < (lowLv() ? n >> 1 : n)) WND.L.push({ x: Math.random(), y: Math.random(), v: 0.75 + Math.random() * 0.6, l: 14 + ((Math.random() * 22) | 0), k: Math.random() < 0.22 ? 1 : 0, h: Math.random() * 6 });
+  if (!n) WND.L.length = 0;
+}
+ 
+function wndWall(e, hit) {
+  if (!wndOn() || !(hit & (WND.dx ? 1 : 2))) return;
+  const h = WND.hit.get(e);
+  if (!h || h.w) return;
+  const way = Math.hypot(e.x - h.x, e.y - h.y);
+  h.w = 1;
+  e.kx = -WND.dx * 40;
+  e.ky = -WND.dy * 40;
+  if (way < 14) return;
+  snd('wndHit', e.x, e.y);
+  e.toll = Math.max(e.toll || 0, e.elite || e.mini ? 0.2 : 0.4);
+  for (let i = 0; i < 6; i++) spark(e.x + WND.dx * e.r, e.y + e.foot - 4 - i * 2, i & 1 ? '#cfc6b8' : '#8a7a68', 1);
+  shake = Math.max(shake, 1.5 * opt.shake);
+  hitE(e, (5 + 3 * DG.fl + lvl * 0.7) * (0.5 + Math.min(1, way / 130)), 'gust', 0, 0);
+}
+ 
+function wndFloor(rm, ox, oy) {
+  if (rm.plan != 'gusts' || WND.rm !== rm || WND.t > WND_WARN) return;
+  const k = wndK(), X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2),
+    xa = Math.max(0, Math.floor(-X0 / RT)), xb = Math.min(RW - 1, Math.floor((W - X0) / RT)),
+    ya = Math.max(0, Math.floor(-Y0 / RT)), yb = Math.min(WH - 1, Math.floor((H - Y0) / RT)),
+    st_ = Math.floor(P.t * (WND.t < 0 ? 16 : 7)), { dx, dy } = WND;
+  const cell = (c, d) => {
+    g.fillStyle = c;
+    g.beginPath();
+    for (let y = ya; y <= yb; y++)
+      for (let x = xa; x <= xb; x++) {
+        const lane = dx ? y : x, at = (dx ? x * dx : y * dy) - st_;
+        if (lane % 2 || (((at + lane) % 4) + 4) % 4 || ZW[y * RW + x] || roomAt(x, y) !== rm) continue;
+        const cx = X0 + x * RT + 8, cy = Y0 + y * RT + 8;
+        for (let i = -5; i <= 5; i++) {
+          const q = 3 - Math.abs(i);
+          if (dx) g.rect(cx + (dx > 0 ? q - 2 : -q - 2), cy + i + d, 4, 1);
+          else g.rect(cx + i, cy + (dy > 0 ? q - 2 : -q - 2) + d, 1, 4);
+        }
+      }
+    g.fill();
+  };
+  cell('rgba(13,10,26,' + (0.75 * k).toFixed(2) + ')', 1);
+  cell('rgba(190,232,244,' + ((opt.calm ? 0.5 : 0.9) * k).toFixed(2) + ')', 0);
+}
+function wndOver(ox, oy) {
+  if (!FIGHT || WND.rm !== FIGHT || !WND.L.length || sogAway()) return;
+  const X0 = -ox + W / 2, Y0 = -oy + H / 2, { dx, dy } = WND, blow = WND.t < 0,
+    L = blow ? Math.min(1, -WND.t * 5, (WND_BLOW + WND.t) * 5) : 0.35 * wndK(), sp = blow ? 430 : 120;
+  g.save();
+  for (const s of WND.L) {
+ 
+    const m = 30, w = W + 2 * m, h = H + 2 * m;
+    if (st == 'play') (s.x += (dx * s.v * sp * FDT) / w), (s.y += (dy * s.v * sp * FDT) / h);
+    const x = Math.round((((s.x - ox / w) % 1) + 1) % 1 * w - m), y = Math.round((((s.y - oy / h) % 1) + 1) % 1 * h - m);
+    if (roomAt(Math.floor((x - X0) / RT), Math.floor((y - Y0) / RT)) !== FIGHT) continue;
+    if (s.k) {
+      const f = Math.round(Math.sin(P.t * 11 + s.h) * 3), a = (P.t * 9 + s.h) & 1;
+      g.globalAlpha = L;
+      g.fillStyle = '#0d0a1a';
+      g.fillRect(x - 1 + (dy ? f : 0), y - 1 + (dx ? f : 0), a ? 5 : 4, a ? 4 : 5);
+      g.fillStyle = s.h > 3 ? '#8a9a52' : '#b0703a';
+      g.fillRect(x + (dy ? f : 0), y + (dx ? f : 0), a ? 3 : 2, a ? 2 : 3);
+      continue;
+    }
+    g.globalAlpha = L * 0.85;
+    g.fillStyle = '#e4f6fc';
+    const n = blow ? s.l : s.l >> 1;
+    if (dx) g.fillRect(x, y, n, 1), g.fillRect(x + (dx > 0 ? n : -4), y - 1, 4, 1);
+    else g.fillRect(x, y, 1, n), g.fillRect(x - 1, y + (dy > 0 ? n : -4), 1, 4);
+  }
+  g.restore();
+}
+Object.assign(SD, {
+  wndUp: [['n', 260, 620, 1.1, 0.05, 0, 0.6, 0.5]],
+  wndGo: [['n', 700, 320, 1.2, 0.13, 0, 0.08, 0.5], ['n', 1700, 900, 0.9, 0.035, 0, 0.1, 0.7]],
+  wndHit: [['s', 150, 60, 0.12, 0.14], ['n', 900, 240, 0.1, 0.09, 0, 0.002, 0.1, 'lowpass']],
+});
 const LIME_K = 2, 
   LIME_DM = 1.35;
 let shkNo = 0,
@@ -12533,6 +12661,7 @@ function envOver(ox, oy) {
   }
 }
 function planUpd(dt) {
+  wndUpd(dt);
   kegUpd(dt);
   soulUpd(dt);
   const rm = FIGHT;
@@ -12626,7 +12755,7 @@ function planKill(e) {
 }
 function planFloor(ox, oy) {
   const rm = FIGHT;
-  if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy), kegFloor(ox, oy));
+  if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy), kegFloor(ox, oy), wndFloor(rm, ox, oy));
   soulDraw(ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
@@ -28834,6 +28963,7 @@ function drawTree() {
   pbar(X + 11, 52, Wp - 22, 5, L.x / L.n, H_.col);
   T(L.l >= HLV_MAX ? 'MAX' : L.x + '/' + L.n + ' XP', X + Wp - 10, 70, 8, '#8d99ae', 'right');
   T(_('POINTS ', 'PUNKTE ') + free, X + 10, 86, 8, free > 0 ? '#7dff8a' : '#8d99ae');
+  if (L.l < HLV_MAX) T(_('LEVEL ', 'STUFE ') + (L.l + 1) + ': +' + (trPts(L.l + 1) - trPts(L.l)), X + Wp - 10, 86, 8, '#8d99ae', 'right');
   if (CK_.filter((q) => CHARS[q].u()).length > 1) {
     btn(X + Wp - 62, 10, 26, 22, () => trHero(-1), '<', '#8d99ae');
     btn(X + Wp - 32, 10, 26, 22, () => trHero(1), '>', '#8d99ae');
@@ -28852,6 +28982,7 @@ function drawTree() {
   const m = TV.msg || (why == 'way' ? WAY.L.length + _(' fields at once', ' Felder auf einmal') : why);
   if (m && m.length <= 25) T(m, X + 10, 219 + 7, 8, '#ff9a4d');
   else if (m) wrapIn(m, X + 10, 226, 25, '#ff9a4d');
+  else T(_('LEARNED HERE ', 'HIER GELERNT ') + T_.N.filter((q) => own.includes(q.id)).length + '/' + T_.N.length, X + 10, 244, 8, '#6f6890');
   btn(X, 260, Wp, 26, () => trAct(n.id), o ? _('UNLEARN', 'VERLERNEN') : (why == 'way' ? _('LEARN THE WAY', 'WEG LERNEN') : _('LEARN', 'LERNEN')) + (touch ? '' : ' (Enter)'), o ? '#8d99ae' : why && why != 'way' ? '#5a4a8a' : '#34d399', o ? 'ban' : 'crit');
   btn(X, 292, 104, 24, trBuild, 'BUILD ' + (trOf(k).s + 1) + '/2', '#4de3ff');
   btn(X + 112, 292, 104, 24, trReset, trUndo(k) ? _('UNDO', 'RÜCKGÄNGIG') : 'RESET', trUndo(k) ? '#7dff8a' : '#ff4d4d', trUndo(k) ? null : 'dice');
@@ -34640,6 +34771,7 @@ function draw() {
   sleepOver(ox, oy);
   feelOver(ox, oy);
   kegOver(ox, oy);
+  wndOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
@@ -35272,7 +35404,7 @@ function lagTab() {
           MPK.box = [x, y, w, h, 0];
           shopMsg = tl(D.n) + _(': now in the camp', ': jetzt im Lager');
           sfx.lvl(), save();
-        } else shopMsg = _('Not enough MP', 'Zu wenig MP');
+        } else shopMsg = mpShort(D.p);
       },
     });
   });
@@ -35337,6 +35469,8 @@ const META_V = {
   band: (l) => ['0', '\u00bd', '1'][l],
   slot: (l) => '' + (2 + l),
 };
+ 
+const mpShort = (c) => _('You need ' + (c - sv.pts) + ' MP more', 'Dir fehlen noch ' + (c - sv.pts) + ' MP');
 function drawShop() {
   titleBG();
   hdr('SHOP');
@@ -35381,7 +35515,7 @@ function drawShop() {
             shopMsg = tl(m.n) + ' ' + (lv + 1) + '/' + m.max;
             sfx.lvl();
             save();
-          } else shopMsg = _('Not enough MP', 'Zu wenig MP');
+          } else shopMsg = mpShort(c);
         },
       });
     });
@@ -35423,7 +35557,7 @@ function drawShop() {
               MPK.box = [x, y, w, h, 0];
               if (sv.eq.length < eqMax()) sv.eq.push(it.k);
               sfx.lvl();
-            } else shopMsg = _('Not enough MP', 'Zu wenig MP');
+            } else shopMsg = mpShort(it.p);
           } else if (eq) sv.eq.splice(sv.eq.indexOf(it.k), 1);
           else if (sv.eq.length < eqMax()) sv.eq.push(it.k);
           else {
@@ -35438,6 +35572,8 @@ function drawShop() {
       });
     });
   }
+ 
+  if (!shopMsg && shopTab == 0 && (sv.st.runs | 0) < 6) T(_('Every run brings you MP, even one you lose.', 'Jeder Lauf bringt dir MP, auch ein verlorener.'), W / 2, 312, 8, '#a29bc4', 'center');
   T(shopMsg, W / 2, 310, 8, '#fff', 'center');
   mpBox();
   mpFly();
