@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.7</title>
+<title>Kamarkos' Adventures 14.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8352,6 +8352,7 @@ function drawShopTip() {
   T(d, x + w / 2, y + 23, 8, '#f4efff', 'center');
 }
  
+const DEAL_HOLD = 0.8;
 function giftTip(q) {
   const I = q.gift,
     head = I.n + '  ' + I.lv,
@@ -8366,6 +8367,13 @@ function giftTip(q) {
   box(x, y, w, h, '#ff4d6d', 'rgba(13,10,26,.92)');
   T(head, x + w / 2, y + 12, 8, '#ff9aa8', 'center');
   ls.forEach((t, i) => T(t, x + w / 2, y + 23 + i * 11, 8, '#f4efff', 'center'));
+  const z = CUR, s = z && z.deal && z.deal.find((o) => o.hold > 0 && !o.taken);
+  if (!s) return;
+ 
+  const X = Math.round(q.x) - 25, Y = y + h + 2;
+  g.fillStyle = '#07050e';
+  g.fillRect(X, Y, 50, 8);
+  for (let n = 0; n < 8; n++) (g.fillStyle = (s.hold / DEAL_HOLD) * 8 > n ? '#ff4d6d' : '#3a3450'), g.fillRect(X + 2 + n * 6, Y + 2, 4, 4);
 }
 function shopSwap(z) {
   const fl = z.shop.find((s) => s.k == 'swap').fl;
@@ -12429,7 +12437,13 @@ function updateRoom(dt) {
  
   if (z.shop)
     for (const s of z.shop) {
-      if (s.sold || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+      if (s.sold || P.dash > 0 || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+ 
+      if (s.k == 'heal' && P.hp >= P.max) {
+        if (!s.warn || s.warn < time) num(s.x, s.y + 26, _('You are not hurt', 'Du bist nicht verletzt'), '#e8e0ff');
+        s.warn = time + 1.2;
+        continue;
+      }
       if (gold < spr(s)) {
         if (!s.warn || s.warn < time) {
           num(s.x, s.y - 14, _('Not enough gold', 'Zu wenig Gold'), '#ff9a4d');
@@ -12459,7 +12473,13 @@ function updateRoom(dt) {
  
   if (z.deal)
     for (const s of z.deal) {
-      if (s.taken || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+      if (s.taken) continue;
+ 
+      if (P.dash > 0 || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) {
+        s.hold = 0;
+        continue;
+      }
+      if ((s.hold = (s.hold || 0) + dt) < DEAL_HOLD) continue;
       if (P.max <= 1) {
         if (!s.warn || s.warn < time) {
           num(s.x, s.y - 14, _('Your heart is too weak', 'Dein Herz ist zu schwach'), '#ff9a4d');
@@ -12481,7 +12501,13 @@ function updateRoom(dt) {
       muSting('altar');
     }
  
-  if (z.spring && !z.used && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
+  const thirst = P.hp < P.max || P.stB > 0 || P.stP > 0 || P.stW > 0;
+  if (z.spring && !z.used && !thirst && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
+ 
+    if (!(z.sprMsg > time)) num(P.x, P.y - 22, _('It waits until you are hurt', 'Sie wartet, bis du verletzt bist'), '#9ad8ff');
+    z.sprMsg = time + 1.5;
+  }
+  if (z.spring && !z.used && thirst && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
     z.used = true;
     ritSpring(z);
     P.hp = PACT.heal ? Math.min(P.max, P.hp + Math.ceil(P.max / 2)) : P.max;
@@ -12537,7 +12563,7 @@ function updateRoom(dt) {
 const RIFT = { at: null, t: 0, out: false, i: -1, k: 0 },
   RIFT_OPEN = 1.2,
   RIFT_HOLD = 1,
-  RIFT_R = 14;
+  RIFT_R = 18; 
 Object.assign(SD, Object.fromEntries([0, 1, 2, 3].map((n) => ['rift_' + n, [['s', 260 + n * 90, 300 + n * 100, 0.16, 0.06, 0, 0.02, 0.1]]])));
 const riftDist = (p) => (p ? Math.hypot(P.x - p[0], P.y + 6 - p[1]) : 1e9);
 const riftOn = () => RIFT.t >= RIFT_OPEN && RIFT.out;
@@ -12572,7 +12598,11 @@ function drawRiftHold(X0, Y0) {
     c = ROOM.route ? BIOMES[ROOM.route[i]].col : '#c084fc';
   if (!RIFT.out) return T(_('STEP OUT FIRST', 'ERST HERAUSTRETEN'), x, y + 8, 8, '#c9bfe0', 'center');
   if (!on) return;
-  T(_('STAND STILL', 'STEHEN BLEIBEN'), x, y + 18, 8, '#fff6c8', 'center');
+ 
+  const inR = d < RIFT_R;
+  T(inR ? _('STAND STILL', 'STEHEN BLEIBEN') : _('STEP INTO THE RIFT', 'IN DEN RISS TRETEN'), x, y + 18, 8, inR ? '#fff6c8' : '#c9bfe0', 'center');
+ 
+  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - 66, 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
   g.fillStyle = '#07050e';
   g.fillRect(x - 25, y, 50, 8);
   for (let n = 0; n < 8; n++) {
