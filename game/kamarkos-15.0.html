@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.8</title>
+<title>Kamarkos' Adventures 15.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3555,7 +3555,7 @@ function killE(e) {
   addGem(e.x, e.y, v);
   const d = CONFIG.drop,
     r = R();
-  if (e.fromChest) drop(e.x, e.y, 'chest');
+  if (e.mimCoin) for (const o of [-8, 0, 8]) drop(e.x + o, e.y, 'coin');
   if (e.boss || e.elite || e.mini) {
     if (e.boss) drop((DG.bossRoom.x0 + 15.5) * RT, (DG.bossRoom.y0 + 11) * RT, 'chest');
     else if (e.elite && R() < 0.2) drop(e.x, e.y, 'chest');
@@ -5168,20 +5168,17 @@ function update(dt) {
         breakNear(P.x, P.y, 600);
         shake = 8 * opt.shake;
       } else if (p.t == 'chest') {
-        wish('chest');
         if (p.mimic) {
           const m = spawnMon({ k: 'ch_mimic' }, p.x, p.y);
           if (m) {
             m.sum = 0.15;
-            m.fromChest = 1;
-            ROOM.cleared = false;
-            ROOM.waves = [];
-            ROOM.spawnT = 0;
+            m.mimCoin = 1;
             num(p.x, p.y - 14, _('MIMIC!', 'MIMIK!'), '#ff4d4d', true);
             sfx.roar();
           }
           continue;
         }
+        wish('chest');
         if (p.rare) P.rareNext = (P.rareNext | 0) + 1;
         CHEST_FX.push({ x: p.x, y: p.y, t: 0, rare: p.rare, dg: DG });
         pending++;
@@ -5192,6 +5189,7 @@ function update(dt) {
           const w = LVF.list[LVF.list.length - 1];
           if (w && w.t < 0.05) fundGet(ICONS[wIcon(w.id)], p.x, p.y, p.rare ? '#ff9ad8' : '#ffe14d');
         }
+        trioWon(CUR); 
       }
     }
   if (pending > 0 && st == 'play') openLevel();
@@ -8352,6 +8350,7 @@ function drawShopTip() {
   T(d, x + w / 2, y + 23, 8, '#f4efff', 'center');
 }
  
+const DEAL_HOLD = 0.8;
 function giftTip(q) {
   const I = q.gift,
     head = I.n + '  ' + I.lv,
@@ -8366,6 +8365,13 @@ function giftTip(q) {
   box(x, y, w, h, '#ff4d6d', 'rgba(13,10,26,.92)');
   T(head, x + w / 2, y + 12, 8, '#ff9aa8', 'center');
   ls.forEach((t, i) => T(t, x + w / 2, y + 23 + i * 11, 8, '#f4efff', 'center'));
+  const z = CUR, s = z && z.deal && z.deal.find((o) => o.hold > 0 && !o.taken);
+  if (!s) return;
+ 
+  const X = Math.round(q.x) - 25, Y = y + h + 2;
+  g.fillStyle = '#07050e';
+  g.fillRect(X, Y, 50, 8);
+  for (let n = 0; n < 8; n++) (g.fillStyle = (s.hold / DEAL_HOLD) * 8 > n ? '#ff4d6d' : '#3a3450'), g.fillRect(X + 2 + n * 6, Y + 2, 4, 4);
 }
 function shopSwap(z) {
   const fl = z.shop.find((s) => s.k == 'swap').fl;
@@ -12301,11 +12307,11 @@ function endFight(rm) {
     else if (r < 0.36) drop(cx, cy, 'chick');
     else if (r < 0.42) drop(cx, cy, 'bomb');
   }
-  if (rm.type == 'mini') drop(cx, cy, 'chest');
-  if (rm.type == 'elite') {
+  if (rm.type == 'mini' || rm.type == 'elite') {
     drop(cx, cy, 'chest');
-    const p = PK.find((o) => o.a && o.t == 'chest' && Math.abs(o.x - cx) < 2 && Math.abs(o.y - cy) < 2);
-    if (p) p.rare = true;
+    const p = PK.filter((o) => o.a && o.t == 'chest' && o.born === time).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+    if (p && rm.type == 'elite') p.rare = true;
+    if (p) chestTrio(rm, p);
   }
 }
  
@@ -12429,7 +12435,13 @@ function updateRoom(dt) {
  
   if (z.shop)
     for (const s of z.shop) {
-      if (s.sold || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+      if (s.sold || P.dash > 0 || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+ 
+      if (s.k == 'heal' && P.hp >= P.max) {
+        if (!s.warn || s.warn < time) num(s.x, s.y + 26, _('You are not hurt', 'Du bist nicht verletzt'), '#e8e0ff');
+        s.warn = time + 1.2;
+        continue;
+      }
       if (gold < spr(s)) {
         if (!s.warn || s.warn < time) {
           num(s.x, s.y - 14, _('Not enough gold', 'Zu wenig Gold'), '#ff9a4d');
@@ -12459,7 +12471,13 @@ function updateRoom(dt) {
  
   if (z.deal)
     for (const s of z.deal) {
-      if (s.taken || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) continue;
+      if (s.taken) continue;
+ 
+      if (P.dash > 0 || Math.hypot(P.x - s.x, P.y + 4 - s.y) > 13) {
+        s.hold = 0;
+        continue;
+      }
+      if ((s.hold = (s.hold || 0) + dt) < DEAL_HOLD) continue;
       if (P.max <= 1) {
         if (!s.warn || s.warn < time) {
           num(s.x, s.y - 14, _('Your heart is too weak', 'Dein Herz ist zu schwach'), '#ff9a4d');
@@ -12481,7 +12499,13 @@ function updateRoom(dt) {
       muSting('altar');
     }
  
-  if (z.spring && !z.used && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
+  const thirst = P.hp < P.max || P.stB > 0 || P.stP > 0 || P.stW > 0;
+  if (z.spring && !z.used && !thirst && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
+ 
+    if (!(z.sprMsg > time)) num(P.x, P.y - 22, _('It waits until you are hurt', 'Sie wartet, bis du verletzt bist'), '#9ad8ff');
+    z.sprMsg = time + 1.5;
+  }
+  if (z.spring && !z.used && thirst && Math.hypot(P.x - z.spring[0], P.y + 6 - z.spring[1]) < 30) {
     z.used = true;
     ritSpring(z);
     P.hp = PACT.heal ? Math.min(P.max, P.hp + Math.ceil(P.max / 2)) : P.max;
@@ -18944,6 +18968,78 @@ const LOOT = {
 };
 const lootPic = (p) => (p.t == 'coin' ? LOOT.coins[((P.t * 6 + p.x) | 0) & 3] : p.t == 'chest' ? (p.rare ? LOOT.chestR : LOOT.chest) : p.t != 'chests' && LOOT[p.t]) || PKS[p.t];
  
+const MIM_FX = [];
+const trioOn = (z) => (z.type == 'mini' || z.type == 'elite') && !FEAT.tower && !PRAC && DG.fl >= 1 && bedRnd(z.seed | 0, DG.fl * 7 + 3, 41) < 0.4;
+function chestTrio(z, p) {
+  if (!trioOn(z) || z.trio) return;
+  z.trio = true;
+  const free = (x, y) => {
+      for (const d of [-9, 0, 9]) if (ZW[Math.floor((y + 4) / RT) * RW + Math.floor((x + d) / RT)] || roomAt(Math.floor((x + d) / RT), Math.floor(y / RT)) !== z) return false;
+      return true;
+    },
+    all = [p];
+  for (const o of [-1, 1]) for (const d of [56, 48, 40]) {
+    if (!free(p.x + o * d, p.y)) continue;
+    drop(p.x + o * d, p.y, 'chest');
+    const m = PK.find((q) => q.a && q.t == 'chest' && Math.abs(q.x - p.x - o * d) < 2 && Math.abs(q.y - p.y) < 2);
+    if (m) (m.rare = p.rare), all.push(m);
+    break;
+  }
+  if (all.length < 2) return;
+  const real = (bedRnd(z.seed | 0, 9, 43) * all.length) | 0;
+  all.forEach((q, i) => (q.mimic = i != real));
+  roomBanner = { t: 2.4, s: _('THREE CHESTS', 'DREI TRUHEN'), c: '#ffe14d' };
+  if ((sv.tips.r_trio | 0) < 3) (sv.tips.r_trio = (sv.tips.r_trio | 0) + 1), Object.assign(roomBanner, { t: 4, m: 4, d: _('Only one is real. Watch closely', 'Nur eine ist echt. Schau genau hin') });
+}
+ 
+function mimTell(p) {
+  const L = 2.3 + 0.35 * Math.min(4, DG ? DG.fl : 0), k = P.t + bedRnd(p.x | 0, 3, 47) * L, u = k % L;
+  if (u > 0.55) return 0;
+  return Math.floor(k / L) & 1 ? 2 : u < 0.4 ? 1 : 0;
+}
+function mimDraw(p, im, x, y) {
+  const w = mimTell(p);
+  if (w == 2) {
+ 
+    g.drawImage(im, 0, 0, im.width, 13, x, y - 1, im.width, 13);
+    g.fillStyle = '#0d0a1a';
+    g.fillRect(x + 3, y + 12, im.width - 6, 1);
+    g.drawImage(im, 0, 13, im.width, im.height - 13, x, y + 13, im.width, im.height - 13);
+    return;
+  }
+  g.drawImage(im, x, y);
+  if (w == 1) {
+    g.fillStyle = '#0d0a1a';
+    g.fillRect(x + 7, y + 7, 5, 4), g.fillRect(x + 18, y + 7, 5, 4);
+    g.fillStyle = '#ffe14d';
+    g.fillRect(x + 8, y + 8, 3, 2), g.fillRect(x + 19, y + 8, 3, 2);
+  }
+}
+ 
+function trioWon(z) {
+  if (!z) return;
+  for (const p of PK) if (p.a && p.t == 'chest' && p.mimic && roomAt(Math.floor(p.x / RT), Math.floor(p.y / RT)) === z) {
+    p.a = 0;
+    MIM_FX.push({ x: p.x, y: p.y, t: 0, dg: DG });
+    for (const o of [-9, 9]) drop(p.x + o, p.y + 5, 'coin');
+  }
+}
+function mimFx(ox, oy, dt) {
+  for (let i = MIM_FX.length - 1; i >= 0; i--) {
+    const c = MIM_FX[i];
+    c.t += dt;
+    if (c.t > 0.9 || c.dg !== DG) { MIM_FX.splice(i, 1); continue; }
+    const im = monPick('ch_mimic', false, c.t < 0.45 ? 'hurt' : 'walk', c.t, 0);
+    if (!im) continue;
+    const X = Math.round(c.x - ox + W / 2), Y = Math.round(c.y - oy + H / 2) + 12, u = Math.max(0, (c.t - 0.45) / 0.45), hop = Math.abs(Math.sin(c.t * 14)) * 5;
+    g.save();
+    g.beginPath(), g.rect(X - 40, Y - 60, 80, 60), g.clip();
+    g.drawImage(im, X - (im.width >> 1), Math.round(Y - im.height - (u ? 0 : hop) + u * u * im.height));
+    g.restore();
+    if (u && !opt.calm) for (let k = 0; k < 5; k++) (g.fillStyle = '#7a6a58'), g.fillRect(X - 14 + k * 6, Y - 2 - ((k * 5 + c.t * 40) % 7 | 0), 2, 2);
+  }
+}
+ 
 const CHEST_FX = [];
 function chestFx(ox, oy, dt) {
   for (let i = CHEST_FX.length - 1; i >= 0; i--) {
@@ -24692,7 +24788,7 @@ function runWrite() {
     fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, ech: FEAT.ech, av: FEAT.av, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
     clr: DG.rooms.filter((r) => r.st == 2).map((r) => r.i), vis: DG.rooms.filter((r) => r.visited).map((r) => r.i), use, at: FEAT.safe,
     portal: !!ROOM.portal, route: ROOM.route || null, stars: DG.stars, lost: DG.lost, dt0: time - DG.t0,
-    pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), q.rare ? 1 : 0])),
+    pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), (q.rare ? 1 : 0) + (q.mimic ? 2 : 0)])),
     apk: APK.map((q) => [q.k, Math.round(q.x), Math.round(q.y), q.ch]),
     hero: { k: CHAR, n: CHARS[CHAR].n },
   };
@@ -24867,7 +24963,7 @@ function featFloorPost() {
       drop(q[1], q[2], q[0]);
       if (q[0] == 'chest' && q[3]) {
         const p = PK.find((o) => o.a && o.x === q[1] && o.y === q[2]);
-        if (p) p.rare = true;
+        if (p) (p.rare = !!(q[3] & 1)), (p.mimic = !!(q[3] & 2));
       }
     }
     for (const q of s.apk || []) APK.push({ k: q[0], x: q[1], y: q[2], ch: q[3], lock: 0 });
@@ -25784,7 +25880,7 @@ function afterSpawn(e) {
   e.shd = e.shm = e.shT = 0;
   e.aT = 1 + R() * 2;
   e.kid = 0;
-  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = e.bh = 0;
+  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = e.bh = e.mimCoin = 0;
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = 0;
@@ -32900,8 +32996,10 @@ function draw() {
       }
       g.fillStyle = 'rgba(0,0,0,.35)';
       g.fillRect((x - im.width / 2) | 0, (y + im.height / 2) | 0, im.width, 2);
-      g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
+      if (p.t == 'chest' && p.mimic) mimDraw(p, im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
+      else g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
+  mimFx(ox, oy, st == 'play' ? FDT : 0);
   chestFx(ox, oy, st == 'play' ? FDT : 0);
   drawCinder(ox, oy);
   planFloor(ox, oy);
