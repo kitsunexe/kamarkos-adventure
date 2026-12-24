@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 12.6</title>
+<title>Kamarkos' Adventures 12.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3599,6 +3599,7 @@ function landAt(x, y) {
   }
   return bd > 160 ? [x, y] : [((best % RW) + 0.5) * RT, (((best / RW) | 0) + 0.5) * RT];
 }
+const lootHop = (t) => (t < 0 || t >= 0.52 ? 0 : t < 0.36 ? Math.sin((t / 0.36) * Math.PI) * 15 : Math.sin(((t - 0.36) / 0.16) * Math.PI) * 4);
 function drop(x, y, t) {
   [x, y] = landAt(x, y);
   if (!PK.some((p) => !p.a)) {
@@ -3615,6 +3616,7 @@ function drop(x, y, t) {
       p.rare = false;
       p.mimic = false;
       p.v = p.age = 0;
+      p.born = time;
       return;
     }
 }
@@ -18640,7 +18642,7 @@ const CHEST_R = ['#2a0a24', '#4a1440', '#74245e', '#a03a80', '#d878b4'];
 const LOOT = {
   chest: chestPic(PR_WOOD), chestR: chestPic(CHEST_R, 1), open: chestPic(PR_WOOD, 0, 1), openR: chestPic(CHEST_R, 1, 1),
   coins: [12, 8, 3, 8].map((w, f) => ol(mk(w, 13, (x, r) => { const u = (c, a, b, h) => a < w - a && r(c, a, b, w - 2 * a, h); u('#9a6614', 0, 2, 9), u('#9a6614', 2, 0, 13), u('#ecc040', 1, 2, 9), u('#ecc040', 2, 1, 11), u('#ffe14d', 2, 2, 7); if (w > 4) r('#9a6614', w >> 1, 4, w > 9 ? 2 : 1, 5), r('#fffbe0', 2, 3, 1, 4), r('#fffbe0', 3, 2, 1, 1); }))),
-  chick: ol(mk(22, 17, (x, r) => { r('#8a4418', 1, 3, 14, 11), r('#8a4418', 3, 1, 10, 15), r('#c9732a', 2, 3, 12, 9), r('#c9732a', 4, 2, 9, 12), r('#e8944a', 3, 3, 8, 6), r('#ffc078', 4, 3, 4, 3), r('#fff0d0', 5, 3, 2, 1), r('#8a4418', 9, 9, 1, 3), r('#f4e9d8', 15, 9, 4, 3), r('#ffffff', 15, 9, 4, 1), r('#f4e9d8', 18, 7, 3, 3), r('#f4e9d8', 18, 11, 3, 3), r('#c8b8a0', 18, 13, 3, 1); })),
+  chick: ol(mk(16, 17, (x, r) => { ['....BBBBB.......','..BBMMLLMB......','.BMMLLHLLMB.....','.BMLLHHLLMMB....','BMMLHHLLLMMB....','BMMLLLLLMMMB....','BMMMLLMMMMMB....','DMMMMMMMBMMB....','DBMMMBMMMMBD....','.DBMMMMMMBBD....','..DBBMMBBBD.....','...DDBBBBDW.....','.....DDDDwWW..W.','..........wWWWWW','...........wWWWw','...........WWWw.','...........wWw..'].forEach((l, j) => [...l].forEach((c, i) => c != '.' && r({ D: '#6a2e10', B: '#96481a', M: '#c06a28', L: '#e08e44', H: '#ffc880', W: '#f4ecd8', w: '#b4a284' }[c], i, j, 1, 1))); })),
   mag: ol(mk(18, 18, (x, r) => { r('#8a1424', 1, 1, 5, 11), r('#8a1424', 12, 1, 5, 11), r('#8a1424', 2, 11, 14, 5), r('#8a1424', 4, 16, 10, 1), r('#d9435b', 1, 1, 4, 11), r('#d9435b', 12, 1, 4, 11), r('#d9435b', 3, 11, 12, 4), r('#ff8a9a', 1, 5, 1, 7), r('#ff8a9a', 12, 5, 1, 6), r('#ff8a9a', 3, 12, 2, 1), r('#aab0c0', 1, 1, 5, 4), r('#aab0c0', 12, 1, 5, 4), r('#ffffff', 1, 1, 4, 2), r('#ffffff', 12, 1, 4, 2); })),
   bomb: ol(mk(18, 20, (x, r) => { r('#14141c', 1, 8, 15, 9), r('#14141c', 4, 5, 9, 15), r('#14141c', 2, 6, 13, 13), r('#2e303c', 2, 8, 11, 7), r('#2e303c', 4, 6, 8, 10), r('#4a4e5e', 4, 7, 5, 5), r('#aab0c0', 4, 8, 2, 3), r('#ffffff', 5, 7, 2, 2), r('#747a8c', 9, 3, 4, 3), r('#c8ac7c', 12, 1, 2, 3), r('#c8ac7c', 13, 0, 3, 2); })),
   heart: ol(mk(16, 15, (x, r) => { r('#8a1424', 1, 1, 6, 7), r('#8a1424', 9, 1, 6, 7), r('#8a1424', 0, 3, 16, 4), r('#8a1424', 2, 7, 12, 3), r('#8a1424', 4, 10, 8, 2), r('#8a1424', 6, 12, 4, 2), r('#e03a50', 1, 2, 6, 5), r('#e03a50', 9, 2, 5, 5), r('#e03a50', 2, 5, 11, 4), r('#e03a50', 4, 9, 7, 2), r('#e03a50', 6, 11, 3, 2), r('#ff8a9a', 2, 2, 3, 3), r('#ffffff', 2, 3, 2, 1), r('#ff8a9a', 9, 2, 3, 1); })),
@@ -19087,7 +19089,7 @@ function lvPlates() {
   });
 }
  
-const FALL_T = 2.7,
+const FALL_T = 2.95,
   FALL = { t: 9, e: 9, d: 1 };
 const fallOn = () => st == 'over' && FALL.t < FALL_T;
 const fallStart = () => ((FALL.t = 0), (FALL.e = 0), (FALL.d = bwFrame()[1] < 0 ? 1 : -1));
@@ -19100,7 +19102,7 @@ function drawFallen() {
     x = Math.round((P.x - CAM.x) * Zm + W / 2),
     y = Math.round((P.y - CAM.y) * Zm + H / 2),
     dark = Math.min(1, t / 0.4),
-    out = Math.max(0, (t - 1.35) / 1.1); 
+    out = Math.max(0, (t - 1.6) / 1.1); 
   g.save();
   g.setTransform(K, 0, 0, K, 0, 0);
   g.fillStyle = 'rgba(4,3,10,' + (0.86 * dark).toFixed(3) + ')';
@@ -19108,7 +19110,7 @@ function drawFallen() {
  
   const L = dark * (1 - Math.min(1, out)),
     k = Math.max(0, Math.min(1, (t - 0.42) / 0.34)),
-    lx = x + Math.round(FALL.d * 24 * k);
+    lx = x;
   for (let i = 0; i < 4; i++) {
     const w = 46 - i * 9;
     g.globalAlpha = 0.07 * L;
@@ -19116,34 +19118,38 @@ function drawFallen() {
     g.fillRect(lx - w / 2, 0, w, y + 12);
     g.fillRect(lx - w / 2 - 3 + i, y + 9, w + 6 - i * 2, 6);
   }
-  const [im, fl] = bwFrame(),
-    hop = Math.sin(k * Math.PI) * 5 + (k >= 1 && t < 0.9 ? Math.max(0, Math.sin((t - 0.76) * 22)) * 2 : 0),
+ 
+  const [st0, fl] = bwFrame(),
+    sit = k > 0.45,
+    im = sit ? downPic(CHAR) : st0,
+    dip = sit ? (t < 0.8 ? 1 : 0) : Math.round((k / 0.45) * 9),
     jit = t < 0.42 && !opt.calm ? Math.round(Math.sin(t * 90) * 1.5) : 0,
     s = out > 0 ? Math.min(4, 1 + ((out * 4) | 0)) : 0;
   if (out < 1) {
     g.globalAlpha = 0.5 * (1 - out);
     g.fillStyle = '#04030a';
-    g.fillRect(x - 6 - 10 * k, y + 9, 12 + 20 * k, 3);
+    g.fillRect(Math.round(x - (6 + 12 * k) * Zm), y + 9, Math.round((12 + 24 * k) * Zm), 3);
     g.globalAlpha = 1 - Math.max(0, out - 0.75) * 4;
-    g.translate(x + jit + FALL.d * 10 * k, y + 11 - hop - 6 * k);
-    g.rotate(FALL.d * 1.45 * k * k);
-    g.scale(fl < 0 ? -Zm : Zm, Zm);
+    g.translate(x + jit, y + 11);
+    g.scale((sit ? FALL.d < 0 : fl < 0) ? -Zm : Zm, Zm);
     const q = s ? mxDissolve(im, s) : im,
-      ax = im.ox ? -im.ox : -29,
-      ay = im.ox ? -im.height : -46;
-    g.drawImage(q, ax, ay);
+      ax = sit ? -DOWN[CHAR].a : im.ox ? -im.ox : -29,
+      ay = (sit || im.ox ? -im.height : -46) + dip,
+      vh = im.height - dip;
+ 
+    g.drawImage(q, 0, 0, im.width, vh, ax, ay, im.width, vh);
     if (t < 0.14 && !opt.calm) (g.globalAlpha = 0.85), g.drawImage(wh(im), ax, ay);
   }
   g.setTransform(K, 0, 0, K, 0, 0);
  
-  if (t > 1.25)
+  if (t > 1.5)
     for (let i = 0; i < (opt.calm ? 24 : 60); i++) {
-      const b = 1.25 + bedRnd(i, 2, 14) * 0.8, q = (t - b) / 1.1;
+      const b = 1.5 + bedRnd(i, 2, 14) * 0.8, q = (t - b) / 1.1;
       if (q <= 0 || q >= 1) continue;
       g.globalAlpha = Math.min(1, q * 6) * (1 - q);
       g.fillStyle = i % 4 == 0 ? '#ffffff' : i % 2 ? hc() : hc(2);
       const z = i % 5 ? 2 : 3;
-      g.fillRect(Math.round(x + FALL.d * bedRnd(i, 4, 14) * 34 + Math.sin(q * 5 + i) * 5), Math.round(y + 8 - bedRnd(i, 6, 14) * 10 - q * (30 + bedRnd(i, 8, 14) * 60)), z, z);
+      g.fillRect(Math.round(x + (bedRnd(i, 4, 14) - 0.5) * 46 + Math.sin(q * 5 + i) * 5), Math.round(y + 8 - bedRnd(i, 6, 14) * 22 - q * (30 + bedRnd(i, 8, 14) * 60)), z, z);
     }
  
   if (t > FALL_T - 0.3) (g.globalAlpha = Math.min(1, (t - FALL_T + 0.3) / 0.3)), (g.fillStyle = '#04030a'), g.fillRect(0, 0, W, H);
@@ -32232,12 +32238,17 @@ function draw() {
   for (let i = 0; i < GN; i++) {
     const x = GX[i] - ox + W / 2,
       y = GY[i] - oy + H / 2;
-    g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 + Math.sin(P.t * 4 + i) * 1.5) | 0);
+    if (GT[i] < 0.52) {
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect((x - 3) | 0, (y + 4) | 0, 6, 2);
+    }
+    g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 - lootHop(GT[i]) + (GT[i] < 0.52 ? 0 : Math.sin(P.t * 4 + i) * 1.5)) | 0);
   }
   for (const p of PK)
     if (p.a) {
       const im = lootPic(p),
         x = p.x - ox + W / 2,
+        hop = lootHop(time - p.born),
         y = p.y - oy + H / 2 + (p.v ? 0 : Math.sin(P.t * 3 + p.x) * 1.5);
       if (p.t == 'chest' && p.rare) {
         g.save();
@@ -32248,7 +32259,7 @@ function draw() {
       }
       g.fillStyle = 'rgba(0,0,0,.35)';
       g.fillRect((x - im.width / 2) | 0, (y + im.height / 2) | 0, im.width, 2);
-      g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2) | 0);
+      g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
   chestFx(ox, oy, st == 'play' ? FDT : 0);
   drawCinder(ox, oy);
