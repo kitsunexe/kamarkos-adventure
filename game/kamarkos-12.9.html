@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 12.7</title>
+<title>Kamarkos' Adventures 12.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3599,6 +3599,7 @@ function landAt(x, y) {
   }
   return bd > 160 ? [x, y] : [((best % RW) + 0.5) * RT, (((best / RW) | 0) + 0.5) * RT];
 }
+const lootHop = (t) => (t < 0 || t >= 0.52 ? 0 : t < 0.36 ? Math.sin((t / 0.36) * Math.PI) * 15 : Math.sin(((t - 0.36) / 0.16) * Math.PI) * 4);
 function drop(x, y, t) {
   [x, y] = landAt(x, y);
   if (!PK.some((p) => !p.a)) {
@@ -3615,6 +3616,7 @@ function drop(x, y, t) {
       p.rare = false;
       p.mimic = false;
       p.v = p.age = 0;
+      p.born = time;
       return;
     }
 }
@@ -17807,6 +17809,7 @@ function cellJob(ci) {
     y: 0,
     d: 0,
     s: 0,
+    f: 0,
     tile: (x, y) => {
       const X = x0 + x,
         Y = y0 + y;
@@ -17839,7 +17842,11 @@ function cellStep(ci, budget) {
   }
  
   const Q = [J.x0 + DG.fl * 311 + ROOM.seed, J.y0 + DG.fl * 97];
-  if (!J.f) (J.f = 1), floorNew(J.g2, J.tile, J.TW, J.TH, J.pal, Q[0], Q[1]);
+  for (; J.f < J.TH * 2; J.f++) {
+    if (performance.now() - t0 > budget) return false;
+    const p = J.f < J.TH ? 0 : 1, j = J.f - p * J.TH;
+    floorNew(J.g2, J.tile, J.TW, J.TH, J.pal, Q[0], Q[1], p, j, j + 1);
+  }
   for (; J.d < J.TH; J.d += 4) {
     if (performance.now() - t0 > budget) return false;
     detailRows(J.g2, J.tile, J.TW, J.TH, J.pal, Q[0], Q[1], bioOf().k, J.d, Math.min(J.TH, J.d + 4));
@@ -17848,13 +17855,14 @@ function cellStep(ci, budget) {
     if (performance.now() - t0 > budget) return false;
     stoneGrain(J.g2, J.TW * RT, J.s, Math.min(J.TH, J.s + 2), Q[0], Q[1]);
   }
+  if (performance.now() - t0 > budget) return false;
   const { rm, gx, gy, x0, y0, TW, TH, c, g2, tile } = J;
-  floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
+  if (!J.e) (J.e = 1), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
   const liqAt = (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq);
-  ironGrates(g2, tile, TW, TH, J.pal, liqAt, Q[0], Q[1]);
-  floorDepth(g2, tile, TW, TH);
-  liqHoles(g2, tile, TW, TH);
-  poolRim(g2, tile, TW, TH, J.pal, (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq), Q[0], Q[1]);
+  if (J.e == 1) (J.e = 2), ironGrates(g2, tile, TW, TH, J.pal, liqAt, Q[0], Q[1]), floorDepth(g2, tile, TW, TH), liqHoles(g2, tile, TW, TH);
+  if (performance.now() - t0 > budget) return false;
+  if (J.e == 2) (J.e = 3), poolRim(g2, tile, TW, TH, J.pal, (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq), Q[0], Q[1]);
+  if (performance.now() - t0 > budget) return false;
   const tor = [];
   for (let y = 1; y <= RH; y++)
     for (let x = 1; x <= RW0; x++)
@@ -18640,7 +18648,7 @@ const CHEST_R = ['#2a0a24', '#4a1440', '#74245e', '#a03a80', '#d878b4'];
 const LOOT = {
   chest: chestPic(PR_WOOD), chestR: chestPic(CHEST_R, 1), open: chestPic(PR_WOOD, 0, 1), openR: chestPic(CHEST_R, 1, 1),
   coins: [12, 8, 3, 8].map((w, f) => ol(mk(w, 13, (x, r) => { const u = (c, a, b, h) => a < w - a && r(c, a, b, w - 2 * a, h); u('#9a6614', 0, 2, 9), u('#9a6614', 2, 0, 13), u('#ecc040', 1, 2, 9), u('#ecc040', 2, 1, 11), u('#ffe14d', 2, 2, 7); if (w > 4) r('#9a6614', w >> 1, 4, w > 9 ? 2 : 1, 5), r('#fffbe0', 2, 3, 1, 4), r('#fffbe0', 3, 2, 1, 1); }))),
-  chick: ol(mk(22, 17, (x, r) => { r('#8a4418', 1, 3, 14, 11), r('#8a4418', 3, 1, 10, 15), r('#c9732a', 2, 3, 12, 9), r('#c9732a', 4, 2, 9, 12), r('#e8944a', 3, 3, 8, 6), r('#ffc078', 4, 3, 4, 3), r('#fff0d0', 5, 3, 2, 1), r('#8a4418', 9, 9, 1, 3), r('#f4e9d8', 15, 9, 4, 3), r('#ffffff', 15, 9, 4, 1), r('#f4e9d8', 18, 7, 3, 3), r('#f4e9d8', 18, 11, 3, 3), r('#c8b8a0', 18, 13, 3, 1); })),
+  chick: ol(mk(16, 17, (x, r) => { ['....BBBBB.......','..BBMMLLMB......','.BMMLLHLLMB.....','.BMLLHHLLMMB....','BMMLHHLLLMMB....','BMMLLLLLMMMB....','BMMMLLMMMMMB....','DMMMMMMMBMMB....','DBMMMBMMMMBD....','.DBMMMMMMBBD....','..DBBMMBBBD.....','...DDBBBBDW.....','.....DDDDwWW..W.','..........wWWWWW','...........wWWWw','...........WWWw.','...........wWw..'].forEach((l, j) => [...l].forEach((c, i) => c != '.' && r({ D: '#6a2e10', B: '#96481a', M: '#c06a28', L: '#e08e44', H: '#ffc880', W: '#f4ecd8', w: '#b4a284' }[c], i, j, 1, 1))); })),
   mag: ol(mk(18, 18, (x, r) => { r('#8a1424', 1, 1, 5, 11), r('#8a1424', 12, 1, 5, 11), r('#8a1424', 2, 11, 14, 5), r('#8a1424', 4, 16, 10, 1), r('#d9435b', 1, 1, 4, 11), r('#d9435b', 12, 1, 4, 11), r('#d9435b', 3, 11, 12, 4), r('#ff8a9a', 1, 5, 1, 7), r('#ff8a9a', 12, 5, 1, 6), r('#ff8a9a', 3, 12, 2, 1), r('#aab0c0', 1, 1, 5, 4), r('#aab0c0', 12, 1, 5, 4), r('#ffffff', 1, 1, 4, 2), r('#ffffff', 12, 1, 4, 2); })),
   bomb: ol(mk(18, 20, (x, r) => { r('#14141c', 1, 8, 15, 9), r('#14141c', 4, 5, 9, 15), r('#14141c', 2, 6, 13, 13), r('#2e303c', 2, 8, 11, 7), r('#2e303c', 4, 6, 8, 10), r('#4a4e5e', 4, 7, 5, 5), r('#aab0c0', 4, 8, 2, 3), r('#ffffff', 5, 7, 2, 2), r('#747a8c', 9, 3, 4, 3), r('#c8ac7c', 12, 1, 2, 3), r('#c8ac7c', 13, 0, 3, 2); })),
   heart: ol(mk(16, 15, (x, r) => { r('#8a1424', 1, 1, 6, 7), r('#8a1424', 9, 1, 6, 7), r('#8a1424', 0, 3, 16, 4), r('#8a1424', 2, 7, 12, 3), r('#8a1424', 4, 10, 8, 2), r('#8a1424', 6, 12, 4, 2), r('#e03a50', 1, 2, 6, 5), r('#e03a50', 9, 2, 5, 5), r('#e03a50', 2, 5, 11, 4), r('#e03a50', 4, 9, 7, 2), r('#e03a50', 6, 11, 3, 2), r('#ff8a9a', 2, 2, 3, 3), r('#ffffff', 2, 3, 2, 1), r('#ff8a9a', 9, 2, 3, 1); })),
@@ -19666,11 +19674,11 @@ function numDraw(ox, oy, top) {
 }
  
 const SOFT_F = { moss: 6, sand: 5, dirt: 4, mud: 4, gravel: 3, ash: 2 };
-function floorNew(x, tile, TW, TH, palAt, qx, qy) {
+function floorNew(x, tile, TW, TH, palAt, qx, qy, part, from, to_) {
   const T = RT,
     ok = (i, j) => i >= 0 && j >= 0 && i < TW && j < TH && !'#t~'.includes(tile(i, j)),
     r = (c, a, b, w, h) => ((x.fillStyle = c), x.fillRect(a, b, w, h));
-  for (let j = 0; j < TH; j++)
+  if (part == 0) for (let j = from; j < to_; j++)
     for (let i = 0; i < TW; i++) {
       if (!ok(i, j)) continue;
       const pal = palAt(i, j), fp = pal.fp, X = i * T, Y = j * T;
@@ -19724,7 +19732,7 @@ function floorNew(x, tile, TW, TH, palAt, qx, qy) {
       x.restore();
     }
  
-  for (let j = 0; j < TH; j++)
+  if (part == 1) for (let j = from; j < to_; j++)
     for (let i = 0; i < TW; i++) {
       if (!ok(i, j)) continue;
       const S = SOFT_F[palAt(i, j).fp] | 0;
@@ -30861,6 +30869,7 @@ const BW_W = 76,
   bwHump = (t, a, b, c, d) => bwEase(t, a, b) * (1 - bwEase(t, c, d));
 
  
+const TURN_V = [];
 function bwGrid(w, h, x0, y0) {
   const G = Array.from({ length: h }, () => new Array(w).fill(0)),
     set = (x, y, v) => {
@@ -30886,11 +30895,21 @@ function bwGrid(w, h, x0, y0) {
       const rad = Math.ceil(Math.max(...[[r0, c0], [r0, c1], [r1, c0], [r1, c1]].map(([j, i]) => Math.hypot(i - px, j - py)))) + 1;
       dx = bwR(dx);
       dy = bwR(dy);
+      const far = 1 + (Math.abs(cur) * rad * Math.PI) / 360;
       for (let Y = Math.floor(py) - rad; Y <= py + rad; Y++)
         for (let X = Math.floor(px) - rad; X <= px + rad; X++) {
-          const cnt = {};
           let n = 0,
-            best = 0;
+            best = 0,
+            bn = 0;
+ 
+          const mx = X + 0.5 - px,
+            my = Y + 0.5 - py,
+            mt = ((ang + cur * Math.hypot(mx, my)) * Math.PI) / 180,
+            mc = Math.cos(mt),
+            ms = Math.sin(mt),
+            mi = px + mx * mc + my * ms,
+            mj = py - mx * ms + my * mc;
+          if (mi < c0 - far || mi > c1 + 1 + far || mj < r0 - far || mj > r1 + 1 + far) continue;
           for (let b = 0; b < 3; b++)
             for (let a = 0; a < 3; a++) {
               const ox = X + (a + 0.5) / 3 - px,
@@ -30903,9 +30922,10 @@ function bwGrid(w, h, x0, y0) {
               if (i < c0 || i > c1 || j < r0 || j > r1) continue;
               const v = at(i, j);
               if (!v || (ok && !ok(v, i, j))) continue;
-              n++;
-              cnt[v] = (cnt[v] || 0) + 1;
-              if (!best || cnt[v] > cnt[best]) best = v;
+              let m = 1;
+              for (let q = 0; q < n; q++) if (TURN_V[q] === v) m++;
+              TURN_V[n++] = v;
+              if (!best || v === best || m > bn) ((best = v), (bn = m));
             }
           if (n >= (this.fein ? 3 : 4)) set(X + dx, Y + dy, best);
         }
@@ -32236,12 +32256,17 @@ function draw() {
   for (let i = 0; i < GN; i++) {
     const x = GX[i] - ox + W / 2,
       y = GY[i] - oy + H / 2;
-    g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 + Math.sin(P.t * 4 + i) * 1.5) | 0);
+    if (GT[i] < 0.52) {
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect((x - 3) | 0, (y + 4) | 0, 6, 2);
+    }
+    g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 - lootHop(GT[i]) + (GT[i] < 0.52 ? 0 : Math.sin(P.t * 4 + i) * 1.5)) | 0);
   }
   for (const p of PK)
     if (p.a) {
       const im = lootPic(p),
         x = p.x - ox + W / 2,
+        hop = lootHop(time - p.born),
         y = p.y - oy + H / 2 + (p.v ? 0 : Math.sin(P.t * 3 + p.x) * 1.5);
       if (p.t == 'chest' && p.rare) {
         g.save();
@@ -32252,7 +32277,7 @@ function draw() {
       }
       g.fillStyle = 'rgba(0,0,0,.35)';
       g.fillRect((x - im.width / 2) | 0, (y + im.height / 2) | 0, im.width, 2);
-      g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2) | 0);
+      g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
   chestFx(ox, oy, st == 'play' ? FDT : 0);
   drawCinder(ox, oy);
