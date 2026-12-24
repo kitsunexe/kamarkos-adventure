@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 15.4</title>
+<title>Kamarkos' Adventures 15.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -25099,6 +25099,13 @@ function featFinish(win) {
   FEAT.paidGold = gold;
   if (win) {
     sv.cw[CHAR] = Math.max(sv.cw[CHAR] | 0, 1 + heat());
+ 
+    FEAT.fast = false;
+    if (!FEAT.tower && !endless) {
+      const old = (sv.fw = sv.fw || {})[CHAR];
+      FEAT.fast = !!old && time < old;
+      if (!old || time < old) sv.fw[CHAR] = Math.round(time);
+    }
     sv.st.heat = Math.max(sv.st.heat | 0, heat());
   }
   unlockToasts();
@@ -25587,7 +25594,7 @@ function drawCage(z, ox, oy) {
 const ACT = {
   bomb: { n: ['Fire Bomb', 'Feuerbombe'], c: 2, ic: 'boom', d: ['A great blast at your feet', 'Große Explosion vor Ort'] },
   potion: { n: ['Healing Draught', 'Heiltrank'], c: 4, ic: 'a_pot', d: ['Heals two hearts', 'Heilt zwei Herzen'] },
-  magnet: { n: ['Gold Magnet', 'Goldmagnet'], c: 1, ic: 'a_mag', d: ['Pulls in gems and coins', 'Zieht Kristalle, Gold an'] },
+  magnet: { n: ['Gold Magnet', 'Goldmagnet'], c: 1, ic: 'a_mag', d: ['Turns shots into gold', 'Macht Schüsse zu Gold'] },
   hourglass: { n: ['Hourglass', 'Sanduhr'], c: 3, ic: 'a_hour', cost: 90, d: ['Freezes all monsters', 'Lässt Monster erstarren'] },
   thunder: { n: ['Thunderbolt', 'Donnerkeil'], c: 3, ic: 'a_thu', cost: 110, d: ['Strikes all monsters near', 'Trifft alle Monster nah'] },
   shadow: { n: ['Shadow Cloak', 'Schattenmantel'], c: 2, ic: 'a_sha', cost: 80, d: ['3s untouchable', '3 s unverwundbar'] },
@@ -25869,6 +25876,41 @@ function takeAct(k, x, y, ch) {
   num(P.x, P.y - 14, tl(ACT[k].d), '#c9bfe0');
   sfx.lvl();
 }
+ 
+const MGS = [];
+const MAG_R = 150;
+function magnetGo() {
+  let n = 0;
+  for (let i = 150; i < PR.length; i++) {
+    const p = PR[i];
+    if (!p.a || Math.hypot(p.x - P.x, p.y - P.y) > MAG_R) continue;
+    p.a = 0;
+    if (MGS.length < 90) MGS.push({ x: p.x, y: p.y, t: 0, T: 0.22 + Math.hypot(p.x - P.x, p.y - P.y) / 500, P, k: n });
+    n++;
+  }
+  ringFx(P.x, P.y, n ? 60 : 40, '#ffd35a');
+  if (!n) return;
+  num(P.x, P.y - 24, n + ' ' + (n == 1 ? _('SHOT', 'SCHUSS') : _('SHOTS', 'SCHÜSSE')), '#ffe14d', true);
+  const c = Math.min(3, Math.ceil(n / 4));
+  for (let i = 0; i < c; i++) later(0.35 + i * 0.12, () => (drop(P.x + (i - 1) * 16, P.y - 14, 'coin'), snd('coin', P.x, P.y)));
+}
+ 
+function magnetDraw(ox, oy) {
+  for (let i = MGS.length - 1; i >= 0; i--) {
+    const q = MGS[i];
+    q.t += st == 'play' ? FDT : 0;
+    const u = q.t / q.T;
+    if (u >= 1 || q.P !== P) { MGS.splice(i, 1); continue; }
+    for (let k = 0; k < 3; k++) {
+      const v = Math.max(0, u - k * 0.09), e = v * v,
+        x = Math.round(q.x + (P.x - q.x) * e - ox + W / 2), y = Math.round(q.y + (P.y - 6 - q.y) * e - oy + H / 2), s = 5 - k * 2;
+      g.fillStyle = '#0d0a1a';
+      if (!k) g.fillRect(x - 3, y - 3, 7, 7);
+      g.fillStyle = k ? '#c8902a' : '#ffe14d';
+      g.fillRect(x - (s >> 1), y - (s >> 1), s, s);
+    }
+  }
+}
 function useActive() {
   if (st != 'play' || !ACTS.k || dead || INTRO) return;
   const a = ACT[ACTS.k];
@@ -25892,6 +25934,7 @@ function useActive() {
   } else if (k == 'magnet') {
     P.magT = 4;
     FEAT.coinMag = 4;
+    magnetGo();
     sfx.gem();
   } else if (k == 'hourglass') {
     for (const e of E) if (e.a && !e.dy) e.fz = Math.max(e.fz, e.boss ? 1.5 : 3.5);
@@ -33127,6 +33170,7 @@ function draw() {
       else g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
   mimFx(ox, oy, st == 'play' ? FDT : 0);
+  if (MGS.length) magnetDraw(ox, oy);
   chestFx(ox, oy, st == 'play' ? FDT : 0);
   drawCinder(ox, oy);
   planFloor(ox, oy);
@@ -35593,7 +35637,8 @@ function endBoard(X, hx) {
     box(x, y, 112, 38, endPop(i) || '#5a4a8a', 'rgba(13,10,26,.86)');
     icon(ic, x + 6, y + 6, 2);
     T(v, x + 38, y + 21, v.length > 4 ? 8 : 16, '#fff');
-    if (i == 1 && deepRec()) T(_('Record!', 'Rekord!'), x + 38, y + 33, 8, '#ffe14d');
+    if (i == 0 && st == 'win' && FEAT.fast) T(_('Best time!', 'Bestzeit!'), x + 38, y + 33, 8, '#ffe14d');
+    else if (i == 1 && deepRec()) T(_('Record!', 'Rekord!'), x + 38, y + 33, 8, '#ffe14d');
     else T(l, x + 38, y + 33, 8, '#8d99ae');
   });
   const k = endK(5);
@@ -35639,6 +35684,26 @@ function endBoard(X, hx) {
   }
 }
  
+ 
+function winParty(back) {
+  const t = P.t, L = P.fm || [];
+  if (back) {
+    if (cmLv('luvil')) luvilPic(t % 3.9 > 3.75 ? 'blink' : 'fly', (t * 11) | 0, 42, 222 + Math.round(Math.sin(t * 2.4) * 5), 2, 1);
+    return;
+  }
+  if (cmLv('ruby')) {
+    const im = rubyCanvas('sit', t % 3.3 > 3.16 ? 3 : ((t * 1.6) | 0) % 3, (t * 8) | 0);
+    if (im) shadow(246, 297, 13, 3, 0.45), g.drawImage(im, 246 - im.width, 299 - im.height * 2, im.width * 2, im.height * 2);
+  }
+  const S = [[82, 304], [232, 299], [102, 305], [58, 309], [200, 310], [130, 311], [34, 306], [246, 311]];
+  L.slice(0, 8).forEach((c, i) => {
+    const [x, y] = S[i], m = FM[c.k];
+    if (!m) return;
+    const hop = opt.calm || m.fly ? 0 : Math.abs(Math.sin(t * 5 + i * 0.7)) * (c.k == 'snail' ? 1 : 5);
+    shadow(x, y, 11, 3, m.fly ? 0.28 : 0.42);
+    fmPic(c.k, t, x, y - hop - (m.fly ? 8 + Math.sin(t * 3 + i) * 3 : 0), (Math.floor(t * 0.8 + i * 0.5) & 1 ? 1 : -1), 0, 2);
+  });
+}
 function drawWin() {
   drawTitleScene();
   const hx = 166, hy = 285, X = 276, R_ = 628, t = P.t;
@@ -35661,10 +35726,12 @@ function drawWin() {
   ring(hx, hy - 3, 86, 19, fogRGB(1.2));
   shadow(hx, hy - 3, 48, 8, 0.5);
   if (golemOn(CHAR)) golemPic(GOLEMS[CHAR].k, 'idle', (t * 4) | 0, 42, Math.round(300 - Math.abs(Math.sin(t * 5 + 1)) * 2), 1, true);
+  drawSafe(() => winParty(true));
   heroAt(heroFrameFor(true), hx, hy, 5, true);
   if (CHAR == 'kam') notes(hx + 28, hy - 98, 2, 1);
   bwNoten(hx, hy - 70, 2);
   titleVeil();
+  drawSafe(() => winParty(false));
   drawTriumph();
   ribbon(452, 12, _('YOU WIN!', 'GEWONNEN!'), 16, '#ffe14d', '#7a5a10');
   T(FEAT.tower ? _('All ten princes have fallen', 'Alle zehn Fürsten sind gefallen') : _('The dungeon is beaten', 'Der Dungeon ist bezwungen'), 452, 56, 8, '#ffe14d', 'center');
