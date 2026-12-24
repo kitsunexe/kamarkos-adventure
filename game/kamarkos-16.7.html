@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.5</title>
+<title>Kamarkos' Adventures 16.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5916,6 +5916,7 @@ function golemSmash() {
 const golemMul = () => (GO && GO.p === P && GO.howl > 0 ? 0.15 : 0);
  
 function golemCamp(x, y) {
+  y -= campHop('gol');
   const D = GOLEMS[CHAR],
     t = P.t;
   if (!D) return;
@@ -23081,6 +23082,45 @@ function fmChron() {
 }
  
 const FM_WALK = { bat: 0.42, snail: 0.09, pig: 0.2, toad: 0.24, hedge: 0.22, bug: 0.34, skull: 0.26, wisp: 0.3 };
+ 
+const CTAP = { k: '', t: -9, say: '', st: -99, p: [] },
+  CTAP_S = { bat: 'squeak', snail: 'bubble', pig: 'gulp', toad: 'gulp', hedge: 'squeak', bug: 'rattle', skull: 'rattle', wisp: 'chime', hilde: 'anvil', ole: 'chime', mira: 'coin', pim: 'stepSoft', fire: 'crackle', gol: 'stepSoft' };
+ 
+function campTap(k, x, y, kind, col) {
+  if (P.t >= CTAP.t && P.t - CTAP.t < 0.18) return;
+  CTAP.k = k;
+  CTAP.t = P.t;
+  if (sfx[CTAP_S[k]]) sfx[CTAP_S[k]]();
+  for (let i = 0; i < (kind == 'h' ? 2 : kind == 's' ? 16 : 5); i++)
+    CTAP.p.push({ kind, col, x: x + (Math.random() - 0.5) * (kind == 's' ? 26 : 18), y: y - Math.random() * 6, vx: (Math.random() - 0.5) * (kind == 's' ? 70 : 16), vy: kind == 's' ? -60 - Math.random() * 70 : -22 - Math.random() * 14, t0: P.t + (kind == 'h' ? i * 0.14 : 0), l: 0.8 + Math.random() * 0.4 });
+  if (CTAP.p.length > 90) CTAP.p.splice(0, CTAP.p.length - 90);
+}
+ 
+function campHop(k) {
+  const t = P.t - CTAP.t;
+  if (CTAP.k != k || t < 0 || t > 0.62) return 0;
+  return t < 0.36 ? Math.round(Math.sin((t / 0.36) * Math.PI) * 9) : Math.round(Math.sin(((t - 0.36) / 0.26) * Math.PI) * 4);
+}
+const campSpot = (x, y, w, h, fn, front) => BTN[front ? 'unshift' : 'push']({ x, y, w, h, fn });
+function campTapDraw() {
+  const L = CTAP.p;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const q = L[i], t = P.t - q.t0;
+    if (t > q.l || t < -1) {
+      L.splice(i, 1);
+      continue;
+    }
+    if (t < 0) continue;
+    const x = Math.round(q.x + q.vx * t), y = Math.round(q.y + q.vy * t + (q.kind == 's' ? 60 * t * t : 0));
+    g.globalAlpha = Math.min(1, (q.l - t) * 3);
+    if (q.kind == 'h') g.drawImage(FM_HEART, x - FM_HEART.width, y - FM_HEART.height, FM_HEART.width * 2, FM_HEART.height * 2);
+    else {
+      g.fillStyle = q.kind == 's' ? (t < q.l * 0.4 ? '#ffe070' : '#ff7a2a') : q.col;
+      g.fillRect(x, y, 2, 2);
+    }
+  }
+  g.globalAlpha = 1;
+}
 function fmCamp(by) {
   const L = FMK.filter((k) => (sv.fm || {})[k]);
   L.map((k, i) => {
@@ -23088,6 +23128,8 @@ function fmCamp(by) {
       f = a - b, e = f * f * (3 - 2 * f), hop = !go || m.fly || k == 'snail' ? 0 : Math.abs(Math.sin(P.t * (k == 'toad' ? 5 : 9))) * (k == 'toad' ? 7 : 2);
     return { k, m, go, hop, x: 366 + (i + 0.5) * w + (e - 0.5) * Math.min(56, w * 0.8), y: by - ((i * 5) % 3) * 2, fx: u < 2 ? 1 : -1 };
   }).sort((p, q) => p.y - q.y).forEach((o) => {
+    o.hop += campHop(o.k);
+    campSpot(o.x - 13, o.y - 22, 26, 24, () => campTap(o.k, o.x, o.y - 20, 'h'));
     shadow(o.x, o.y, 11, 3, o.m.fly ? 0.28 : 0.42);
     fmPic(o.k, o.go || o.m.fly ? P.t : P.t * 0.3, o.x, o.y - o.hop - (o.m.fly ? 2 : 0), o.fx, 0, 2);
     if (o.k == fmFav()) g.drawImage(FM_HEART, Math.round(o.x) + 11, Math.round(o.y - o.hop - 22), FM_HEART.width * 2, FM_HEART.height * 2);
@@ -25453,8 +25495,13 @@ function featCampDraw(hy) {
       t = P.t + x;
     campProp(prop, x, hy);
     shadow(x, hy - 2, 18, 4, 0.45);
-    npcPic(k, npcFrame(k, t), x, hy, 2);
+    npcPic(k, npcFrame(k, t), x, hy - campHop(k), 2);
     npcSpecks(k, x, hy, t);
+    campSpot(x - 17, hy - 56, 34, 56, () => {
+      campTap(k, x, hy - 54, 'n', NPCS[k].col);
+      CTAP.say = k;
+      CTAP.st = P.t;
+    }, 1);
   }
 }
 function campProp(k, x, by) {
@@ -25621,9 +25668,10 @@ function campTalk() {
   if (!sv.hist.length) return;
   const who = NK_.filter((k) => sv.npc[k]).map((k) => [k, talkOf(k)]).filter((q) => q[1]);
   if (!who.length) return;
-  const t = P.t / 6.5,
-    [k, s] = who[(t | 0) % who.length],
-    a = t % 1,
+  const own = P.t >= CTAP.st && P.t - CTAP.st < 6.1 && who.find((q) => q[0] == CTAP.say),
+    t = P.t / 6.5,
+    [k, s] = own || who[(t | 0) % who.length],
+    a = own ? (P.t - CTAP.st) / 6.5 : t % 1,
     L = lines(s, 35).slice(0, 3);
   if (a > 0.94) return;
   const x = CAMP_AT[k][0],
@@ -27577,11 +27625,22 @@ const TR_CALM = ['pk_mag', 'pk_xp', 'pk_greed', 'pk_luck', 'herbFind', 'batGem',
   trFight = (k) => trOwn(k).reduce((s, id) => s + (treeOf(k).by[id] && !trCalm(treeOf(k).by[id]) ? treeOf(k).by[id].cost : 0), 0);
 const trFoe = (boss) => 1 + (boss ? 0.02 : 0.008) * trFight(CHAR); 
 const trFree = (k) => trPts(hLvl(k).l) - trOwn(k).reduce((s, id) => s + (treeOf(k).by[id] ? treeOf(k).by[id].cost : 0), 0);
+ 
+function trWay(k, n) {
+  const own = trOwn(k),
+    by = treeOf(k).by,
+    L = [];
+  for (let q = n; q && !own.includes(q.id); q = q.req && by[q.req]) L.unshift(q);
+  return { L, cost: L.reduce((s, q) => s + q.cost, 0) };
+}
+ 
+let TRU = null;
+const trUndo = (k) => TRU && TRU[0] == k && TRU[1] == trOf(k).s && !trOwn(k).length;
 function trWhy(k, n) {
   const own = trOwn(k);
   if (own.includes(n.id)) return null;
-  if (n.req && !own.includes(n.req)) return _('First: ', 'Erst: ') + tl(treeOf(k).by[n.req].n);
   if (n.crown && hLvl(k).l < CROWN_LV) return _('From hero level ', 'Ab Heldenstufe ') + CROWN_LV;
+  if (n.req && !own.includes(n.req)) return trWay(k, n).cost > trFree(k) ? _('Not enough points', 'Zu wenig Punkte') : 'way';
   if (trFree(k) < n.cost) return _('Not enough points', 'Zu wenig Punkte');
   return null;
 }
@@ -27618,6 +27677,15 @@ function trAct(id) {
     sfx.dash();
   } else {
     const why = trWhy(TV.k, n);
+    if (why == 'way') {
+ 
+      for (const q of trWay(TV.k, n).L) own.push(q.id);
+      TV.fx = { id, t: 0.6 };
+      TV.msg = '';
+      n.crown ? sfx.win() : sfx.lvl();
+      save();
+      return;
+    }
     if (why) {
       TV.msg = why;
       sfx.hit();
@@ -27632,7 +27700,16 @@ function trAct(id) {
 }
 function trReset() {
   const own = trOwn(TV.k);
+  if (trUndo(TV.k)) {
+    own.push(...TRU[2]);
+    TRU = null;
+    TV.msg = _('Everything as before', 'Alles wie vorher');
+    sfx.lvl();
+    save();
+    return;
+  }
   if (!own.length) return;
+  TRU = [TV.k, trOf(TV.k).s, own.slice()];
   own.length = 0;
   TV.msg = _('All points returned', 'Alle Punkte zurück');
   sfx.dash();
@@ -27767,8 +27844,11 @@ function drawTree() {
   trHex(ROOT[0], ROOT[1], 25, H_.col);
   trHex(ROOT[0], ROOT[1], 22, '#1a1230');
   heroAt(heroFrameFor(false, k), ROOT[0], ROOT[1] + 20, 1, true);
-  const pu = opt.calm ? 0.5 : 0.5 + 0.5 * Math.sin(P.t * 5);
+  const pu = opt.calm ? 0.5 : 0.5 + 0.5 * Math.sin(P.t * 5),
+    selN = T_.by[TV.sel],
+    WAY = selN && !own.includes(selN.id) ? trWay(k, selN) : { L: [], cost: 0 };
   for (const n of T_.N) {
+    if (WAY.L.length > 1 && TV.sel != n.id && WAY.L.includes(n)) trHex(n.x, n.y, (n.crown ? 18 : n.leaf ? 13 : 15) + 4, WAY.cost > free ? '#7a4a3a' : '#a8842a');
     const o = own.includes(n.id),
       why = o ? null : trWhy(k, n),
       can = !o && !why,
@@ -27840,12 +27920,14 @@ function drawTree() {
   lines(tl(n.n), 20).slice(0, 2).forEach((l, i) => T(l, X + 42, 120 + i * 12, 8, n.crown ? '#ffd34d' : '#fff'));
   wrapIn(tl(n.d), X + 10, 152, 24, '#c9bfe0');
   T(o ? _('LEARNED', 'GELERNT') : n.cost + (n.cost > 1 ? _(' POINTS', ' PUNKTE') : _(' POINT', ' PUNKT')), X + 10, 214, 8, o ? H_.col : '#ffe14d');
-  const m = TV.msg || why;
+  const way = WAY.L.length > 1;
+  if (way && !o) T(_('WAY: ', 'WEG: ') + WAY.cost + _(' POINTS', ' PUNKTE'), X + Wp - 10, 214, 8, WAY.cost > free ? '#ff9a4d' : '#7dff8a', 'right');
+  const m = TV.msg || (why == 'way' ? WAY.L.length + _(' fields at once', ' Felder auf einmal') : why);
   if (m && m.length <= 25) T(m, X + 10, 219 + 7, 8, '#ff9a4d');
   else if (m) wrapIn(m, X + 10, 226, 25, '#ff9a4d');
-  btn(X, 260, Wp, 26, () => trAct(n.id), o ? _('UNLEARN', 'VERLERNEN') : _('LEARN', 'LERNEN') + (touch ? '' : ' (Enter)'), o ? '#8d99ae' : why ? '#5a4a8a' : '#34d399', o ? 'ban' : 'crit');
+  btn(X, 260, Wp, 26, () => trAct(n.id), o ? _('UNLEARN', 'VERLERNEN') : (why == 'way' ? _('LEARN THE WAY', 'WEG LERNEN') : _('LEARN', 'LERNEN')) + (touch ? '' : ' (Enter)'), o ? '#8d99ae' : why && why != 'way' ? '#5a4a8a' : '#34d399', o ? 'ban' : 'crit');
   btn(X, 292, 104, 24, trBuild, 'BUILD ' + (trOf(k).s + 1) + '/2', '#4de3ff');
-  btn(X + 112, 292, 104, 24, trReset, 'RESET', '#ff4d4d', 'dice');
+  btn(X + 112, 292, 104, 24, trReset, trUndo(k) ? _('UNDO', 'RÜCKGÄNGIG') : 'RESET', trUndo(k) ? '#7dff8a' : '#ff4d4d', trUndo(k) ? null : 'dice');
   padTag(X + 106, 292, 'START');
   padTag(X + 218, 292, 'BACK');
   padTag(X + Wp - 34, 34, 'X');
@@ -35298,6 +35380,9 @@ function drawCamp() {
   else if (gy == hy) golemCamp(hx + 172, gy);
   featCampDraw(hy);
   lagFront();
+  campSpot(150, hy - 44, 48, 42, () => campTap('fire', 174, hy - 26, 's'));
+  if (golemOn(CHAR)) campSpot(hx + 160, gy - 40, 32, 38, () => campTap('gol', hx + 173, gy - 40, 'h'));
+  campTapDraw();
   campTalk();
   campShelfTip(keep);
   mpFly();
