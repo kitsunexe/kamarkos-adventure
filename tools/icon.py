@@ -41,11 +41,23 @@ layer = Image.new('RGBA', (432, 432))
 layer.alpha_composite(scaled(mono, 192), (120, 120))
 layer.save(os.path.join(res, 'icon_mono.png'))
 
-# Home screen widget: no background, but an outline of four dots instead of one, and no empty edge around it
-thick = Image.new('RGBA', (68, 68))
-for y in range(-3, 4):
-    for x in range(-3, 4):
-        if x * x + y * y <= 10:
-            thick.paste((11, 9, 20, 255), (x + 2, y + 2), full.getchannel('A'))
-thick.alpha_composite(full, (2, 2))
-thick.resize((544, 544), Image.NEAREST).save(os.path.join(res, 'widget.png'))
+# Home screen widget: no background, but a thick outline in two tones, nearly black around dark violet.
+# It is built from blocks of 2 x 2 dots, each tone is two blocks wide.
+n = 44
+alpha = Image.new('L', (2 * n, 2 * n))
+alpha.paste(full.getchannel('A'), (12, 12))
+solid = [(x, y) for y in range(n) for x in range(n) if alpha.crop((2 * x, 2 * y, 2 * x + 2, 2 * y + 2)).getbbox()]
+blocks = Image.new('RGBA', (n, n))
+for reach, tone in ((4, (4, 9, 13, 255)), (2, (19, 13, 27, 255))):
+    for x, y in solid:
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                if dx * dx + dy * dy <= (reach + .25) ** 2:
+                    blocks.putpixel((x + dx, y + dy), tone)
+widget = blocks.resize((2 * n, 2 * n), Image.NEAREST)
+widget.alpha_composite(full, (12, 12))
+left, top, right, bottom = widget.getbbox()
+side = max(right - left, bottom - top)
+square = Image.new('RGBA', (side, side))
+square.paste(widget.crop((left, top, right, bottom)), ((side - right + left) // 2, (side - bottom + top) // 2))
+square.resize((side * 6, side * 6), Image.NEAREST).save(os.path.join(res, 'widget.png'))
