@@ -8,7 +8,10 @@ begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; }
 wait_for() { for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$2.log; grep -q "$1" test-out/$2.log && return 0; sleep 2; done; cat test-out/$2.log; echo "missing: $1"; exit 1; }
 shot() { adb exec-out screencap -p > test-out/$1.png; }
 
-adb install release/KamarkosAdventure.apk
+# over the first public app: works only while key and version code fit
+curl -sSLfo /tmp/first.apk https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure.apk
+adb install /tmp/first.apk
+adb install -r release/KamarkosAdventure.apk
 begin; wait_for 'start game' finished; sleep 15; shot finished
 adb shell input keyevent 4; sleep 1; shot back
 adb uninstall $APP
