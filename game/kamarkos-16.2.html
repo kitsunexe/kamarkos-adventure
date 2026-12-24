@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.0</title>
+<title>Kamarkos' Adventures 16.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -22175,6 +22175,39 @@ function ultWhite(im) {
  
 let PRAC = null;
  
+const BOSS_TIP = {
+  ka_minotaur: ['It charges in a straight line. Step aside, then strike it.', 'Er stürmt geradeaus. Weich zur Seite aus und triff ihn danach.'],
+  ka_cycking: ['First a straight cross burns, then a slanted one. Change places in time.', 'Erst brennt ein gerades Kreuz, dann ein schräges. Wechsle rechtzeitig.'],
+  ka_dragon: ['First these strips burn, then the ones between. Step over in between.', 'Erst brennen die einen Streifen, dann die anderen. Wechsle dazwischen.'],
+  ka_lich: ['The cage of bones leaves one side open. That is your way out.', 'Der Knochenkäfig lässt eine Seite offen. Dort kommst du heraus.'],
+  nb_candle: ['Its arms of fire turn. Stay in the gap and walk along.', 'Seine Feuerarme drehen sich. Bleib in der Lücke und lauf mit.'],
+  nb_hydra: ['Its gold lands where you stand and stays hot. Keep moving.', 'Ihr Gold landet, wo du stehst, und bleibt heiß. Bleib in Bewegung.'],
+  nb_mold: ['The rot blooms twice, in new places. Step onto free ground each time.', 'Die Fäulnis blüht zweimal, immer woanders. Such jedes Mal freien Boden.'],
+  nb_abbot: ['His wall of sound has a gap. Stand before it early.', 'Seine Klangwand hat eine Lücke. Stell dich früh davor.'],
+  nb_digger: ['When he sinks, keep running. He breaks out where you stand.', 'Versinkt er, lauf weiter. Er bricht dort hervor, wo du stehst.'],
+  nb_spider: ['Her web holds you while she leaps. Stay beside the threads.', 'Ihr Netz hält dich fest, während sie springt. Bleib neben den Fäden.'],
+  nb_golem: ['The lightning walks to you on three paths. Stand between them.', 'Der Blitz wandert auf drei Wegen zu dir. Stell dich dazwischen.'],
+  nb_witch: ['First these bands break, then the others. Change sides after the first.', 'Erst brechen die einen Bänder, dann die anderen. Wechsle nach dem ersten.'],
+  bm_asmodi: ['He stabs again and again where you stand. Run in a curve until he rests.', 'Er sticht oft dorthin, wo du stehst. Lauf im Bogen, bis er rastet.'],
+  bm_belial: ['It hits close to him first, then further out. Step in after the first blow.', 'Erst trifft es nah bei ihm, dann weiter außen. Geh dann zu ihm hinein.'],
+  bm_astaroth: ['After the straight light comes the slanted one. Move on both times.', 'Nach dem geraden Strahl kommt der schräge. Geh beide Male weiter.'],
+  bm_diabolus: ['The trident leaves gaps, and then the gaps burn. Change at once.', 'Der Dreizack lässt Lücken. Danach brennen die Lücken: gleich wechseln.'],
+  bm_samael: ['He strikes left, right, and last at you. Wait, then step away.', 'Er schlägt links, dann rechts, zuletzt auf dich. Warte und geh dann weg.'],
+  bm_baal: ['Only the eye of the storm is calm, and it wanders. Walk with it.', 'Nur im Auge des Sturms ist es ruhig, und es wandert. Lauf mit.'],
+  bm_beelzebub: ['If his proboscis hits, he heals. Step sideways out of the line.', 'Trifft sein Rüssel, heilt er sich. Weich der Linie zur Seite aus.'],
+  bm_leviathan: ['Its rings close in on you. Get out before the last one falls.', 'Seine Ringe schließen sich um dich. Sei draußen, bevor der letzte fällt.'],
+  bm_behemoth: ['Lure it into a wall and it is dazed. When it dozes, hit it hard.', 'Lock ihn gegen die Wand, dann taumelt er. Döst er, schlag kräftig zu.'],
+  bm_mephisto: ['Everything burns but the door. Run to the free spot each time.', 'Alles brennt, nur die Tür nicht. Lauf jedes Mal zur freien Stelle.'],
+};
+ 
+function loseTip() {
+  const bt = BOSS_TIP[cause], d = bt || (sv.st.runs > 2 && MONK[cause] && MONK[cause].desc);
+  if (!d) return [];
+  const S_ = tl(d).split(/(?<=[.!?]) /);
+  while (S_.length > 1 && linesOf(S_.join(' '), 344).length > 2) S_.shift();
+  return linesOf(S_.join(' '), 344).slice(0, 2);
+}
+ 
 const lostTo = () => {
   const i = BOSSES.findIndex((b) => b.k === cause);
   return i >= 0 ? i : FEAT.near && DG && BOSSES[DG.boss] ? DG.boss : -1;
@@ -33817,19 +33850,178 @@ function lines(s, n) {
   if (l) out.push(l);
   return out;
 }
+ 
+ 
+const lagOn = (k) => ((sv.lg || {})[k] | 0) == 1; 
+const LAGD = {
+  kerzen: { p: 250, n: ['Candle Sconces', 'Wandkerzen'], d: ['Warm light beside the shelf', 'Warmes Licht am Regal'] },
+  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all four', 'In den Farben der vier'] },
+  wurm: { p: 550, n: ['Fireflies', 'Glühwürmchen'], d: ['They like it by the fire', 'Sie mögen es am Feuer'] },
+  matte: { p: 750, n: ['Great Rug', 'Großer Teppich'], d: ['Nobody sits on stone', 'Niemand sitzt auf Stein'] },
+  mond: { p: 1000, n: ['Moon Window', 'Mondfenster'], d: ['The moon looks in', 'Der Mond schaut herein'] },
+  feuer: { p: 1500, n: ["Hero's Fire", 'Heldenfeuer'], d: ['Burns in your colour', 'Brennt in deiner Farbe'] },
+};
+const lagR = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h));
+const lagGlow = (rgb, x, y, r, a) => {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  glowAt(rgb, x, y, r, a);
+  g.restore();
+};
+const lagDraw = {
+ 
+  kerzen(x, y) {
+    const t = opt.calm ? 0 : (P.t * 8) | 0;
+    lagGlow('255,170,80', x, y - 14, 70 + 3 * Math.sin(P.t * 6 + x), 0.3);
+    lagR('#07050e', x - 12, y, 24, 6), lagR('#07050e', x - 3, y + 4, 6, 10);
+    lagR('#4a4658', x - 10, y + 2, 20, 2), lagR('#7a7690', x - 10, y + 2, 20, 1), lagR('#4a4658', x - 1, y + 4, 2, 8);
+    [-8, 0, 8].forEach((a, i) => {
+      const h = [9, 13, 7][i], f = (t + i * 3 + (x | 0)) & 3;
+      lagR('#07050e', x + a - 3, y - h - 1, 6, h + 2);
+      lagR('#efe2c4', x + a - 2, y - h, 4, h), lagR('#c4b08a', x + a + 1, y - h, 1, h), lagR('#fff8e6', x + a - 2, y - h, 1, 3);
+      lagR('#ff8a2a', x + a - 2, y - h - 5, 4, 4), lagR('#ffe070', x + a - 1, y - h - (f & 1 ? 7 : 6), 2, 5), lagR('#ffffff', x + a - 1, y - h - 3, 1, 2);
+    });
+  },
+ 
+  kette(x, y, w, n) {
+    const Y = (u) => y + Math.sin((((u * n) % 1) + (u >= 1 ? 1 : 0)) * Math.PI) * 9, m = n * 6;
+    for (let a = 0; a < w; a += 2) lagR('#07050e', x + a, Y(a / w) - 1, 2, 3);
+    for (let a = 0; a < w; a += 2) lagR('#6a5236', x + a, Y(a / w), 2, 1);
+    for (let i = 0; i <= n; i++) lagR('#07050e', x + (w * i) / n - 2, y - 3, 5, 5), lagR('#a8a4bc', x + (w * i) / n - 1, y - 2, 3, 3);
+    for (let i = 0; i < m; i++) {
+      const u = (i + 0.5) / m, k = CK_[i % 4], a = opt.calm ? 0.75 : Math.round((0.55 + 0.45 * Math.sin(P.t * 2.2 - i * 0.9)) * 8) / 8, X = Math.round(x + w * u), V = Math.round(Y(u)) + 2;
+      lagR('#07050e', X - 3, V - 1, 6, 8), lagR(mixC(HK[k][1], HK[k][0], a), X - 2, V, 4, 6), lagR(mixC(HK[k][0], '#ffffff', a * 0.7), X - 1, V + 1, 2, 3);
+      if (a > 0.7) lagGlow([1, 3, 5].map((q) => parseInt(HK[k][0].slice(q, q + 2), 16)).join(), X, V + 3, 20, (a - 0.6) * 0.8);
+    }
+  },
+ 
+  wurm(x, y, w, h, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, Math.sin(P.t * (0.7 + bedRnd(i, 1, 77) * 0.6) + i * 2.1)), t = opt.calm ? 0 : P.t;
+      if (a < 0.08) continue;
+      const X = x + w * (0.5 + 0.48 * Math.sin(t * (0.11 + bedRnd(i, 2, 77) * 0.12) + i * 1.7)), V = y + h * (0.5 + 0.48 * Math.sin(t * (0.17 + bedRnd(i, 3, 77) * 0.14) + i * 2.9));
+      lagGlow('200,255,110', X, V, 16, a * 0.5);
+      lagR(a > 0.6 ? '#f6ffc0' : '#b8e05a', Math.round(X / 2) * 2, Math.round(V / 2) * 2, 2, 2);
+    }
+  },
+ 
+  matte(x, y, w, h) {
+    lagR('#07050e', x - 1, y - 1, w + 2, h + 2);
+    lagR('#6a1626', x, y, w, h);
+    for (let b = 0; b < h; b += 2) for (let a = (b >> 1) & 1 ? 2 : 0; a < w; a += 6) lagR('#7c1c2e', x + a, y + b, 3, 1);
+    lagR('#c08a3a', x + 4, y + 2, w - 8, 1), lagR('#c08a3a', x + 4, y + h - 3, w - 8, 1), lagR('#c08a3a', x + 4, y + 2, 1, h - 4), lagR('#c08a3a', x + w - 5, y + 2, 1, h - 4);
+    for (let a = 14; a < w - 14; a += 18) {
+      const V = y + (h >> 1);
+      for (let j = -4; j <= 4; j++) lagR(Math.abs(j) < 2 ? '#e8b85a' : '#a8702a', x + a - 4 + Math.abs(j), V + j, 9 - Math.abs(j) * 2, 1);
+      lagR('#4a0e1a', x + a - 1, V - 1, 3, 3);
+    }
+    for (let b = 1; b < h; b += 3) lagR('#07050e', x - 5, y + b - 1, 5, 3), lagR('#d8b878', x - 4, y + b, 4, 1), lagR('#07050e', x + w, y + b - 1, 5, 3), lagR('#d8b878', x + w, y + b, 4, 1);
+  },
+ 
+  mond(x, y) {
+    const W_ = 40, H_ = 46, in_ = (j) => (j < 12 ? Math.round(Math.sqrt(Math.max(0, 1 - ((12 - j) / 12) ** 2)) * 17) : 17);
+    for (let j = 0; j < H_; j += 2) lagR('#07050e', x + W_ / 2 - in_(j) - 4, y + j - 2, in_(j) * 2 + 8, 4);
+    for (let j = 0; j < H_; j += 2) lagR('#5a5670', x + W_ / 2 - in_(j) - 3, y + j, in_(j) * 2 + 6, 2), lagR('#7c7894', x + W_ / 2 - in_(j) - 3, y + j, 1, 2);
+    for (let j = 2; j < H_ - 4; j += 2) lagR(mixC('#0c1030', '#2a3a78', j / H_), x + W_ / 2 - in_(j) + 1, y + j, in_(j) * 2 - 2, 2);
+    for (const [a, b, f] of [[10, 18, 0], [28, 12, 2], [12, 34, 4], [30, 32, 1], [22, 38, 3]]) lagR(Math.sin(P.t * 2 + f) > 0.2 || opt.calm ? '#ffffff' : '#8a94c8', x + a, y + b, 1, 1);
+    const mx = x + 21, my = y + 21;
+    for (let j = -7; j <= 7; j++) {
+      const q = Math.round(Math.sqrt(56 - j * j));
+      lagR('#e8ecff', mx - q, my + j, q * 2, 1);
+    }
+    lagR('#b8c0e4', mx - 4, my - 3, 3, 2), lagR('#b8c0e4', mx + 1, my + 1, 4, 3), lagR('#b8c0e4', mx - 2, my + 4, 2, 1);
+    const cx = opt.calm ? 6 : ((P.t * 2.5) % 60) - 18;
+    for (const [a, b, l] of [[0, 25, 14], [4, 23, 7]]) {
+      const x0 = Math.max(4, cx + a), x1 = Math.min(W_ - 4, cx + a + l);
+      if (x1 > x0) lagR('#4a5690', x + x0, y + b, Math.round(x1 - x0), 2);
+    }
+    lagR('#07050e', x + W_ / 2 - 1, y + 2, 2, H_ - 6), lagR('#07050e', x + 4, y + 28, W_ - 8, 2);
+    lagR('#07050e', x - 1, y + H_ - 4, W_ + 2, 6), lagR('#7c7894', x, y + H_ - 3, W_, 2), lagR('#5a5670', x, y + H_ - 1, W_, 2);
+    lagGlow('150,170,255', mx, my, 60, 0.22);
+  },
+};
+ 
+const LAGF = {};
+function lagFlames(k) {
+  if (LAGF[k]) return LAGF[k];
+  const [c, d, l] = HK[k], to = { R: mixC(d, '#0d0a1a', 0.45), r: d, F: c, Y: l, W: '#ffffff' }, rgb = (h) => [1, 3, 5].map((q) => parseInt(h.slice(q, q + 2), 16)), M = {};
+  for (const q in to) if (CFP[q] && CFP[q][0] == '#') M[rgb(CFP[q]).join()] = rgb(to[q]);
+  const Q = CFS.flames.map((im) => mk(im.width, im.height, (x) => {
+    x.drawImage(im, 0, 0);
+    const D = x.getImageData(0, 0, im.width, im.height), a = D.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const m = a[i + 3] && M[a[i] + ',' + a[i + 1] + ',' + a[i + 2]];
+      if (m) (a[i] = m[0]), (a[i + 1] = m[1]), (a[i + 2] = m[2]);
+    }
+    x.putImageData(D, 0, 0);
+  }));
+  Q.col = to, Q.rgb = rgb(c).join();
+  return (LAGF[k] = Q);
+}
+const fireOwn = () => (st == 'camp' && lagOn('feuer') ? lagFlames(CHAR) : null);
+ 
+function lagBack() {
+  if (lagOn('mond')) lagDraw.mond(20, 6);
+  if (lagOn('kette')) lagDraw.kette(2, 47, 340, 4);
+  if (lagOn('kerzen')) lagDraw.kerzen(14, 206), lagDraw.kerzen(330, 206);
+  if (lagOn('matte')) lagDraw.matte(12, 316, 320, 27);
+}
+const lagFront = () => lagOn('wurm') && lagDraw.wurm(6, 196, 336, 128, 12);
+function lagTab() {
+  sv.lg = sv.lg || {};
+  T(_('For the eye only. Nothing here makes you stronger.', 'Nur fürs Auge. Nichts davon macht dich stärker.'), W / 2, 85, 8, '#8d99ae', 'center');
+  Object.keys(LAGD).forEach((k, i) => {
+    const D = LAGD[k], v = sv.lg[k] | 0, x = 24 + (i % 3) * 200, y = 92 + ((i / 3) | 0) * 103, w = 192, h = 99, can = sv.pts >= D.p;
+    box(x, y, w, h, v == 1 ? '#ffe14d' : v ? '#7dff8a' : can ? '#4de3ff' : '#5a4a8a');
+ 
+    g.save();
+    g.beginPath(), g.rect(x + 5, y + 5, w - 10, 50), g.clip();
+    lagR('#1a1626', x + 5, y + 5, w - 10, 50);
+    for (let b = 0; b < 5; b++) for (let a = 0; a < 9; a++) lagR((a * 7 + b * 5) % 4 ? '#221d32' : '#262038', x + 6 + a * 24 - (b & 1) * 12, y + 6 + b * 11, 22, 9);
+    const m = x + w / 2;
+    if (k == 'kerzen') lagDraw.kerzen(m - 40, y + 38), lagDraw.kerzen(m + 40, y + 38);
+    else if (k == 'kette') lagDraw.kette(x + 8, y + 20, w - 17, 2);
+    else if (k == 'wurm') lagDraw.wurm(x + 10, y + 8, w - 20, 42, 9);
+    else if (k == 'matte') lagDraw.matte(x + 18, y + 18, w - 36, 27);
+    else if (k == 'mond') lagDraw.mond(m - 20, y + 7);
+    else {
+      if (!CFS) cfBuild();
+      const Q = lagFlames(CHAR), n = Math.floor(P.t * 11) % CFN;
+      lagGlow(Q.rgb, m, y + 36, 80, 0.3);
+      for (const im of [CFS.back, Q[n], CFS.front]) g.drawImage(im, Math.round(m - CFW), y + 56 - CFH * 2 + 6, CFW * 2, CFH * 2);
+    }
+    g.restore();
+    T(tl(D.n), x + 6, y + 68, 8, '#fff');
+    T(tl(D.d), x + 6, y + 80, 8, '#c9bfe0');
+    T(v == 1 ? _('SET UP', 'AUFGESTELLT') : v ? _('PUT AWAY', 'WEGGERÄUMT') : D.p + ' MP', x + 6, y + 94, 8, v == 1 ? '#ffe14d' : v ? '#7dff8a' : can ? '#ffe14d' : '#8d99ae');
+    BTN.push({
+      x, y, w, h,
+      fn: () => {
+        if (v) (sv.lg[k] = v == 1 ? 2 : 1), (shopMsg = tl(D.n) + ': ' + (v == 1 ? _('put away', 'weggeräumt') : _('set up', 'aufgestellt'))), sfx.sel && sfx.sel(), save();
+        else if (sv.pts >= D.p) {
+          sv.pts -= D.p, sv.lg[k] = 1;
+          MPK.box = [x, y, w, h, 0];
+          shopMsg = tl(D.n) + _(': now in the camp', ': jetzt im Lager');
+          sfx.lvl(), save();
+        } else shopMsg = _('Not enough MP', 'Zu wenig MP');
+      },
+    });
+  });
+}
 function shopTabs() {
   [
     [_('UPGRADES', 'VERBESSERUNG'), 0],
     [_('EQUIPMENT', 'AUSRÜSTUNG'), 1],
     [_('COMPANIONS', 'BEGLEITER'), 2],
+    [_('CAMP', 'LAGER'), 3],
   ].forEach(([l, i], j) => {
-    const x = 24 + j * 200,
+    const x = 24 + j * 150,
       y = 52,
-      w = 192,
+      w = 142,
       h = 20,
       s = shopTab == i,
       hv = hovered(x, y, w, h),
-      c = ['#ffe14d', '#ff9a4d', '#c084fc'][i];
+      c = ['#ffe14d', '#ff9a4d', '#c084fc', '#7dff8a'][i];
     g.fillStyle = '#07050e';
     g.fillRect(x - 1, y - 1 - (s ? 2 : 0), w + 2, h + 2 + (s ? 2 : 0));
     g.fillStyle = s ? mixC(c, '#130e26', 0.6) : hv ? '#231a40' : '#17112c';
@@ -33840,7 +34032,7 @@ function shopTabs() {
       g.fillStyle = c;
       g.fillRect(x, y + h - 1, w, 1);
     }
-    icon(['dice', 'bag', 'heal'][i], x + 8, y + 3 - (s ? 1 : 0), 1);
+    icon(['dice', 'bag', 'heal', 'dmg'][i], x + 8, y + 3 - (s ? 1 : 0), 1);
     T(l, x + w / 2 + 8, y + 14 - (s ? 1 : 0), 8, s ? '#fff' : '#8d99ae', 'center');
     BTN.push({
       x,
@@ -33886,7 +34078,8 @@ function drawShop() {
     mpFly();
     return;
   }
-  if (shopTab == 0)
+  if (shopTab == 3) lagTab();
+  else if (shopTab == 0)
     META.forEach((m, i) => {
       const lv = sv.up[m.k] | 0,
         x = 24 + (i % 3) * 200,
@@ -34833,6 +35026,7 @@ function campShelfTip(t) {
 function drawCamp() {
   titleBG();
   titleVeil();
+  lagBack();
   hdr(_('BASE CAMP', 'LAGER'));
   mpPill();
   const r = lastRun,
@@ -34888,6 +35082,7 @@ function drawCamp() {
   if (!golemOn(CHAR)) gqCamp(hx + 172, gy);
   else if (gy == hy) golemCamp(hx + 172, gy);
   featCampDraw(hy);
+  lagFront();
   campTalk();
   campShelfTip(keep);
   mpFly();
@@ -35579,7 +35774,7 @@ function padRepeat(now, dt) {
 }
  
 function padPages(d) {
-  if (st == 'shop') (shopTab = (shopTab + d + 3) % 3), (shopMsg = '');
+  if (st == 'shop') (shopTab = (shopTab + d + 4) % 4), (shopMsg = '');
   else if (st == 'ach') achPg = (achPg + d + Math.ceil(A_.length / 14)) % Math.ceil(A_.length / 14);
   else if (st == 'hist') histPg += d;
   else if (st == 'bes') {
@@ -35831,16 +36026,6 @@ function endBoard(X, hx) {
     heartRow(w.l, X + 342, y);
   });
  
-  const tip = st == 'over' && L.length < 4 && Y + 21 + L.length * 12 < 256 && MONK[cause] && MONK[cause].desc;
-  if (tip) {
- 
-    const S_ = tl(tip).split(/(?<=[.!?]) /);
-    while (S_.length > 1 && linesOf(S_.join(' '), 330).length > 2) S_.shift();
-    const q = linesOf(S_.join(' '), 330).slice(0, 2), y = 276 - (q.length - 1) * 12;
-    g.fillStyle = '#2a1d4a', g.fillRect(X + 10, y - 14, 332, 1);
-    q.forEach((s, i) => T(s, X + 10, y + i * 12, 8, '#ff9a4d'));
-  }
- 
   const V = hLvl(CHAR);
   T(CHARS[CHAR].n, hx + 1, 315, 16, '#07050e', 'center');
   T(CHARS[CHAR].n, hx, 314, 16, '#fff', 'center');
@@ -36004,7 +36189,8 @@ function drawLose() {
   g.globalAlpha = 1;
   titleVeil();
   ribbon(452, 12, 'GAME OVER', 16, '#ffd0d0', '#6a1626');
-  T(_('Defeated by ', 'Besiegt von: ') + whoN(cause), 452, 56, 8, '#ff9a4d', 'center');
+  const by = _('Defeated by ', 'Besiegt von: ') + whoN(cause), left = FEAT.near ? (BOSS_TIP[cause] ? _(' (', ' (noch ') : _(' (boss: ', ' (Boss: noch ')) + FEAT.near + _('% left)', ' %)') : '';
+  T(by + (by.length + left.length < 44 ? left : ''), 452, 56, 8, '#ff9a4d', 'center');
   endBoard(X, hx);
   btn(X, 291, 136, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
   btn(X + 144, 291, 116, 30, runAgain, _('AGAIN (R)', 'NOCHMAL (R)'), hc(), 'stairs');
@@ -36012,14 +36198,13 @@ function drawLose() {
   const pb = lostTo();
   if (pb >= 0) btn(10, 10, 122, 24, () => pracStart(CHAR, pb), _('PRACTISE', 'BOSS ÜBEN'), '#ff9a4d', 'skull');
  
-  const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = [];
-  if (FEAT.near) a.push(_('The boss had only ', 'Der Boss hatte noch ') + FEAT.near + _('% left', ' %'));
-  else if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
+  const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = loseTip(), nt = a.length;
+  if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
   if (lk) a.push(_('New hero: ', 'Neue Figur: ') + tl(CHARS[lk].ud));
   const na = achNear();
   if (na) a.push(_('Achievement ', 'Erfolg ') + na);
   if (L.l < HLV_MAX) a.push(L.n - L.x + _(' XP to level ', ' XP bis Stufe ') + (L.l + 1));
-  a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i ? '#8d99ae' : '#c9bfe0', 'center'));
+  a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i < nt ? '#ffb070' : i ? '#8d99ae' : '#c9bfe0', 'center'));
 }
  
 function achNear() {
@@ -36378,6 +36563,7 @@ function cfBuild() {
 const CFE = []; 
 function fire(cx, by) {
   if (!CFS) cfBuild();
+  const own = fireOwn(), fc = own ? own.col : CFP;
   const S = 3,
     X = Math.round(cx - (CFW / 2) * S),
     Y = Math.round(by - (CFH - 1) * S),
@@ -36385,11 +36571,11 @@ function fire(cx, by) {
     fl = 1 + 0.05 * Math.sin(P.t * 7) + 0.04 * Math.sin(P.t * 17.3);
   g.save();
   g.globalCompositeOperation = 'lighter';
-  glowAt('255,120,40', cx, by - 46, 180 * fl, 0.36);
+  glowAt(own ? own.rgb : '255,120,40', cx, by - 46, 180 * fl, 0.36);
  
   for (const [rw, rh, a] of [[44, 5, 0.06], [35, 4, 0.06], [26, 3, 0.06]]) {
     g.globalAlpha = a * fl;
-    g.fillStyle = '#ff7a2a';
+    g.fillStyle = own ? fc.F : '#ff7a2a';
     for (let j = -rh; j <= rh; j++) {
       const w = Math.round(rw * Math.sqrt(Math.max(0, 1 - (j * j) / (rh * rh + 1))));
       g.fillRect(Math.round(cx) - w * S, by - 9 + j * S, w * 2 * S, S);
@@ -36397,7 +36583,7 @@ function fire(cx, by) {
   }
   g.restore();
   g.globalAlpha = 1;
-  for (const im of [CFS.back, CFS.flames[n], CFS.front]) g.drawImage(im, X, Y, CFW * S, CFH * S);
+  for (const im of [CFS.back, (own || CFS.flames)[n], CFS.front]) g.drawImage(im, X, Y, CFW * S, CFH * S);
   const dt = Math.min(0.1, Math.max(0, P.t - (CFS.t || P.t)));
   CFS.t = P.t;
   if (R() < dt * 5) CFE.push({ x: 15 + R() * 12, y: 18 + R() * 8, l: 0, m: 0.9 + R() * 0.9, s: R() * 6 });
@@ -36408,7 +36594,7 @@ function fire(cx, by) {
       continue;
     }
     p.y -= 17 * dt;
-    g.fillStyle = p.l < 0.35 ? CFP.Y : p.l < 0.7 ? CFP.F : CFP.r;
+    g.fillStyle = p.l < 0.35 ? fc.Y : p.l < 0.7 ? fc.F : fc.r;
     g.fillRect(X + Math.round(p.x + Math.sin(p.l * 7 + p.s) * 2) * S, Y + Math.round(p.y) * S, S, S);
   }
 }
@@ -36599,7 +36785,7 @@ addEventListener('keydown', (e) => {
   } else if (st == 'shop') {
     if (k == 'escape') backSub();
     else if (k == 'arrowleft' || k == 'arrowright' || k == 'tab') {
-      shopTab = (shopTab + (k == 'arrowleft' ? 2 : 1)) % 3;
+      shopTab = (shopTab + (k == 'arrowleft' ? 3 : 1)) % 4;
       shopMsg = '';
     }
   } else if (st == 'bes') {
