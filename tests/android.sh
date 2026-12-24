@@ -10,6 +10,9 @@ shot() { adb exec-out screencap -p > test-out/$1.png; }
 
 # over the first public app: works only while key and version code fit
 curl -sSLfo /tmp/first.apk https://github.com/kitsunexe/kamarkos-adventure/releases/download/v1.0.0/KamarkosAdventure.apk
+# why the app is gone, if it is
+why() { [ $? = 0 ] && return; echo '--- failed'; adb shell dumpsys activity exit-info $APP | head -40; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE 'kamarkos|lowmemory|am_kill|am_proc_died|webview' | tail -60; }
+trap why EXIT
 adb install /tmp/first.apk
 adb install -r release/KamarkosAdventure.apk
 begin; wait_for 'start game' finished; sleep 15; shot finished
