@@ -29,6 +29,7 @@ adb shell svc wifi disable; adb shell svc data disable; sleep 3
 adb shell am force-stop $APP
 begin; wait_for "start game $LIVE" offline; sleep 10; shot offline
 node tests/android-page.mjs saved
+for i in 1 2 3 4 5 6 7 8; do adb shell am force-stop $APP; begin; wait_for "start game $LIVE" offline; sleep 10; echo "probe $i"; node tests/android-page.mjs saved; done
 # the widget: takes the numbers when the game goes to the background, shows them, and a tap brings the game back
 top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'; }
 adb shell input keyevent 3; sleep 3
