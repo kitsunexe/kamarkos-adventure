@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.0</title>
+<title>Kamarkos' Adventures 13.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4863,6 +4863,7 @@ function update(dt) {
   updateComps(dt);
   fmUpdate(dt);
   echUpd(dt);
+  avUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -7187,8 +7188,8 @@ function genFloor(fl) {
   if (fl >= 2) pool.push(shuffle(luv)[0].key);
   const mAll = MON.filter((m) => m.kind == 'mini' && !(DG && DG.usedMinis.includes(m.key))),
     mRing = mAll.filter((m) => BI.ring && m.ring == BI.ring),
-    minis = mRing.length ? mRing : mAll,
-    tier = BOSS_TIERS[Math.min(3, fl)] || BOSS_TIERS[3],
+    minis = avPick(mRing.length ? mRing : mAll, 'm', (m) => m.key, 3),
+    tier = avPick(BOSS_TIERS[Math.min(3, fl)] || BOSS_TIERS[3], 'b', (i) => BOSSES[i].k, 2),
     fresh = BOSSES.map((b, i) => i).filter((i) => !(P.bkl || []).slice(-12).some((q) => q[0] == BOSSES[i].k)),
     bi = FEAT.tower ? towerBoss() : fl < 4 ? tier[(R() * tier.length) | 0] : fresh[(R() * fresh.length) | 0],
     themes = shuffle(BI.th.slice()).slice(0, 2);
@@ -8885,7 +8886,8 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K = FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
+    K0 = FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K = avPick(K0, 'e', (k) => k, 3);
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
@@ -22124,6 +22126,31 @@ const echLight = (z, Ls, X0, Y0) => {
   const e = DG && DG.ech;
   if (e && DG.echR.z === z && e.k < 1.2) Ls.push([X0 + e.x, Y0 + e.y - 8, Math.round(86 * Math.min(1, e.t / 0.8) * (1 - e.k / 1.2))]);
 };
+ 
+const AV_N = { b: 8, m: 12, e: 7, r: 4 };
+let avT = 0;
+const avOf = (k) => (FEAT.av && FEAT.av[k]) || [];
+function avPick(L, k, key, min) {
+ 
+  for (let A = avOf(k); A.length; A = A.slice(1)) {
+    const q = L.filter((v) => !A.includes(key(v)));
+    if (q.length >= min) return q;
+  }
+  return L;
+}
+function avNote(k, v) {
+  const A = (sv.av = sv.av || {}), L = (A[k] || []).filter((q) => q !== v);
+  L.push(v);
+  A[k] = L.slice(-AV_N[k]);
+}
+function avUpd(dt) {
+  if ((avT -= dt) > 0 || !DG || FEAT.tower) return;
+  avT = 0.5;
+  if (!DG.avR) (DG.avR = 1), avNote('r', DG.bio || FEAT.bio);
+  if (FIGHT) for (const e of E) if (e.a && (e.boss || e.mini) && (DG.avS = DG.avS || new Set()) && !DG.avS.has(e.k)) DG.avS.add(e.k), avNote(e.boss ? 'b' : 'm', e.k);
+  const n = CUR && CUR.enc;
+  if (n && n.on && !n.avd) (n.avd = 1), avNote('e', n.k);
+}
 const FMS = []; 
 let FM_DG = null;
 function fmUpdate(dt) {
@@ -23656,6 +23683,12 @@ const bioOf = () => BIOMES[(DG && DG.bio) || FEAT.bio] || BIOMES.crypt;
 function bmBios() {
   return Object.keys(BIOMES).filter((k) => !BIOMES[k].from || (DG && DG.fl + 2 >= BIOMES[k].from));
 }
+ 
+function bioStart() {
+  if (!(sv.st.wins > 0) || PRAC || R() < 0.4) return 'crypt';
+  const ks = avPick(bmBios().filter((k) => k != 'crypt' && !BIOMES[k].from), 'r', (k) => k, 3);
+  return ks[(R() * ks.length) | 0];
+}
 function bioNext() {
   const ks = bmBios().filter((k) => k != 'crypt');
   return ks[(R() * ks.length) | 0];
@@ -23669,7 +23702,7 @@ function featPortals(rm) {
   }
   let ks = bmBios().filter((k) => k != 'crypt' && !FEAT.seen.includes(k));
   if (ks.length < 2) ks = bmBios().filter((k) => k != 'crypt' && k != FEAT.bio);
-  ROOM.route = shuffle(ks).slice(0, 2);
+  ROOM.route = shuffle(avPick(ks, 'r', (k) => k, 2)).slice(0, 2);
   placePortals(rm);
 }
 function placePortals(rm) {
@@ -24277,7 +24310,7 @@ function runWrite() {
   gem = Math.round(gem);
   const s = {
     v: 1, gv: FEAT.gv | 0, tw: FEAT.tower | 0, char: CHAR, pact: PACT, P: p, time, kills, xp, gem, lvl, need, pending, gold, sumW, paid, endless, bossIdx, act: ACTS,
-    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, ech: FEAT.ech, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
+    fl: DG.fl, seed: FEAT.seed, um: FEAT.um, stars0: FEAT.stars0, cage: FEAT.cage, cage2: FEAT.cage2, ech: FEAT.ech, av: FEAT.av, bio: DG.bio, seen: FEAT.seen, skip: FEAT.skip, pg: FEAT.paidGold,
     clr: DG.rooms.filter((r) => r.st == 2).map((r) => r.i), vis: DG.rooms.filter((r) => r.visited).map((r) => r.i), use, at: FEAT.safe,
     portal: !!ROOM.portal, route: ROOM.route || null, stars: DG.stars, lost: DG.lost, dt0: time - DG.t0,
     pk: PK.filter((q) => q.a && q.t != 'chest').map((q) => [q.t, Math.round(q.x), Math.round(q.y)]).concat(PK.filter((q) => q.a && q.t == 'chest').map((q) => ['chest', Math.round(q.x), Math.round(q.y), q.rare ? 1 : 0])),
@@ -24340,6 +24373,7 @@ function featStartRun() {
     FEAT.cage = s.cage || null;
     FEAT.cage2 = s.cage2 || null;
     FEAT.ech = s.ech || null;
+    FEAT.av = s.av || null;
     FEAT.skip = s.skip | 0;
     FEAT.paidGold = s.pg | 0;
     DG = { usedMinis: (s.um || []).slice(), stars: s.stars0 | 0 };
@@ -24347,6 +24381,7 @@ function featStartRun() {
     return;
   }
   runDrop();
+  FEAT.av = sv.av ? JSON.parse(JSON.stringify(sv.av)) : null;
   FEAT.ech = !FEAT.tower && sv.ech && CHARS[sv.ech.c] ? { ...sv.ech } : null;
   PACT = pactOn() ? Object.assign({}, sv.pact) : {};
   const h = CHARS[CHAR];
@@ -24365,7 +24400,7 @@ function featStartRun() {
  
   const sf = sv.pim && !FEAT.tower ? Math.max(0, Math.min(sv.sf | 0, maxStart())) : 0;
   FEAT.skip = sf;
-  FEAT.bio = FEAT.tower ? towerOf()[1] : sf ? bioNext() : 'crypt';
+  FEAT.bio = FEAT.tower ? towerOf()[1] : sf ? bioNext() : bioStart();
   if (FEAT.tower) ((pending += 4), (gold += 40), towerLvl());
   FEAT.seen = [FEAT.bio];
   if (sf) {
