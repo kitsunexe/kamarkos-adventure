@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.2</title>
+<title>Kamarkos' Adventures 13.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2500,8 +2500,9 @@ function layWant() {
     for (const k of CK_) if (TR['m_' + k] && campPlays(k)) o['m_' + k] = TR['m_' + k].v * (k == CHAR ? 0.6 : 0.34);
   } else if (st == 'title') {
     if (TR['m_' + CHAR]) o['m_' + CHAR] = TR['m_' + CHAR].v;
-  } else if (bwSolo()) {
-    if (TR['m_' + CHAR]) o['m_' + CHAR] = TR['m_' + CHAR].v * (runHeld() ? 0.4 : 0.8);
+  } else if (bwSolo() || rastNear(110)) {
+    if (bwSolo() && TR['m_' + CHAR]) o['m_' + CHAR] = TR['m_' + CHAR].v * (runHeld() ? 0.4 : 0.8);
+    if (rastNear(110) && TR['m_' + DG.rast.c]) o['m_' + DG.rast.c] = TR['m_' + DG.rast.c].v * (runHeld() ? 0.3 : bwSolo() ? 0.5 : 0.7);
   } else return st == 'play' ? {} : MU.lw || {};
   return o;
 }
@@ -2653,7 +2654,7 @@ function musicWant() {
   if (MU.hear) return MU.hear;
   if (!runOn()) return st == 'win' ? 'holy' : 'title';
   if (ROOM.type == 'boss' && (bossAlive || !ROOM.cleared)) return bossTr();
-  if (bwSolo()) return 'title';
+  if (bwSolo() || rastNear(110)) return 'title';
   if (ROOM.type == 'shop') return 'shop';
   if (ROOM.type == 'treasure' || ROOM.type == 'fountain') return 'holy';
   if (ROOM.type == 'altar') return 'altar';
@@ -4864,6 +4865,7 @@ function update(dt) {
   fmUpdate(dt);
   echUpd(dt);
   avUpd(dt);
+  rastUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -22151,6 +22153,71 @@ function avUpd(dt) {
   const n = CUR && CUR.enc;
   if (n && n.on && !n.avd) (n.avd = 1), avNote('e', n.k);
 }
+ 
+const RAST_MAX = 0.5;
+function rastSetup() {
+  DG.rast = { z: null, t: 0, on: 0, got: 0 };
+  if (FEAT.tower || PRAC || !DG.fl) return;
+  const h = (n) => bedRnd(DG.fl * 7 + n, Math.abs(FEAT.seed | 0) % 9973, 1400);
+  if (h(1) > 0.36) return;
+  const L = DG.rooms.filter((r) => (r.type == 'path' || r.type == 'check') && !r.enc && !r.cage && !r.wisp && !r.spring && !r.rift),
+    C = CK_.filter((k) => k != CHAR);
+  if (!L.length) return;
+  DG.rast.z = L[Math.floor(h(2) * L.length)];
+  DG.rast.c = C[Math.floor(h(3) * C.length)];
+}
+const rastHere = () => !!(DG && DG.rast && DG.rast.on && CUR === DG.rast.z && st != 'over'),
+  rastNear = (d) => rastHere() && encQuiet() && Math.hypot(P.x - DG.rast.x, P.y + 7 - DG.rast.y) < (d || 62);
+function rastUpd(dt) {
+  if (!DG || !DG.enc || st != 'play') return;
+  if (!DG.rast) rastSetup();
+  const o = DG.rast;
+  if (!o.z || CUR !== o.z || TRANS) return;
+  if (!o.on) {
+    if (zT < 0.3) return;
+    const s = bowlSpot(o.z);
+    if (!s) return void (o.z = null);
+    o.x = s[0] * RT + 8, o.y = s[1] * RT + 8, o.on = 1;
+  }
+  o.t += dt;
+ 
+  if (P.dash <= 0) for (const [a, r] of [[0, 17], [-30, 11]]) {
+    const dx = P.x - o.x - a, dy = (P.y + 7 - o.y) * 1.5, d = Math.hypot(dx, dy);
+    if (d < r) (P.x += (d ? dx / d : 1) * (r - d)), (P.y += (d ? dy / d : 0) * (r - d) / 1.5);
+  }
+  if (!rastNear() || !bwSolo() || o.got >= RAST_MAX || (P.sm || 0) >= 1) return;
+  const q = Math.min(dt / 14, RAST_MAX - o.got);
+  o.got += q;
+  smashCharge(smashNeed() * q);
+  if (o.got >= RAST_MAX) num(P.x, P.y - 30, _('Rested', 'Ausgeruht'), hc(2), true), spark(P.x, P.y - 6, hc(), 14);
+}
+function rastSorted(list, ox, oy) {
+  if (!rastHere()) return;
+  const o = DG.rast, x = Math.round(o.x - ox + W / 2), y = Math.round(o.y - oy + H / 2), a = Math.min(1, o.t / 0.5);
+  if (x < -90 || x > W + 90 || y < -60 || y > H + 90) return;
+  list.push([o.y + 1, () => {
+    if (!CFS) cfBuild();
+    g.globalAlpha = a;
+    for (const im of [CFS.back, CFS.flames[Math.floor(P.t * 11) % CFN], CFS.front]) g.drawImage(im, x - 21, y - 41);
+    g.globalAlpha = 1;
+  }]);
+  list.push([o.y + 2, () => {
+    const b = encQuiet(), i0 = b ? bwMusik(o.c, songT(o.c)) : bwRuhe(o.c, P.t), im = kamSeite(i0, true);
+    shadow(x - 30, y + 2, 10, 3, 0.34 * a);
+    g.save();
+    g.globalAlpha = a;
+    g.translate(x - 30, y - 7);
+    g.scale(-1, 1);
+    im.ox ? g.drawImage(im, -im.ox, 11 - im.height) : g.drawImage(im, -29, -35);
+    g.restore();
+    if (b) bwNotenK(x - 30, y - 28, o.c);
+    if (rastNear() && !bwSolo() && o.got < RAST_MAX && (P.sm || 0) < 1) T(_('Stand still to play along', 'Bleib stehen und spiel mit'), x, y + 22, 8, '#fff6e0', 'center');
+  }]);
+}
+const rastLight = (z, Ls, X0, Y0) => {
+  const o = DG && DG.rast;
+  if (o && o.on && o.z === z) Ls.push([X0 + o.x, Y0 + o.y - 12, Math.round(128 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
+};
 const FMS = []; 
 let FM_DG = null;
 function fmUpdate(dt) {
@@ -22701,6 +22768,7 @@ function drawLights(ox, oy) {
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
     echLight(z, Ls, X0, Y0);
+    rastLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
     if (z.deal) for (const s of z.deal) if (!s.taken) Ls.push([X0 + s.x, Y0 + s.y - 10, 50]);
     if (z.shop) {
@@ -22931,6 +22999,8 @@ function breakNear(x, y, rad, a, half) {
     for (let tx = t0; tx <= t1; tx++) {
       const i = ty * RW + tx;
       if (!ZP[i] || ZB[i] || !BREAK[ZP[i]]) continue;
+ 
+      if (rad > 200 && CUR && roomAt(tx, ty) !== CUR) continue;
       const px = tx * RT + 8,
         py = ty * RT + 8,
         d = Math.hypot(px - x, py - y);
@@ -31954,10 +32024,10 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > BW_SOLO && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates'].includes(CUR.enc.k) && !CUR.encDone);
  
-function bwNotenK(x, y) {
-  const C = BW_NOTE[CHAR] || BW_NOTK[CHAR],
+function bwNotenK(x, y, ch = CHAR) {
+  const C = BW_NOTE[ch] || BW_NOTK[ch],
     im = (C.im = C.im || C.map((c) => ol(mk(8, 10, (x, r) => [[1, 6, 3, 3], [4, 1, 1, 7], [5, 1, 2, 1], [6, 2, 1, 2]].forEach((q) => r(c, ...q))))));
   g.save();
   for (let k = 0; k < 3; k++) {
@@ -32477,6 +32547,7 @@ function draw() {
   toySorted(list, ox, oy);
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
+  rastSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
