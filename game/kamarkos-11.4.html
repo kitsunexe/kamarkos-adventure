@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 11.2</title>
+<title>Kamarkos' Adventures 11.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6012,7 +6012,7 @@ function golemLight(Ls, CS, X0, Y0) {
 const GQ_REACH = 4; 
 const GQ = {
   kam: [
-    { n: 1, w: 'smash', d: ['Ultimate beside the mound of earth', 'Ultimate neben dem Erdhügel'] },
+    { n: 1, w: 'smash', d: ['Use your ultimate beside the mound of earth', 'Setz deine Ultimate neben dem Erdhügel ein'] },
     { n: 5, w: 'kill', d: ['Fell 5 monsters beside the mound', 'Besiege 5 Monster neben dem Erdhügel'] },
     { n: 10, w: 'stay', d: ['Stay by the mound for 10 seconds of fighting', 'Bleib im Kampf 10 Sekunden beim Erdhügel'] },
   ],
@@ -8860,7 +8860,7 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K = FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
+    K = FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
@@ -8893,8 +8893,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -10294,6 +10294,208 @@ function glowFloor(e, ox, oy) {
   for (let i = 0; i < 3; i++) (g.fillStyle = '#0d0a1a'), g.fillRect(cx_ - 11 + i * 8, Math.round(Y0) + 83, 6, 6), (g.fillStyle = i < 3 - e.miss ? '#9af0c8' : '#3c3850'), g.fillRect(cx_ - 10 + i * 8, Math.round(Y0) + 84, 4, 4);
 }
  
+ 
+ENC_N.flame = { n: ['THE LAST FLAME', 'DIE LETZTE FLAMME'], d: ['Take the fire to the candles, a dash gets it through the wind', 'Bring das Feuer zu den Kerzen, ein Dash trägt es durch den Wind'], c: '#ffb45a' };
+const FLM_AT = [[-22, -14], [14, 28], [50, -10], [82, 20]], 
+  FLM_BOWL = -78,
+  FLM_NOTE = [62, 65, 69, 74],
+  FLM_ROW = [-32, -16, 0, 16, 32];
+ENCF.flame = {
+  go(e) {
+    const X = e.x * RT + 8, Y = e.y * RT + 8, s = P.x <= X ? 1 : -1;
+    Object.assign(e, { s, X, Y, bx: X + s * FLM_BOWL, by: Y, has: 0, miss: 0, gw: 0.6, gu: [], smoke: 0, cd: FLM_AT.map(([a, b]) => ({ x: X + s * a, y: Y + b, on: 0 })) });
+  },
+  out(e, z) {
+    e.has = 0;
+    e.miss++;
+    e.smoke = 1;
+    snd('flmOut', P.x, P.y);
+    for (let i = 0; i < 6; i++) spark(P.x + (R() - 0.5) * 10, P.y - 18, i & 1 ? '#a8a4bc' : '#6c6780', 1);
+    if (e.miss < 3) return num(P.x, P.y - 30, _('BLOWN OUT', 'AUSGEBLASEN'), '#ff9a8a', true);
+    num(P.x, P.y - 30, _('THE BOWL IS COLD', 'DIE SCHALE IST KALT'), '#c9bfe0', true);
+    const n = 2 * e.cd.filter((c) => c.on).length;
+    for (let i = 0; i < n; i++) drop(P.x + (R() - 0.5) * 36, P.y + 7 + (R() - 0.5) * 20, 'coin');
+    encNote(50, 0.4);
+    encEnd(e, z, false);
+  },
+  upd(e, dt, z) {
+    const fy = P.y + 7;
+    e.smoke = Math.max(0, e.smoke - dt);
+    if (!e.has) {
+      if (Math.hypot(P.x - e.bx, fy - e.by) < 20) {
+        e.has = 1;
+        snd('flmOn', P.x, P.y);
+        encNote(57, 0.3);
+        spark(P.x, P.y - 14, '#ffd35a', 6);
+        e.run = 1;
+      }
+    } else if (Math.hypot(P.x - e.X, fy - e.Y) > 190) e.has = 0; 
+ 
+    if (e.run && Math.hypot(P.x - e.X, fy - e.Y) < 190 && (e.gw -= dt) <= 0) {
+      const own = Math.max(-32, Math.min(32, Math.round((fy - e.Y) / 16) * 16)), n = DG.fl > 1 && R() < 0.4 ? 2 : 1;
+      let r = R() < 0.6 ? own : FLM_ROW[(R() * 5) | 0];
+      for (let i = 0; i < n; i++) {
+        e.gu.push({ x: e.X + e.s * 118, y: e.Y + r, w: 0.55, t: R() * 9 });
+        r = r > 0 ? r - 32 : r + 32;
+      }
+      snd('flmWind', e.X, e.Y);
+      e.gw = 0.95 - 0.1 * Math.min(3, DG.fl);
+    }
+    for (const q of e.gu) {
+      q.t += dt;
+      if (q.w > 0) {
+        q.w -= dt;
+        continue;
+      }
+      q.x -= e.s * (135 + 12 * Math.min(3, DG.fl)) * dt;
+      if (e.has && !q.hit && Math.abs(q.x - P.x) < 11 && Math.abs(q.y - fy) < 8) {
+        q.hit = 1;
+        if (P.dash > 0) spark(P.x, P.y - 14, '#fff6c8', 5);
+        else {
+          this.out(e, z);
+          if (z.encDone) return;
+        }
+      }
+    }
+    e.gu = e.gu.filter((q) => (q.x - e.X) * e.s > -118);
+    if (!e.has) return;
+    for (const c of e.cd) {
+      if (c.on || Math.hypot(P.x - c.x, fy - c.y) > 14) continue;
+      c.on = 1;
+      e.has = 0; 
+      const n = e.cd.filter((a) => a.on).length;
+      snd('flmOn', c.x, c.y);
+      encNote(FLM_NOTE[n - 1], 0.45);
+      spark(c.x, c.y - 24, '#ffd35a', 8);
+      if (n == 1) num(c.x, c.y - 34, _('THREE MORE', 'NOCH DREI'), '#ffb45a', true);
+      if (n == e.cd.length) return (e.gu = []), encEnd(e, z, true, e.X, e.Y);
+      return;
+    }
+  },
+};
+SD.flmWind = [['n', 500, 1100, 0.5, 0.05, 0, 1, 0.5], ['n', 900, 380, 0.5, 0.05, 0.4, 1, 0.5]];
+SD.flmOut = [['n', 2400, 500, 0.22, 0.14], ['t', 300, 140, 0.14, 0.05]];
+SD.flmOn = [['n', 420, 1900, 0.2, 0.12], ['t', 330, 520, 0.12, 0.05]];
+const FLM_P = {};
+ 
+const FLM_F = [
+  ['...m...', '...mm..', '..mmm..', '..mnmm.', '.mmnnm.', '.mnnnm.', '.mnwnm.', '..nwn..'],
+  ['....m..', '..mm...', '..mmm..', '.mmnm..', '.mnnmm.', '.mnnnm.', '.mnwnm.', '..nwn..'],
+  ['..m....', '..mm...', '.mmmm..', '.mnnm..', '.mmnnm.', '.mnnnm.', '.mnwnm.', '..nwn..'],
+];
+function flmPic(f) {
+  const id = CHAR + f;
+  if (FLM_P[id]) return FLM_P[id];
+  const c = FOGC[CHAR] || FOGC.kam, up = (k) => 'rgb(' + c.map((v) => Math.round(v + (255 - v) * k)).join() + ')', C = { m: up(0.12), n: up(0.55), w: '#fff8e0' };
+  return (FLM_P[id] = mk(9, 10, (x, r) => {
+    for (const o of [1, 0]) FLM_F[f].forEach((l, j) => [...l].forEach((ch, i) => {
+      if (ch == '.') return;
+      if (o) r('#0d0a1a', i, j + 1, 3, 1), r('#0d0a1a', i + 1, j, 1, 3);
+      else r(C[ch], i + 1, j + 1, 1, 1);
+    }));
+  }));
+}
+const flmNow = (t) => flmPic(((t * 9) | 0) % 3);
+ 
+function flmStand(kind) {
+  if (FLM_P[kind]) return FLM_P[kind];
+  const O = '#0d0a1a';
+  return (FLM_P[kind] = kind == 'stand' ? mk(13, 25, (x, r) => {
+    r(O, 4, 0, 5, 11), r('#efe6d0', 5, 1, 3, 9), r('#cbbfa2', 7, 2, 1, 8), r('#fffaf0', 5, 1, 1, 5), r('#a8997a', 5, 9, 3, 1), r('#efe6d0', 4, 4, 1, 4);
+    r(O, 1, 10, 11, 4), r('#6c6780', 2, 11, 9, 1), r('#4a4458', 2, 12, 9, 1), r('#a8a4bc', 3, 11, 3, 1);
+    r(O, 5, 13, 3, 9), r('#6c6780', 6, 14, 1, 8), r(O, 4, 16, 5, 3), r('#8a859c', 5, 17, 3, 1);
+    r(O, 1, 21, 11, 4), r('#56516a', 2, 22, 9, 1), r('#3c3850', 2, 23, 9, 1), r('#8a859c', 3, 22, 2, 1);
+  }) : mk(25, 21, (x, r) => {
+    r(O, 0, 3, 25, 6), r(O, 1, 2, 23, 9), r(O, 4, 10, 17, 3), r(O, 8, 12, 9, 6), r(O, 5, 17, 15, 4);
+    for (let j = 3; j < 12; j++) for (let i = 1; i < 24; i++) {
+      const w = j < 9 ? 11 : j == 9 ? 10 : j == 10 ? 8 : 7;
+      if (Math.abs(i - 12) > w) continue;
+      const n = bedRnd(i, j, 83);
+      r(j == 3 ? '#a8a2ba' : i < 5 ? '#8a859c' : i > 19 ? '#3c3850' : n > 0.8 ? '#8a859c' : n > 0.25 ? '#6c6780' : '#56516a', i, j, 1, 1);
+    }
+    r('#1c1424', 4, 4, 17, 2), r('#3a1a18', 5, 5, 15, 1), r('#e8703a', 7, 5, 3, 1), r('#e8703a', 13, 5, 4, 1);
+    r('#56516a', 9, 13, 7, 5), r('#6c6780', 9, 13, 2, 5), r('#3c3850', 14, 13, 2, 5);
+    r('#6c6780', 6, 18, 13, 1), r('#4a4458', 6, 19, 13, 1), r('#a8a2ba', 7, 18, 4, 1);
+  }));
+}
+ 
+const FLM_CURL = ['..###..', '.#...#.', '.#....#', '..#...#', '......#', '.....##', '#####..'];
+function flmGust(x, y, s, t, a) {
+  const wave = (i, k) => Math.round(Math.sin(i * 0.2 - t * 8 + k * 0.6) * 2);
+  for (const o of [1, 0]) for (let k = 0; k < 3; k++) {
+    const L = [30, 40, 26][k], y0 = y - 13 + k * 8;
+    for (let i = 0; i < L; i += 2) {
+      const h = i < L * 0.55 ? 2 : 1, q = a * (i < L * 0.6 ? 1 : 1.6 * (1 - i / L) + 0.15);
+      g.globalAlpha = o ? q * 0.55 : q;
+      g.fillStyle = o ? '#141826' : i < 8 ? '#ffffff' : k == 1 ? '#d4e2f6' : '#b4c6e2';
+      const X = x + s * (i - 2) - (s < 0 ? 2 : 0), Y = y0 + wave(i, k);
+      if (o) g.fillRect(X, Y - 1, 2, h + 2);
+      else g.fillRect(X, Y, 2, h);
+    }
+    if (k == 1) continue;
+    const Y = y0 + wave(0, k) - (k ? 0 : 5);
+    FLM_CURL.forEach((l, j) => [...l].forEach((c, i) => {
+      if (c != '#') return;
+      const X = x - s * (i + 1) - (s > 0 ? 0 : 1), v = k ? 6 - j : j;
+      g.globalAlpha = o ? a * 0.55 : a;
+      g.fillStyle = o ? '#141826' : '#eef5ff';
+      if (o) g.fillRect(X - 1, Y + v - 1, 3, 3);
+      else g.fillRect(X, Y + v, 1, 1);
+    }));
+  }
+  g.globalAlpha = a;
+  for (let i = 0; i < 4; i++) {
+    const X = Math.round(x + s * (6 + i * 9) + Math.cos(t * 7 + i * 2) * 4), Y = Math.round(y - 5 + Math.sin(t * 8 + i * 2.4) * 10), f = ((t * 10 + i) | 0) & 1;
+    g.fillStyle = '#0d0a1a', g.fillRect(X - 1, Y - 1, f ? 5 : 4, f ? 4 : 5);
+    g.fillStyle = i & 1 ? '#c98a4a' : '#9a6a3a', g.fillRect(X, Y, f ? 3 : 2, f ? 2 : 3);
+    g.fillStyle = '#e8b878', g.fillRect(X, Y, 1, 1);
+  }
+  g.globalAlpha = 1;
+}
+function flameSorted(e, list, ox, oy) {
+  const SX = (x) => Math.round(x - ox + W / 2), SY = (y) => Math.round(y - oy + H / 2), done = CUR.encDone, cold = e.miss >= 3,
+    shade = (x, y, w) => ((g.fillStyle = 'rgba(0,0,0,.4)'), g.fillRect(x - (w >> 1), y, w, 3), g.fillRect(x - (w >> 1) + 2, y + 3, w - 4, 1));
+  list.push([e.by + 2, () => {
+    const x = SX(e.bx), y = SY(e.by);
+    shade(x, y, 21);
+    g.drawImage(flmStand('bowl'), x - 12, y - 18);
+    if (!cold) for (const [i, j, k] of [[-10, 0, 0], [1, 0, 1.7], [-5, 2, 0.8]]) g.drawImage(flmNow(P.t + k), x + i, y - 24 + j);
+ 
+    if (!done) for (let i = 0; i < 3; i++) (g.fillStyle = '#0d0a1a'), g.fillRect(x - 11 + i * 8, y + 6, 6, 6), (g.fillStyle = i < 3 - e.miss ? '#ffb45a' : '#3c3850'), g.fillRect(x - 10 + i * 8, y + 7, 4, 4);
+    if (!done && !e.has) {
+      const v = y - 36 + Math.round(Math.sin(P.t * 5) * 1.5);
+      for (let i = 0; i < 5; i++) (g.fillStyle = '#0d0a1a'), g.fillRect(x - 5 + i, v + i - 1, 11 - 2 * i, 3);
+      for (let i = 0; i < 4; i++) (g.fillStyle = '#ffb45a'), g.fillRect(x - 4 + i, v + i, 9 - 2 * i, 1);
+    }
+  }]);
+  e.cd.forEach((c, k) => list.push([c.y + 2, () => {
+    const x = SX(c.x), y = SY(c.y);
+    shade(x, y - 1, 11);
+    g.drawImage(flmStand('stand'), x - 6, y - 22);
+    if (c.on) g.drawImage(flmNow(P.t + k * 0.7), x - 4, y - 31);
+  }]));
+  if (e.has) list.push([P.y + 8, () => g.drawImage(flmNow(P.t), SX(P.x) - 4, SY(P.y) - (CHAR == 'lux' || CHAR == 'kam' ? 41 : 35) + Math.round(Math.sin(P.t * 4)))]);
+  if (!done) for (const q of e.gu) list.push([q.y + 6, () => {
+    if (q.w > 0) {
+ 
+      const u = 1 - q.w / 0.55;
+      for (const o of [1, 0]) for (let i = 0; i < 22; i++) {
+        const an = q.t * 10 + i * 0.42, d = 2 + i * 0.75 * (1.3 - 0.4 * u), x = SX(q.x + Math.cos(an) * d), y = SY(q.y - 5 + Math.sin(an) * d * 0.6);
+        g.globalAlpha = (0.35 + 0.65 * u) * (o ? 0.55 : 1);
+        g.fillStyle = o ? '#141826' : i & 1 ? '#b4c6e2' : '#eef5ff';
+        g.fillRect(x - o, y - o, 2 + 2 * o, 1 + 2 * o);
+      }
+      g.globalAlpha = 1;
+    } else flmGust(SX(q.x), SY(q.y), e.s, q.t, Math.min(1, (118 + (q.x - e.X) * e.s) / 40));
+  }]);
+}
+function flameLight(e, Ls, CS, X0, Y0) {
+  const c = (FOGC[CHAR] || FOGC.kam).join(), f = 0.9 + 0.1 * Math.sin(P.t * 13), p = (x, y, r, a) => (Ls.push([X0 + x, Y0 + y, r * f]), CS.push([c, X0 + x, Y0 + y, r * 0.8, a * f]));
+  if (e.miss < 3) p(e.bx, e.by - 14, 62, 0.3);
+  for (const q of e.cd) q.on ? p(q.x, q.y - 22, 64, 0.32) : Ls.push([X0 + q.x, Y0 + q.y - 10, 30]);
+  if (e.has) p(P.x, P.y - 14, 70, 0.34);
+}
+ 
 function encFloor(ox, oy) {
   const e = CUR && CUR.enc;
   if (e && e.on && e.k == 'pond' && e.wet) return pondFloor(e, ox, oy);
@@ -10350,6 +10552,7 @@ function encSorted(list, ox, oy) {
   if (e && e.on && e.k == 'bowl' && e.pins) return bowlSorted(e, list, ox, oy);
   if (e && e.on && e.k == 'brood' && e.ch) return broodSorted(e, list, ox, oy);
   if (e && e.k == 'glow') return;
+  if (e && e.on && e.k == 'flame' && e.cd) return flameSorted(e, list, ox, oy);
   if (!e || !e.on || CUR.encDone) return;
   if (e.k == 'pond') return pondSorted(e, list, ox, oy);
   encSorted2(e, list, ox, oy);
@@ -10435,8 +10638,9 @@ function encSorted(list, ox, oy) {
     }]);
 }
  
-function encLight(z, Ls, X0, Y0) {
+function encLight(z, Ls, X0, Y0, CS) {
   const e = z.enc;
+  if (e && e.on && e.k == 'flame' && e.cd) return flameLight(e, Ls, CS, X0, Y0);
   if (!e || !e.on || z.encDone) return;
   if (e.k == 'light') Ls.push([X0 + e.x, Y0 + e.y - 8, 90]);
   else if (e.k == 'thief') Ls.push([X0 + e.x, Y0 + e.y, 60]);
@@ -19151,6 +19355,19 @@ function numDraw(ox, oy, top) {
     a.Y = y;
     if (a.y - a.n.up < 14) a.n.up = a.y - 14;
   }
+ 
+  if (Math.abs(P.t - BBAR.at) < 0.2) {
+    const Z = ZOOM();
+    for (const a of L) {
+      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2;
+      if (Y > 28 && Y - a.z * Z < 63 && Math.abs(X - W / 2 - 14) < 90 + (a.w * Z) / 2) a.n.up = a.y - ((65 + a.z * Z - H / 2) / Z + H / 2);
+    }
+  }
+ 
+  for (const a of L) {
+    const Z = ZOOM(), Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2;
+    if (Y > 0 && Y - a.z * Z < 24 && Math.abs(X - W / 2) < 36 + (a.w * Z) / 2) a.n.up = a.y - ((26 + a.z * Z - H / 2) / Z + H / 2);
+  }
   for (let i = L.length - 1; i >= 0; i--) if (L[i].n.v === 0) g.drawImage(BLOCK_IC, Math.round(L[i].x - BLOCK_IC.width / 2), Math.round(L[i].y - L[i].n.up - 11)); else T('' + L[i].n.v, L[i].x, L[i].y - L[i].n.up, L[i].z, L[i].n.c, 'center');
 }
  
@@ -19482,7 +19699,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -19491,6 +19708,7 @@ const ENC_ICO = {
   bowl: ['.ww...w.w.', 'wwww..www.', 'kwkw...w..', 'wwww...r..', '.ww....w..', '.kw....r..', '......www.', '......w.w.'],
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
+  flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
   thief: ['..SSSS....', '.SSSSSS...', '.SkkkkS...', '.SykykS...', '.SSSSSS.tt', '..SSSS.ttt', '.SSSSSSttt', '.SSSSSSTtt', '..S..S.tt.'],
   sleeper: ['.....bbb..', '.......b..', '..sss.b...', '.sssssbbb.', '.skskss...', '.ssssss...', 'SsssssSS..', 'SssssssSS.', 'SSSSSSSSS.'],
   light: ['....b.....', '...bb.....', '...bbb....', '..bbwb.b..', '.bbwwbb...', '.bwwwwb...', '.bwwwwb...', '..bwwb....', '...bb.....'],
@@ -19504,7 +19722,7 @@ function encWon(k) {
   if (q[k] > 1) return;
   const all = n0 + 1 == ENC_ALL.length;
   if (all) sv.pts += 100;
-  TOASTS.push({ t: 4, n: all ? _('All nine encounters', 'Alle neun Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
+  TOASTS.push({ t: 4, n: all ? _('All ten encounters', 'Alle zehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
   save();
 }
 function encRow() {
@@ -19513,13 +19731,13 @@ function encRow() {
   g.fillStyle = '#3a2f5e';
   g.fillRect(20, 283, 336, 1);
   ENC_ALL.forEach((k, i) => {
-    const x = 158 + i * 22, y = 288, im = ENC_ICO[k], on = q[k];
+    const x = 148 + i * 21, y = 288, im = ENC_ICO[k], on = q[k];
     g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
-    g.fillRect(x, y, 20, 26);
-    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 20, 1);
+    g.fillRect(x, y, 19, 26);
+    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 19, 1);
     const w = im.width * 1.75, h = im.height * 1.75;
-    g.drawImage(on ? im : silOf(im), Math.round(x + 10 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
-    if (pointed(x, y, 20, 26)) s = on ? tl(ENC_N[k].n) : '???';
+    g.drawImage(on ? im : silOf(im), Math.round(x + 9.5 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
+    if (pointed(x, y, 19, 26)) s = on ? tl(ENC_N[k].n) : '???';
   });
   T(s ? shortN(s, 16) : _('ENCOUNTERS', 'BEGEGNUNGEN'), 24, 299, 8, '#ffe14d');
   T(n + '/' + ENC_ALL.length, 24, 311, 8, n == ENC_ALL.length ? '#7dff8a' : '#8d99ae');
@@ -22027,7 +22245,7 @@ function drawLights(ox, oy) {
   for (const z of VR) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
-    encLight(z, Ls, X0, Y0);
+    encLight(z, Ls, X0, Y0, CS);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
     if (z.deal) for (const s of z.deal) if (!s.taken) Ls.push([X0 + s.x, Y0 + s.y - 10, 50]);
     if (z.shop) {
@@ -23643,7 +23861,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 10;
+  FEAT.gv = s ? s.gv | 0 : 11;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   if (s) {
@@ -26505,7 +26723,7 @@ FEAT_ACH.push(
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
-  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 9, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
+  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 10, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.length, rew: 250, cur: () => BOSSES.filter((b) => besRec(b.k).k > 0).length },
   { k: 'minis', n: ['Pest Control', 'Kammerjäger'], d: ['Defeat 50 minibosses', 'Besiege 50 Minibosse'], goal: 50, rew: 60, cur: () => (sv.st.q || {}).mini | 0 },
@@ -31226,7 +31444,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > BW_SOLO && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > BW_SOLO && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y) {
   const C = BW_NOTE[CHAR] || BW_NOTK[CHAR],
@@ -31958,6 +32176,7 @@ function bbarBehind(e, n) {
   return hit(e.x, e.y, T_ ? T_.hh * 0.75 : 30, 14) || hit(P.x, P.y, 18, 9);
 }
 function drawBossBar(e) {
+  BBAR.at = P.t;
   const f = Math.max(0, e.hp / e.mhp), w = 176, hit = BBAR.v > f + 0.004 && BBAR.e === e && !opt.calm, sh = hit ? ((P.t * 40) | 0) & 1 : 0, x = W / 2 - 74, y = 36 + sh;
   if (BBAR.e !== e || BBAR.v < f) (BBAR.e = e), (BBAR.v = f);
   if (st == 'play') BBAR.v = Math.max(f, BBAR.v - FDT * Math.max(0.12, (BBAR.v - f) * 2.5));
