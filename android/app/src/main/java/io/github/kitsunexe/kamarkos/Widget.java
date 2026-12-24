@@ -18,7 +18,7 @@ import org.json.JSONException;
 public class Widget extends AppWidgetProvider {
     /** Asks the page for runs, wins and the longest run in seconds. Gives null while the game is still loading. */
     static final String ASK = "typeof sv == 'object' && sv && sv.st && typeof best == 'number' ? [sv.st.runs | 0, sv.st.wins | 0, best | 0] : null";
-    private static final int TEXT_FROM = 100; // dp, a lower widget shows only the picture
+    private static final int TEXT_FROM = 130; // dp, one cell is lower than that and shows only the picture
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -58,7 +58,7 @@ public class Widget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(c, 0, start, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         SharedPreferences p = stats(c);
         int best = p.getInt("best", 0), wins = p.getInt("wins", 0);
-        boolean text = p.getInt("runs", 0) > 0 && m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, TEXT_FROM) >= TEXT_FROM;
+        boolean text = p.getInt("runs", 0) > 0 && m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) >= TEXT_FROM;
         v.setViewVisibility(R.id.stats, text ? View.VISIBLE : View.GONE);
         if (text) v.setTextViewText(R.id.stats, c.getString(R.string.widget_stats, String.format(Locale.ROOT, "%d:%02d", best / 60, best % 60), wins));
         m.updateAppWidget(id, v);

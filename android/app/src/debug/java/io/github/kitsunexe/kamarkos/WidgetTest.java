@@ -28,7 +28,7 @@ public class WidgetTest extends Activity {
         host = new AppWidgetHost(this, 1);
         host.deleteHost();
         add(root, 170, 190);
-        add(root, 70, 70);
+        add(root, 80, 100); // one cell
         setContentView(root);
     }
 
