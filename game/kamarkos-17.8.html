@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.6</title>
+<title>Kamarkos' Adventures 17.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -967,7 +967,7 @@ const BS = [
     ['Archlich', 'Erzlich'],
   ];
 BS.forEach((b, i) => (BS[i] = ol(b)));
-const whoN = (k) => (k == 'glow' ? _('Burning', 'Brennen') : k == 'fire' ? _('Line of fire', 'Feuerlinie') : k == 'quake' ? _('Falling rocks', 'Fallende Felsen') : k == 'burst' ? _('Chain reaction', 'Kettenreaktion') : k == 'vents' ? _('Geyser', 'Geysir') : k == 'blade_env' ? _('Pendulum', 'Pendelklinge') : k == 'trap' ? _('Spike trap', 'Stachelfalle') : typeof MONK != 'undefined' && MONK[k] ? tl(MONK[k].name) : MONK && KA_KEY && KA_KEY[k] ? tl(MONK[KA_KEY[k]].name) : tl(EN[k] || EN.boss));
+const whoN = (k) => (k == 'glow' ? _('Burning', 'Brennen') : k == 'fire' ? _('Line of fire', 'Feuerlinie') : k == 'fuse' ? _('The keg', 'Das Pulverfass') : k == 'quake' ? _('Falling rocks', 'Fallende Felsen') : k == 'burst' ? _('Chain reaction', 'Kettenreaktion') : k == 'vents' ? _('Geyser', 'Geysir') : k == 'blade_env' ? _('Pendulum', 'Pendelklinge') : k == 'trap' ? _('Spike trap', 'Stachelfalle') : typeof MONK != 'undefined' && MONK[k] ? tl(MONK[k].name) : MONK && KA_KEY && KA_KEY[k] ? tl(MONK[KA_KEY[k]].name) : tl(EN[k] || EN.boss));
 const heartS = ol(
   mk(8, 8, (x, r) => {
     r('#d9435b', 0, 1, 3, 3);
@@ -3526,6 +3526,7 @@ function killE(e) {
   if (e.dy) return;
   e.dy = 0.18;
   kills++;
+  foeFell(e);
   wish('kill');
   if (e.boss) wish('boss');
   else if (e.mini) wish('mini');
@@ -11677,6 +11678,120 @@ function soulLight(CS, X0, Y0) {
 }
 SD.soulGet = [['s', 520, 1040, 0.16, 0.09, 0, 0.004, 0.2], ['s', 780, 1560, 0.2, 0.05, 0.05, 0.004, 0.25]];
 SD.soulBad = [['s', 300, 150, 0.3, 0.09, 0, 0.01, 0.2], ['t', 226, 112, 0.34, 0.04, 0.03, 0.01, 0.2]];
+ 
+ 
+Object.assign(PLANS, { fuse: { n: ['THE FUSE', 'DIE LUNTE'], c: '#ffb347', fl: 1, d: ['Take the keg and carry it into their midst', 'Nimm das Fass und trag es mitten unter sie'] } });
+const KEG = { on: 0, t: 0, o: null, me: 0, cd: 0, n: 2, x: 0, y: 0, rm: null, sp: 0 },
+  KEG_T = 5.5,
+  KEG_PIC = bedPic([
+    '......b.....',
+    '.....b......',
+    '..dwwbwwwd..',
+    '.dwlwwlwwwd.',
+    'hhhhhhhhhhhh',
+    'wllwwlwwwwwd',
+    'wllwrrrwwwwd',
+    'wllwrrrwwwwd',
+    'wllwwlwwwwwd',
+    'hhhhhhhhhhhh',
+    '.dwlwwlwwwd.',
+    '..dwwwwwwd..',
+  ], { d: '#5a2c1a', w: '#a8552c', l: '#d07a3c', h: '#9aa0b4', b: '#e8d8a8', r: '#d02a3a' });
+const kegOk = (e) => e.a && !e.dy && !e.under && !(e.sum > 0) && !e.boss && !e.slp;
+function kegGive(e, me) {
+  KEG.o = e;
+  KEG.me = me ? 1 : 0;
+  KEG.cd = 0.9;
+  snd('kegGo', P.x, P.y);
+  spark(me ? P.x : e.x, (me ? P.y : e.y) - 12, '#ffd34d', 6);
+}
+function kegUpd(dt) {
+  const rm = FIGHT;
+  if (!rm || rm.plan != 'fuse') return void (KEG.on = 0);
+  if (KEG.rm !== rm) Object.assign(KEG, { rm, on: 0, n: 1.6 });
+  if (!KEG.on) {
+    if ((KEG.n -= dt) > 0) return;
+ 
+    let b = null, bd = 0;
+    for (const e of E) {
+      if (!kegOk(e)) continue;
+      const d = Math.min(150, Math.hypot(e.x - P.x, e.y - P.y)) + R() * 20;
+      if (d > bd) (bd = d), (b = e);
+    }
+    if (!b) return void (KEG.n = 0.5);
+    Object.assign(KEG, { on: 1, t: KEG_T, sp: 0 });
+    return kegGive(b, 0);
+  }
+  KEG.t -= dt;
+  KEG.cd -= dt;
+ 
+  if (!KEG.me && KEG.o && !kegOk(KEG.o)) KEG.o = null;
+  if (KEG.me) (KEG.x = P.x), (KEG.y = P.y);
+  else if (KEG.o) (KEG.x = KEG.o.x), (KEG.y = KEG.o.y + KEG.o.foot - 7);
+  if (KEG.cd <= 0 && !KEG.me && Math.hypot(P.x - KEG.x, P.y - KEG.y) < (KEG.o ? KEG.o.r : 0) + 13) kegGive(null, 1);
+  else if (KEG.cd <= 0 && KEG.me) {
+    const e = E.find((e) => kegOk(e) && Math.hypot(e.x - P.x, e.y - P.y) < e.r + 11);
+    if (e) kegGive(e, 0);
+  }
+ 
+  if ((KEG.sp -= dt) <= 0) (KEG.sp = 0.12 + KEG.t * 0.09), snd('kegTick', KEG.x, KEG.y);
+  if (KEG.t > 0) return;
+  KEG.on = 0;
+  KEG.n = 2.4;
+  const [a, b] = tileOf(KEG.x, KEG.y + 7), X = a * RT + 8, Y = b * RT + 8, tiles = [];
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (!tileSolid(a + x, b + y, 'f') && roomAt(a + x, b + y) === rm) tiles.push([a + x, b + y]);
+  BMS.push({
+    tiles, t: 1, t0: 1, k: 'fuse', col: '#ff6a3a', boom: 1, keg: [X, Y],
+    fn: () => {
+      for (const e of E) if (kegOk(e) && inTiles(e.x, e.y + e.foot, X, Y, 2)) hitE(e, 26 + 13 * DG.fl + lvl * 3, 'fuse', Math.sign(e.x - X) * 120, Math.sign(e.y - Y) * 120);
+      for (let i = 0; i < 26; i++) spark(X + (R() - 0.5) * 70, Y + (R() - 0.5) * 60, ['#ffd34d', '#ff7a3a', '#8a7a68'][i % 3], 1);
+      breakNear(X, Y, 40);
+      shake = Math.max(shake, 5);
+    },
+  });
+}
+function kegPic(x, y, t, hot) {
+  const w = KEG_PIC.width, h = KEG_PIC.height, X = Math.round(x) - (w >> 1), Y = Math.round(y) - h;
+  g.drawImage(KEG_PIC, X, Y);
+ 
+  const f = (P.t * 14) | 0, sx = X + (w >> 1) + 1, sy = Y;
+  g.fillStyle = f & 1 ? '#ffd34d' : '#ff7a3a';
+  g.fillRect(sx - 1, sy - 1, 3, 3);
+  g.fillStyle = '#fff6c0';
+  g.fillRect(sx, sy, 1, 1);
+  g.fillRect(sx + (f % 3) * 2 - 2, sy - 2 - (f % 2), 1, 1);
+  if (hot && f & 1) {
+    g.fillStyle = 'rgba(255,240,190,.55)';
+    g.fillRect(X + 1, Y + 4, w - 2, h - 6);
+  }
+}
+ 
+function kegFloor(ox, oy) {
+  if (!KEG.on || !FIGHT || KEG.rm !== FIGHT) return;
+  const [a, b] = tileOf(KEG.x, KEG.y + 7), k = 1 - KEG.t / KEG_T;
+  tileSq(a, b, 0, 2, ox, oy, '#ff6a3a', 0.05 + 0.1 * k + (KEG.t < 1.6 && ((P.t * 8) | 0) & 1 ? 0.08 : 0), 0.35 + 0.4 * k);
+}
+function kegOver(ox, oy) {
+  const X0 = W / 2 - ox, Y0 = H / 2 - oy;
+  for (const b of BMS) if (b.keg) kegPic(b.keg[0] + X0, b.keg[1] + Y0 + 5, 0, 1);
+  if (!KEG.on || !FIGHT || KEG.rm !== FIGHT || sogAway()) return;
+  const o = KEG.o, held = KEG.me || o,
+    y = KEG.y + Y0 - (KEG.me ? 27 : o ? Math.max(12, o.h - 6) : -7) + (held ? Math.round(Math.sin(P.t * 7)) : 0),
+    x = KEG.x + X0;
+  kegPic(x, y, KEG.t, KEG.t < 1.6);
+ 
+  const n = Math.ceil((KEG.t / KEG_T) * 6);
+  g.fillStyle = '#0d0a1a';
+  g.fillRect(Math.round(x) - 10, Math.round(y) + 1, 20, 4);
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = n < 3 ? '#ff5a3a' : '#ffb347';
+    g.fillRect(Math.round(x) - 9 + i * 3, Math.round(y) + 2, 2, 2);
+  }
+}
+Object.assign(SD, {
+  kegGo: [['n', 900, 300, 0.09, 0.09, 0, 0.002, 0.1, 'lowpass'], ['t', 240, 170, 0.1, 0.05]],
+  kegTick: [['n', 5200, 3800, 0.03, 0.022, 0, 0.001, 0.03, 'highpass']],
+});
 const LIME_K = 2, 
   LIME_DM = 1.35;
 let shkNo = 0,
@@ -12287,6 +12402,7 @@ function envOver(ox, oy) {
   }
 }
 function planUpd(dt) {
+  kegUpd(dt);
   soulUpd(dt);
   const rm = FIGHT;
   if (!rm) return;
@@ -12379,7 +12495,7 @@ function planKill(e) {
 }
 function planFloor(ox, oy) {
   const rm = FIGHT;
-  if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy));
+  if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy), kegFloor(ox, oy));
   soulDraw(ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
@@ -21646,6 +21762,7 @@ function smashGo() {
   P.dash = 0;
   ULT = { P, h: CHAR, t: opt.calm ? ULT_IN - 0.4 : 0, m: ultDur(), nx: 0, L: [], G: [], S: [], x: P.x, y: P.y, k: 0, hit: new Map() };
   buzz(0.35, 1, [25, 45, 25, 45, 25, 45, 80]);
+  foesFeel(P.x, P.y, 'bang', 9, 1);
   snd('ult_in');
   snd('ult_' + CHAR);
 }
@@ -23258,8 +23375,38 @@ function feel(k, l, one) {
   L.forEach((c, i) => FEEL.set(c, { k, t: -0.13 * i - 0.05, l: l || 1.5, h: k == 'drop' || k == 'what' ? 0 : 1 }));
   snd(k == 'bang' ? 'feel_bang' : k == 'drop' ? 'feel_sad' : 'feel_joy', L[0].x, L[0].y, 0.8);
 }
+ 
+ 
+const FOEF = { rm: null, last: 0, n: 0, joy: 0 };
+const foeCan = (e) => e.a && !e.dy && !e.boss && !e.under && !(e.sum > 0) && !e.slp && !(e.arr > 0) && Math.abs(e.x - P.x) < 300 && Math.abs(e.y - P.y) < 170;
+function foeFeel(e, k, l, w) {
+  if (!foeCan(e) || FEEL.has(e)) return;
+  FEEL.set(e, { k, t: -(w || 0), l: l || 1.1, h: k == 'note' || k == 'bang' ? 1 : 0 });
+}
+ 
+function foesFeel(x, y, k, n, l) {
+  E.filter(foeCan).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, lowLv() > 1 ? 3 : n).forEach((e, i) => foeFeel(e, k, l, i * 0.05));
+}
+function foeFell(e) {
+  if (FIGHT && (e.elite || e.mini || e.lord)) foesFeel(e.x, e.y, 'drop', 7, 1.3);
+}
+function foeFeelUpd(dt) {
+  for (const e of E) {
+    const f = FEEL.get(e);
+    if (f && (!e.a || e.dy || (f.t += dt) > f.l)) FEEL.delete(e);
+  }
+  if (FOEF.joy > 0) FOEF.joy -= dt;
+  const rm = FIGHT;
+  if (!rm || rm.type == 'boss') return;
+  if (FOEF.rm !== rm) Object.assign(FOEF, { rm, last: 0, n: 0 });
+  let n = 0, o = null;
+  for (const e of E) if (e.a && !e.dy) n++, (o = e);
+  FOEF.n = Math.max(FOEF.n, n);
+  if (!FOEF.last && n == 1 && FOEF.n > 4 && !(rm.waves && rm.waves.length) && !o.mini && foeCan(o)) (FOEF.last = 1), foeFeel(o, 'drop', 1.6);
+}
 function feelUpd(dt) {
   if (st != 'play' || !DG) return;
+  foeFeelUpd(dt);
   for (const c of feelAll()) {
     const f = FEEL.get(c);
     if (f && (f.t += dt) > f.l) FEEL.delete(c);
@@ -23292,6 +23439,13 @@ function feelOver(ox, oy) {
       e = f.l - f.t, im = feelPic(f.k);
     if (e < 0.24 && ((e * 24) | 0) & 1) continue; 
     g.drawImage(im, x - 5, y - 11);
+  }
+  for (const e of E) {
+    const f = e.a && !e.dy && FEEL.get(e);
+    if (!f || f.t < 0) continue;
+    const u = f.l - f.t;
+    if (u < 0.24 && ((u * 24) | 0) & 1) continue;
+    g.drawImage(feelPic(f.k), Math.round(e.x - ox + W / 2) - 5, Math.round(e.y + e.foot + 3 - e.h - (e.hop || 0) - oy + H / 2) - feelHop(e) - 13 - (e.afx || e.elite || e.mini ? 12 : 0) - Math.round(Math.min(1, f.t * 5) * 3));
   }
 }
 const rastLight = (z, Ls, X0, Y0) => {
@@ -23981,6 +24135,7 @@ function drawLights(ox, oy) {
     encLight(z, Ls, X0, Y0, CS);
     if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
     if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
+    if (KEG.on && FIGHT && z === CUR) CS.push(['255,180,90', X0 + KEG.x, Y0 + KEG.y - 14, 34, 0.4]);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
     sleepLight(z, Ls, X0, Y0);
@@ -26878,6 +27033,7 @@ function afterSpawn(e) {
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = e.slp = e.wkT = 0;
+  FEEL.delete(e);
   e.stoT = 2;
   e.menT = 3;
   e.draT = 2.5;
@@ -32509,7 +32665,7 @@ function drawEnemy(e, ox, oy) {
   shadow(x, by - 1, Math.max(5, Math.round(e.w * 0.32)), 2, e.hop > 0 ? 0.18 : 0.3);
   if (e.sum > 0) summonRing(x, by, 1 - e.sum / 0.75, e.boss || e.mini ? 'ruby' : 'luvil');
   g.save();
-  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0) - (e.bh || 0)));
+  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0) - (e.bh || 0) - feelHop(e)));
   if (e.fx > 0) g.scale(-1, 1); 
   if (e.sum > 0) {
     const s = Math.max(0.05, Math.min(1, (0.75 - e.sum) / 0.55));
@@ -34231,6 +34387,7 @@ function draw() {
   toyOver(ox, oy);
   sleepOver(ox, oy);
   feelOver(ox, oy);
+  kegOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
@@ -34510,6 +34667,7 @@ function hitFrom(who) {
     if (d < bd) (bd = d), (b = e);
   }
   HITBY.e = b, HITBY.k = who, HITBY.t = b ? 0.8 : 0;
+  if (b && !(FOEF.joy > 0)) (FOEF.joy = 4), foeFeel(b, 'note', 1.2, 0.25);
 }
 function drawHitBy() {
   const e = HITBY.e;
