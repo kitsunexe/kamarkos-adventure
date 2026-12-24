@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.4</title>
+<title>Kamarkos' Adventures 16.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5916,6 +5916,7 @@ function golemSmash() {
 const golemMul = () => (GO && GO.p === P && GO.howl > 0 ? 0.15 : 0);
  
 function golemCamp(x, y) {
+  y -= campHop('gol');
   const D = GOLEMS[CHAR],
     t = P.t;
   if (!D) return;
@@ -12657,6 +12658,10 @@ function updateRoom(dt) {
       w.hit = 1;
       if (hurt(1, w.who)) applyFx(w.fx);
     }
+    if (!w.nb) {
+      w.nb = 1;
+      narbHit([tileOf(w.x, w.y)]);
+    }
     if (w.r > w.max) WAVES.splice(i, 1);
   }
  
@@ -14743,6 +14748,7 @@ function bmUpd(dt) {
       shake = Math.max(shake, 3 * opt.shake);
       sfx.hit();
     } else if (s.beam) sfx.zap();
+    if (!s.show && !s.haz) narbHit(s.tiles);
     for (const [a, b] of s.tiles) if (R() < 0.6) spark((a + R()) * RT, (b + R()) * RT, s.col, 1);
     let hit = s.tiles.some(([a, b]) => a == px && b == py) && hurt(1, s.k);
     if (hit) {
@@ -15703,6 +15709,7 @@ function updBossZones(dt) {
       if ((z.t -= dt) <= 0 && z.c.length) {
         z.web ? sfx.toss() : z.mk != null ? midZoneHit(z) : sfx.boom(P.x, P.y - 60);
         if (!z.web) shake = Math.max(shake, 3 * opt.shake);
+        if (!z.web) narbHit(z.c.map((q) => [q % RW, (q / RW) | 0]));
       }
       continue;
     }
@@ -23075,6 +23082,45 @@ function fmChron() {
 }
  
 const FM_WALK = { bat: 0.42, snail: 0.09, pig: 0.2, toad: 0.24, hedge: 0.22, bug: 0.34, skull: 0.26, wisp: 0.3 };
+ 
+const CTAP = { k: '', t: -9, say: '', st: -99, p: [] },
+  CTAP_S = { bat: 'squeak', snail: 'bubble', pig: 'gulp', toad: 'gulp', hedge: 'squeak', bug: 'rattle', skull: 'rattle', wisp: 'chime', hilde: 'anvil', ole: 'chime', mira: 'coin', pim: 'stepSoft', fire: 'crackle', gol: 'stepSoft' };
+ 
+function campTap(k, x, y, kind, col) {
+  if (P.t >= CTAP.t && P.t - CTAP.t < 0.18) return;
+  CTAP.k = k;
+  CTAP.t = P.t;
+  if (sfx[CTAP_S[k]]) sfx[CTAP_S[k]]();
+  for (let i = 0; i < (kind == 'h' ? 2 : kind == 's' ? 16 : 5); i++)
+    CTAP.p.push({ kind, col, x: x + (Math.random() - 0.5) * (kind == 's' ? 26 : 18), y: y - Math.random() * 6, vx: (Math.random() - 0.5) * (kind == 's' ? 70 : 16), vy: kind == 's' ? -60 - Math.random() * 70 : -22 - Math.random() * 14, t0: P.t + (kind == 'h' ? i * 0.14 : 0), l: 0.8 + Math.random() * 0.4 });
+  if (CTAP.p.length > 90) CTAP.p.splice(0, CTAP.p.length - 90);
+}
+ 
+function campHop(k) {
+  const t = P.t - CTAP.t;
+  if (CTAP.k != k || t < 0 || t > 0.62) return 0;
+  return t < 0.36 ? Math.round(Math.sin((t / 0.36) * Math.PI) * 9) : Math.round(Math.sin(((t - 0.36) / 0.26) * Math.PI) * 4);
+}
+const campSpot = (x, y, w, h, fn, front) => BTN[front ? 'unshift' : 'push']({ x, y, w, h, fn });
+function campTapDraw() {
+  const L = CTAP.p;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const q = L[i], t = P.t - q.t0;
+    if (t > q.l || t < -1) {
+      L.splice(i, 1);
+      continue;
+    }
+    if (t < 0) continue;
+    const x = Math.round(q.x + q.vx * t), y = Math.round(q.y + q.vy * t + (q.kind == 's' ? 60 * t * t : 0));
+    g.globalAlpha = Math.min(1, (q.l - t) * 3);
+    if (q.kind == 'h') g.drawImage(FM_HEART, x - FM_HEART.width, y - FM_HEART.height, FM_HEART.width * 2, FM_HEART.height * 2);
+    else {
+      g.fillStyle = q.kind == 's' ? (t < q.l * 0.4 ? '#ffe070' : '#ff7a2a') : q.col;
+      g.fillRect(x, y, 2, 2);
+    }
+  }
+  g.globalAlpha = 1;
+}
 function fmCamp(by) {
   const L = FMK.filter((k) => (sv.fm || {})[k]);
   L.map((k, i) => {
@@ -23082,6 +23128,8 @@ function fmCamp(by) {
       f = a - b, e = f * f * (3 - 2 * f), hop = !go || m.fly || k == 'snail' ? 0 : Math.abs(Math.sin(P.t * (k == 'toad' ? 5 : 9))) * (k == 'toad' ? 7 : 2);
     return { k, m, go, hop, x: 366 + (i + 0.5) * w + (e - 0.5) * Math.min(56, w * 0.8), y: by - ((i * 5) % 3) * 2, fx: u < 2 ? 1 : -1 };
   }).sort((p, q) => p.y - q.y).forEach((o) => {
+    o.hop += campHop(o.k);
+    campSpot(o.x - 13, o.y - 22, 26, 24, () => campTap(o.k, o.x, o.y - 20, 'h'));
     shadow(o.x, o.y, 11, 3, o.m.fly ? 0.28 : 0.42);
     fmPic(o.k, o.go || o.m.fly ? P.t : P.t * 0.3, o.x, o.y - o.hop - (o.m.fly ? 2 : 0), o.fx, 0, 2);
     if (o.k == fmFav()) g.drawImage(FM_HEART, Math.round(o.x) + 11, Math.round(o.y - o.hop - 22), FM_HEART.width * 2, FM_HEART.height * 2);
@@ -24036,6 +24084,7 @@ function updMarks(dt) {
     if ((m.t -= dt) > 0) continue;
     BMARK.splice(i, 1);
     if (m.kind == 'bolt') {
+      narbHit(m.tiles || []);
       RBOLT.push({ x: m.x, y: m.y, t: 0.28, s: 1 + ((R() * 997) | 0) });
       spark(m.x, m.y, '#ff4a3a', 10);
       spark(m.x, m.y, '#ffd0c8', 5);
@@ -25446,8 +25495,13 @@ function featCampDraw(hy) {
       t = P.t + x;
     campProp(prop, x, hy);
     shadow(x, hy - 2, 18, 4, 0.45);
-    npcPic(k, npcFrame(k, t), x, hy, 2);
+    npcPic(k, npcFrame(k, t), x, hy - campHop(k), 2);
     npcSpecks(k, x, hy, t);
+    campSpot(x - 17, hy - 56, 34, 56, () => {
+      campTap(k, x, hy - 54, 'n', NPCS[k].col);
+      CTAP.say = k;
+      CTAP.st = P.t;
+    }, 1);
   }
 }
 function campProp(k, x, by) {
@@ -25614,9 +25668,10 @@ function campTalk() {
   if (!sv.hist.length) return;
   const who = NK_.filter((k) => sv.npc[k]).map((k) => [k, talkOf(k)]).filter((q) => q[1]);
   if (!who.length) return;
-  const t = P.t / 6.5,
-    [k, s] = who[(t | 0) % who.length],
-    a = t % 1,
+  const own = P.t >= CTAP.st && P.t - CTAP.st < 6.1 && who.find((q) => q[0] == CTAP.say),
+    t = P.t / 6.5,
+    [k, s] = own || who[(t | 0) % who.length],
+    a = own ? (P.t - CTAP.st) / 6.5 : t % 1,
     L = lines(s, 35).slice(0, 3);
   if (a > 0.94) return;
   const x = CAMP_AT[k][0],
@@ -30576,6 +30631,81 @@ function stepFx(dt) {
     PRNT.push({ x: P.x, y: fy, s: SFX_.side, c: SFX_.col, t: 7, a: Math.min(0.6, 0.15 + SFX_.wet * 0.07), k: CHAR, fl: DG.fl });
   }
 }
+ 
+const NARB = [], 
+  NARB_P = [],
+  NARB_MAX = 14;
+let narbDG = null;
+ 
+function narbHit(L) {
+  if (narbDG !== DG) ((narbDG = DG), (NARB.length = 0));
+  const rm = FIGHT;
+  if (!rm || (rm.type != 'boss' && rm.type != 'mini') || !L.length) return;
+  const [a, b] = L[(Math.random() * L.length) | 0];
+  for (let j = -1; j < 2; j++)
+    for (let i = -1; i < 2; i++) {
+      const q = (b + j) * RW + a + i;
+      if (a + i < 0 || b + j < 0 || a + i >= RW || b + j >= WH || ZW[q] || ZL[q] || ZG[q] || roomAt(a + i, b + j) !== rm) return;
+    }
+  const x = a * RT + 8, y = b * RT + 8,
+    o = NARB.find((q) => Math.abs(q.x - x) < 44 && Math.abs(q.y - y) < 34);
+  if (o) {
+    if (time - o.t > 0.6 && Math.hypot(o.x - x, o.y - y) < 26) ((o.t = time), (o.lv = Math.min(3, o.lv + 1)));
+  } else if (NARB.length < NARB_MAX) NARB.push({ x, y, lv: 1, v: (Math.random() * 5) | 0, t: time });
+}
+ 
+function narbPic(lv, v) {
+  const k = (lv - 1) * 5 + v;
+  if (NARB_P[k]) return NARB_P[k];
+  const w = 48, h = 38, G = new Uint8Array(w * h), set = (x, y, c) => x >= 0 && y >= 0 && x < w && y < h && (c > G[y * w + x] || c == 9) && (G[y * w + x] = c);
+ 
+  const rx = 8 + lv * 2.3, ry = 5 + lv * 1.7, n = 9,
+    R0 = Array.from({ length: n }, (_, i) => 0.7 + bedRnd(i, v, 141) * 0.5);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = (x - 24) / rx, dy = (y - 18) / ry, u = ((Math.atan2(dy, dx) / PI2 + 1) % 1) * n, i = u | 0,
+        e = R0[i] + (R0[(i + 1) % n] - R0[i]) * (u - i), d = Math.hypot(dx, dy) / e;
+      if (d < 0.6) set(x, y, 3);
+      else if (d < 0.82) set(x, y, 2);
+      else if (d < 1) set(x, y, 1);
+    }
+ 
+  const m = 3 + lv;
+  for (let c = 0; c < m; c++) {
+    let a = ((c + bedRnd(c, v, 142) * 0.7) / m) * PI2, x = 24 + Math.cos(a) * rx * 0.7, y = 18 + Math.sin(a) * ry * 0.7;
+    const l = 6 + lv * 2 + bedRnd(c, v, 143) * 4;
+    for (let i = 0; i < l; i++) {
+      set(Math.round(x), Math.round(y), i < l * 0.5 ? 2 : 1);
+      if (i < l * 0.5) set(Math.round(x) + 1, Math.round(y), 1);
+      if (i && i % 4 == 0) a += (bedRnd(i + c * 13, v, 144) - 0.5) * 1.7;
+      x += Math.cos(a);
+      y += Math.sin(a) * 0.8;
+    }
+  }
+  return (NARB_P[k] = mk(w, h, (x, r) => {
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const c = G[j * w + i];
+        if (c) r(c == 3 ? 'rgba(9,6,16,.88)' : c == 2 ? 'rgba(9,6,16,.7)' : 'rgba(9,6,16,.46)', i, j, 1, 1);
+        else if (j && G[(j - 1) * w + i]) r('rgba(255,245,225,.3)', i, j, 1, 1); 
+      }
+ 
+    for (let i = 0; i < 1 + lv * 2; i++) {
+      const a = bedRnd(i, v, 145) * PI2, X = Math.round(24 + Math.cos(a) * (rx + 3 + bedRnd(i, v, 146) * 4)), Y = Math.round(18 + Math.sin(a) * (ry + 2 + bedRnd(i, v, 147) * 3)),
+        q = i % 3 ? 2 : 4;
+      r('#0d0a1a', X - 1, Y - 1, q + 2, (q > 2 ? 3 : 2) + 2);
+      r('#6f6a7a', X, Y, q, q > 2 ? 3 : 2);
+      r('#a39eae', X, Y, q - 1, 1);
+    }
+  }));
+}
+function narbDraw(ox, oy) {
+  if (narbDG !== DG) return;
+  for (const q of NARB) {
+    const X = Math.round(q.x - ox + W / 2) - 24, Y = Math.round(q.y - oy + H / 2) - 18;
+    if (X > -48 && Y > -38 && X < W && Y < H) g.drawImage(narbPic(q.lv, q.v), X, Y);
+  }
+}
 function printDraw(ox, oy, dt) {
   for (let i = PRNT.length - 1; i >= 0; i--) {
     const q = PRNT[i];
@@ -33422,6 +33552,7 @@ function draw() {
       tileSq(tx, ty, 0, Math.max(1, Math.floor(z.r / RT)), ox, oy, '#9ad8ff', 0.2 + 0.05 * Math.sin(P.t * 5), 0.75);
     }
   if (st == 'play') stepFx(FDT);
+  narbDraw(ox, oy);
   printDraw(ox, oy, st == 'play' ? FDT : 0);
   rsDraw(ox, oy, st == 'play' ? FDT : 0);
   for (let i = 0; i < GN; i++) {
@@ -35215,6 +35346,9 @@ function drawCamp() {
   else if (gy == hy) golemCamp(hx + 172, gy);
   featCampDraw(hy);
   lagFront();
+  campSpot(150, hy - 44, 48, 42, () => campTap('fire', 174, hy - 26, 's'));
+  if (golemOn(CHAR)) campSpot(hx + 160, gy - 40, 32, 38, () => campTap('gol', hx + 173, gy - 40, 'h'));
+  campTapDraw();
   campTalk();
   campShelfTip(keep);
   mpFly();
