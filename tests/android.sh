@@ -23,7 +23,17 @@ adb shell svc wifi disable; adb shell svc data disable; sleep 3
 adb shell am force-stop $APP
 begin; wait_for "start game $LIVE" offline; sleep 10; shot offline
 node tests/android-page.mjs saved
+# the widget: takes the numbers when the game goes to the background, shows them, and a tap brings the game back
+top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'; }
+adb shell input keyevent 3; sleep 3
+adb shell appwidget grantbind --package $APP --user 0
+adb shell am start -W -n $APP/.WidgetTest; sleep 5; shot widget
+adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml test-out/widget.xml
+grep -q '12:34' test-out/widget.xml || { echo 'no record in the widget'; exit 1; }
+read -r x y < <(node -e "const m = require('fs').readFileSync('test-out/widget.xml', 'utf8').match(/12:34[^>]*bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).slice(1).map(Number); console.log((m[0] + m[2]) >> 1, m[1] - 60)")
+adb shell input tap $x $y; sleep 5
+top | grep -q MainActivity || { top; echo 'the widget does not start the game'; exit 1; }
 ! grep -h 'E Kamarkos\|FATAL' test-out/*.log
 # small pictures in the log, for a look without downloading anything
 sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-convert test-out/finished.png test-out/back.png test-out/save.png test-out/offline.png -resize 760x -append -quality 60 test-out/all.jpg && echo "PICTURE $(base64 -w0 test-out/all.jpg)"
+convert test-out/finished.png test-out/back.png test-out/save.png test-out/offline.png test-out/widget.png -resize 760x -append -quality 60 test-out/all.jpg && echo "PICTURE $(base64 -w0 test-out/all.jpg)"

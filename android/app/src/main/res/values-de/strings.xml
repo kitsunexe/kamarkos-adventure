@@ -8,4 +8,6 @@
     <string name="save_name">Kamarkos Spielstand.txt</string>
     <string name="saved">Gespeichert</string>
     <string name="not_saved">Die Datei ließ sich nicht speichern</string>
+    <string name="widget_about">Startet das Spiel und zeigt deinen Rekord</string>
+    <string name="widget_stats">Rekord %1$s\nSiege %2$d</string>
 </resources>

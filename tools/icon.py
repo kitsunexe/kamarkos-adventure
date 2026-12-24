@@ -1,30 +1,45 @@
-# Draws the app icons from one frame of the hero: python3 tools/icon.py <Kamarkos.png>
-import sys
-from PIL import Image, ImageDraw
-f = Image.open(sys.argv[1]).convert('RGBA').crop((0, 0, 58, 46))
-f = f.crop(f.getbbox())
-def icon(size, pad, bg=True, round_=0):
-    n = 48
-    im = Image.new('RGBA', (n, n), (0, 0, 0, 0))
-    if bg:
-        px = im.load()
-        for y in range(n):
-            for x in range(n):
-                d = (((x - 23.5) ** 2 + (y - 25) ** 2) ** .5) / 29
-                k = max(0, 1 - int(d * 7) / 7)
-                px[x, y] = (int(13 + 95 * k), int(10 + 4 * k), int(26 + 8 * k), 255)
-        if round_:
-            m = Image.new('L', (n, n), 0)
-            ImageDraw.Draw(m).rounded_rectangle((0, 0, n - 1, n - 1), round_, fill=255)
-            im.putalpha(m)
-    h = f if pad else f.resize((f.width, f.height))
-    im.alpha_composite(h, ((n - h.width) // 2, (n - h.height) // 2))
-    return im.resize((size, size), Image.NEAREST if size % n == 0 else Image.LANCZOS)
-icon(768, 0, True, 8).save('desktop/build/icon.png')
-b = icon(256, 0, True, 8)
-b.save('desktop/build/icon.ico', sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
-# adaptive icon: the middle two thirds are always visible
-fg = Image.new('RGBA', (72, 72), (0, 0, 0, 0))
-fg.alpha_composite(f, ((72 - f.width) // 2, (72 - f.height) // 2))
-fg.resize((432, 432), Image.NEAREST).save('android/app/src/main/res/drawable/icon_front.png')
-print(f.size)
+# Draws the icons of both apps from the two 64 x 64 pictures in tools/icon: python3 tools/icon.py
+# skull-sword.png is the icon, skull.png stands in for it where 24 pixels or less are left.
+import os
+from PIL import Image
+
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+path = lambda *p: os.path.join(root, *p)
+full = Image.open(path('tools', 'icon', 'skull-sword.png')).convert('RGBA')
+head = Image.open(path('tools', 'icon', 'skull.png')).convert('RGBA')
+
+
+def scaled(im, n):
+    if n % im.width == 0:
+        return im.resize((n, n), Image.NEAREST)
+    # premultiplied, otherwise the transparent pixels darken the edge
+    return im.convert('RGBa').resize((n, n), Image.LANCZOS).convert('RGBA')
+
+
+# Windows and Linux: no background
+scaled(full, 1024).save(path('desktop', 'build', 'icon.png'))
+sizes = [scaled(head if n <= 24 else full, n) for n in (256, 128, 64, 48, 32, 24, 16)]
+sizes[0].save(path('desktop', 'build', 'icon.ico'), sizes=[i.size for i in sizes], append_images=sizes[1:])
+
+# Android: 108 dp at 4 pixels each. Launchers cut a shape out of the middle 72 dp,
+# three pixels per dot keep the tip of the sword and the pommel inside a circle of 66 dp.
+res = path('android', 'app', 'src', 'main', 'res', 'drawable-nodpi')
+os.makedirs(res, exist_ok=True)
+front = Image.new('RGBA', (432, 432))
+front.alpha_composite(scaled(full, 192), (120, 120))
+front.save(os.path.join(res, 'icon_front.png'))
+
+# Themed icons (Android 13): only the shape counts, dark pixels become holes
+mono = Image.new('RGBA', full.size)
+mono.putdata([(255, 255, 255, 255 if a and max(r, g, b) > 60 else 0) for r, g, b, a in full.getdata()])
+for x in range(17, 40):
+    for y in range(29, 41):  # the eyes glow, here they are holes too
+        r, g, b, a = full.getpixel((x, y))
+        if r > 150 and b < 130:
+            mono.putpixel((x, y), (0, 0, 0, 0))
+layer = Image.new('RGBA', (432, 432))
+layer.alpha_composite(scaled(mono, 192), (120, 120))
+layer.save(os.path.join(res, 'icon_mono.png'))
+
+# Home screen widget: the same picture without a background
+scaled(full, 512).save(os.path.join(res, 'widget.png'))
