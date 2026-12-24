@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 15.0</title>
+<title>Kamarkos' Adventures 15.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8638,6 +8638,20 @@ function enterRoom(rm, at) {
 const ROOM_NAME = { shop: ['MERCHANT', 'HÄNDLER'], altar: ['BLOOD ALTAR', 'BLUTALTAR'], fountain: ['HEALING SPRING', 'HEILQUELLE'], elite: ['CHALLENGE', 'HERAUSFORDERUNG'], mini: ['GUARDIAN', 'WÄCHTER'], check: ['BLESSING SHRINE', 'SEGENSSCHREIN'] },
   ROOM_COL = { shop: '#7dff8a', altar: '#ff4d4d', fountain: '#9ad8ff', elite: '#ff9a4d', mini: '#c084fc', check: '#fff6c8' };
 let roomBanner = null;
+ 
+let WAVE_T = -9;
+function waveGems() {
+  const rm = FIGHT;
+  if (!rm || rm.type == 'boss' || !(rm.wN > 1) || st == 'over') return;
+  const n = Math.max(rm.wN, rm.waves.length), cur = n - rm.waves.length - 1, x0 = Math.round(W / 2 - (n * 11 - 4) / 2);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 11, on = i == cur, last = i == n - 1,
+      c = i < cur ? ['#4a4458', '#2c2838'] : on ? (last ? ['#ff8a8a', '#e03a50'] : ['#fff6c0', '#ffd35a']) : last ? ['#8a4450', '#5c2834'] : ['#8a7848', '#5c4e30'],
+      pop = on && P.t - WAVE_T < 0.3 && !opt.calm ? 1 : 0;
+    for (let j = -4 - pop; j <= 4 + pop; j++) (g.fillStyle = '#0d0a1a'), g.fillRect(x + 3 - (4 + pop - Math.abs(j)), 27 + j, 2 * (4 + pop - Math.abs(j)) + 1, 1);
+    for (let j = -3 - pop; j <= 3 + pop; j++) (g.fillStyle = j < 0 || (on && ((P.t * 3) | 0) % 2) ? c[0] : c[1]), g.fillRect(x + 3 - (3 + pop - Math.abs(j)), 27 + j, 2 * (3 + pop - Math.abs(j)) + 1, 1);
+  }
+}
 function drawRoomBanner() {
   if (EVOB.list.length) return;
   if (!roomBanner || roomBanner.t <= 0) return;
@@ -12275,6 +12289,8 @@ function startFight(rm) {
   rm.st = 1;
   setGate(rm, true);
   rm.waves = fightPlan(rm, planWaves(rm));
+  rm.wN = rm.waves.length;
+  WAVE_T = -9;
   envStart(rm);
   toyStart(rm);
   rm.spawnT = 0.55;
@@ -12391,7 +12407,7 @@ function updateRoom(dt) {
     }
     if (f.spawnT > 0) {
       f.spawnT -= dt;
-      if (f.spawnT <= 0 && f.waves.length) spawnWave(f.waves.shift(), f);
+      if (f.spawnT <= 0 && f.waves.length) spawnWave(f.waves.shift(), f), (WAVE_T = P.t);
     } else {
       let alive = 0;
       for (const e of E) if (e.a && !e.dy) alive++;
@@ -23104,6 +23120,54 @@ function drawSorted(ox, oy, list) {
   list.sort((a, b) => a[0] - b[0]).forEach((o) => drawSafe(o[1]));
 }
  
+const BRL = { e: null, p: 0, k: 0, t: -9 };
+function bossRoomTick() {
+  const e = FIGHT && !finOn() ? E.find((q) => q.a && !q.dy && q.boss && !q.clone && BOSSES[q.bi]) : null;
+  if (e) {
+    const p = e.phase | 0;
+    if (BRL.e !== e || p < BRL.p) (BRL.p = p), (BRL.k = p);
+    else if (p > BRL.p) (BRL.p = p), (BRL.t = P.t);
+    BRL.e = e;
+    BRL.rgb = hexRgb(wutCol(e));
+  }
+  if (!e) BRL.e = null;
+ 
+  BRL.k += Math.max(-FDT * 0.8, Math.min(FDT * 1.6, (e ? BRL.p : 0) - BRL.k));
+  if (BRL.k < 0.02 && !e) BRL.k = 0;
+}
+const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+ 
+function bossGutter() {
+  const u = P.t - BRL.t;
+  if (u < 0 || u > 1.1 || opt.calm) return 1;
+  return u < 0.3 ? 1 - 0.75 * Math.min(1, u / 0.12) : u < 0.5 ? 0.25 + ((u - 0.3) / 0.2) * 1.1 : 1.35 - ((u - 0.5) / 0.6) * 0.35;
+}
+ 
+function bossTorch(rgb) {
+  const k = Math.round(Math.min(1, BRL.k * 0.5) * 6) / 6 * 0.85;
+  if (!k || !BRL.rgb) return rgb;
+  return rgb.split(',').map((v, i) => Math.round(+v + (BRL.rgb[i] - v) * k)).join(',');
+}
+function bossSparks(X0, Y0) {
+  const z = CUR, a = Math.min(1, BRL.k - 1);
+  if (!(a > 0) || !BRL.rgb || !z || z.type != 'boss') return;
+  const n = opt.calm ? 16 : 52, w = (z.w - 4) * RT, h = (z.h - 5) * RT;
+  for (let i = 0; i < n; i++) {
+    const t = P.t * (0.22 + (i % 4) * 0.05) + i * 0.37, u = t % 1, r = Math.floor(t) * 13 + i,
+      x = X0 + (z.x0 + 2) * RT + bedRnd(r, i, 91) * w + Math.sin(u * 6 + i) * 4, y = Y0 + (z.y0 + 3) * RT + bedRnd(r, i, 92) * h - u * 34;
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    g.globalAlpha = a * Math.sin(u * Math.PI);
+    g.fillStyle = 'rgb(' + (i % 3 ? BRL.rgb : BRL.rgb.map((v) => (v + 255) >> 1)).join(',') + ')';
+    g.fillRect(x | 0, y | 0, 1, i % 3 ? 2 : 3);
+  }
+  g.globalAlpha = 1;
+}
+ 
+function bossNight(rgb) {
+  const k = Math.round(Math.min(2, BRL.k) * 8) / 8 * 0.13;
+  return !k || !BRL.rgb ? rgb : rgb.split(',').map((v, i) => Math.round(+v + (BRL.rgb[i] - v) * k)).join(',');
+}
+ 
 const LC = mk(W / 2, H / 2, () => {});
 const lg = LC.getContext('2d');
 function drawLights(ox, oy) {
@@ -23115,11 +23179,13 @@ function drawLights(ox, oy) {
     Ls = [],
     TS = [],
     CS = [];
+  bossRoomTick();
+  const gut = bossGutter(), torch = bossTorch('255,140,60');
   Ls.push([P.x + X0, P.y + Y0 - 4, ROOM.darkA > 0.65 ? 104 : 130]);
   for (const ci of VC)
     for (const T0 of CTOR[ci])
       if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) {
-        Ls.push([X0 + T0[0] + 8, Y0 + T0[1] + 6, 112]);
+        Ls.push([X0 + T0[0] + 8, Y0 + T0[1] + 6, 112 * Math.min(1.15, 0.45 + 0.55 * gut)]);
         TS.push(T0);
       }
   for (let y = r0; y <= r1; y++)
@@ -23128,7 +23194,7 @@ function drawLights(ox, oy) {
         L = ZP[i] && !ZB[i] && PROP_LIGHT[ZP[i]];
       if (L) {
         Ls.push([X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.4]);
-        CS.push([L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15, 0.36]);
+        CS.push([BRL.k ? bossTorch(L[1]) : L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15, 0.36 * gut]);
       }
       if (ZL[i] && x % 3 == 1 && y % 2 == 0) {
         const F = liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq);
@@ -23174,7 +23240,7 @@ function drawLights(ox, oy) {
     }
   lg.globalCompositeOperation = 'source-over';
   lg.clearRect(0, 0, W, H);
-  lg.fillStyle = 'rgba(' + NIGHT[bioOf().k] + ',' + ROOM.darkA.toFixed(3) + ')';
+  lg.fillStyle = 'rgba(' + bossNight(NIGHT[bioOf().k]) + ',' + ROOM.darkA.toFixed(3) + ')';
   lg.fillRect(0, 0, W, H);
   lg.globalCompositeOperation = 'destination-out';
   for (const [x, y, r0] of Ls) {
@@ -23188,7 +23254,7 @@ function drawLights(ox, oy) {
   gg.globalAlpha = 1;
   gg.clearRect(0, 0, W, H);
   gg.globalCompositeOperation = 'lighter';
-  for (const T0 of TS) glowQ('255,140,60', X0 + T0[0] + 8, Y0 + T0[1] + 8, 92 + 4 * Math.sin(P.t * 11 + T0[2]) + 3 * Math.sin(P.t * 17 + T0[3]), 0.42);
+  for (const T0 of TS) glowQ(torch, X0 + T0[0] + 8, Y0 + T0[1] + 8, 92 + 14 * Math.min(2, BRL.k) + 4 * Math.sin(P.t * 11 + T0[2]) + 3 * Math.sin(P.t * 17 + T0[3]), Math.min(0.7, 0.42 * gut + 0.06 * BRL.k));
   for (const c of CS) glowQ(...c);
   if (lowLv() < 2) blitLight(GC);
  
@@ -23205,6 +23271,7 @@ function drawLights(ox, oy) {
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   g.restore();
+  if (BRL.k > 1) bossSparks(X0, Y0);
 }
  
 function drawWaves(ox, oy) {
@@ -33414,6 +33481,7 @@ function drawHUD() {
   drawFoeArrows();
   drawMinimap();
   drawRoomBanner();
+  drawSafe(waveGems);
   drawEvoB();
   lvPlates();
   drawStarBanner();
