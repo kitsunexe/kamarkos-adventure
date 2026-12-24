@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 18.5</title>
+<title>Kamarkos' Adventures 18.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -7964,6 +7964,75 @@ function homeFurnish(rm) {
     if (F[o]) rm.props[k] = F[o];
   }
 }
+ 
+ 
+ 
+const ISLE_KIT = {
+  crypt: [['coffin', 'candles', 'marble'], ['statue_broken', 'tombstone', 'moss'], ['candelabra', 'tombstone', 'cobble']],
+  pride: [['throne', 'candelabra', 'carpet'], ['statue_gold', 'banner_blue', 'marble'], ['statue_marble', 'urn', 'checker']],
+  greed: [['cart', 'gems', 'planks'], ['table', 'sacks', 'carpet'], ['statue_gold', 'cactus', 'checker']],
+  wrath: [['anvil', 'rack', 'grate'], ['statue_demon_crimson', 'brazier', 'marble'], ['cauldron', 'redcrystal', 'gravel']],
+  lust: [['bed', 'candelabra', 'carpet'], ['cauldron_violet', 'mushrooms', 'moss'], ['violetfire', 'banner_purple', 'marble']],
+  gluttony: [['table_feast', 'bench', 'checker'], ['cauldron', 'meathooks', 'planks'], ['butcherblock', 'barrel', 'cobble']],
+  envy: [['coffin', 'candelabra', 'marble'], ['statue_broken_jade', 'coffin', 'moss'], ['bed', 'candles', 'planks']],
+  sloth: [['crystal', 'stalagmite', 'gravel'], ['bed', 'lantern', 'planks'], ['anvil', 'crates', 'grate']],
+  abyss: [['statue_demon_obsidian', 'violetfire', 'marble'], ['crystal', 'stalagmite', 'gravel'], ['cauldron_violet', 'skulls', 'cobble']],
+};
+ 
+const ISLE_FORM = [[[-2, -2], [2, -2], [-2, 2], [2, 2]], [[-3, 0], [3, 0], [0, -3], [0, 3]], [[-3, -1], [3, -1], [-3, 1], [3, 1]]];
+function isles(rm) {
+  if (rm.nc < 2 || !(FEAT.gv >= 17) || FEAT.tower || (rm.type != 'arena' && rm.type != 'path')) return;
+  const G = rm.grid, K = ISLE_KIT[(BIOMES[FEAT.bio] || BIOMES.crypt).k], at = [], s0 = (rm.seed | 0) % 997,
+    mid = [Math.floor(rm.w / 2), Math.floor(rm.h / 2)],
+    clear = (x, y) => G[y] && G[y][x] == '.' && !rm.props[rk(x, y)] && !rm.traps[rk(x, y)] && !(rm.doorT && rm.doorT[rk(x, y)]) &&
+      !(ROOM.sw || []).some((q) => q.rm === rm && [q.p, q.q, q.c].some((o) => o && Math.abs(o[0] - rm.x0 - x) < 2 && Math.abs(o[1] - rm.y0 - y) < 2)),
+    L = [];
+  for (let y = 7; y < rm.h - 6; y++)
+    for (let x = 7; x < rm.w - 7; x++) {
+ 
+      if (Math.abs(x - mid[0]) < 7 && Math.abs(y - mid[1]) < 6) continue;
+      let ok = true;
+      for (let j = -5; j <= 5 && ok; j++) for (let i = -6; i <= 6; i++) if (!clear(x + i, y + j)) { ok = false; break; }
+      if (ok) L.push([bedRnd(x + s0, y, 651), x, y]);
+    }
+  L.sort((a, b) => a[0] - b[0]);
+  for (const [, x, y] of L) {
+    if (at.length >= rm.nc + 1) break;
+    if (at.some(([a, b]) => Math.abs(a - x) < 13 && Math.abs(b - y) < 11)) continue;
+    const q = (at.length + s0) % K.length, F = ISLE_FORM[Math.floor(bedRnd(x, y + s0, 652) * 3)], [n, m, f] = K[q];
+    at.push([x, y]);
+    for (let j = -3; j <= 3; j++) for (let i = -4; i <= 4; i++) if (Math.abs(i) + Math.abs(j) < 6 && !(f != 'carpet' && Math.abs(i) + Math.abs(j) > 4 && bedRnd(x + i, y + j, 653) < 0.4)) rm.fpat[rk(x + i, y + j)] = f;
+    rm.props[rk(x, y)] = n;
+    for (const [i, j] of F) rm.props[rk(x + i, y + j)] = m;
+  }
+}
+ 
+ 
+ 
+const SPIKE_PLANS = {
+  wave: { at: [[3, 3], [3, 4], [3, 5], [3, 6], [7, 3], [7, 4], [7, 5], [7, 6], [11, 3], [11, 4], [11, 5], [11, 6]], ph: (X) => -X * 0.055, f: 'grate', in: [[5, 3, 'skulls'], [9, 3, 'bones']] },
+  mill: { at: [[5, 3], [6, 3], [7, 3], [8, 4], [8, 5], [7, 6], [6, 6], [5, 6], [4, 5], [4, 4]], ph: (X, Y, i) => -i / 10, f: 'cobble', in: [[6, 4, 'skulls'], [10, 3, 'bones']] },
+  blocks: { at: [[3, 3], [4, 3], [3, 4], [4, 4], [6, 5], [7, 5], [6, 6], [7, 6], [9, 3], [10, 3], [9, 4], [10, 4]], ph: (X, Y, i) => (i >> 2) / 3, f: 'flag', in: [[6, 3, 'urn'], [3, 6, 'bones']] },
+  slash: { at: [[3, 3], [4, 4], [5, 5], [6, 6], [6, 3], [7, 4], [8, 5], [9, 6], [9, 3], [10, 4], [11, 5]], ph: (X, Y, i) => -(i >> 2) * 0.3 - (i % 4) * 0.05, f: 'gravel', in: [[3, 6, 'skulls'], [11, 3, 'bones']] },
+  echo: { at: [[11, 6], [9, 6], [11, 4], [7, 6], [9, 4], [5, 6], [7, 4], [11, 3], [3, 6], [5, 4], [3, 4]], ph: (X, Y, i, a, b) => -Math.hypot(a - 15, (b - 8.5) * 1.6) * 0.065, f: 'marble', in: [[4, 3, 'candles'], [8, 3, 'skulls']] },
+  guard: { at: [[2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [11, 5], [11, 4], [11, 3]], ph: (X, Y, i) => -i * 0.07, f: 'planks', in: [[4, 4, 'crates'], [8, 4, 'barrels'], [6, 3, 'skulls']] },
+};
+function spikeField(rm) {
+  if (!(FEAT.gv >= 18) || (rm.tpl != 'spikes' && rm.tpl != 'thorns')) return;
+  const G = rm.grid,
+    names = Object.keys(SPIKE_PLANS),
+    S = SPIKE_PLANS[(rm.spk = names[(DG_FL() + ((DG && DG.start && DG.start.seed) | 0) + (rm.tpl == 'thorns' ? 3 : 0)) % names.length])],
+    free = (x, y) => G[y] && G[y][x] == '.' && !rm.props[rk(x, y)] && !(rm.doorT && rm.doorT[rk(x, y)]),
+    four = (u, v, x, y, fn) => [[x, y], [30 - x, y], [x, 17 - y], [30 - x, 17 - y]].forEach(([a, b]) => fn(u * RW0 + a, v * RH + b, a, b));
+  rm.traps = {};
+  for (const [u, v] of rm.lc || [[0, 0]]) {
+    for (let y = 3; y <= 6; y++) for (let x = 2; x <= 11; x++) four(u, v, x, y, (X, Y) => G[Y] && G[Y][X] == '.' && (rm.fpat[rk(X, Y)] = S.f));
+    S.at.forEach(([x, y], i) => four(u, v, x, y, (X, Y, a, b) => {
+      if (free(X, Y)) rm.traps[rk(X, Y)] = (((S.ph(X, Y, i, a, b) % 1) + 1) % 1);
+    }));
+    for (const [x, y, k] of S.in) four(u, v, x, y, (X, Y) => free(X, Y) && !rm.traps[rk(X, Y)] && (rm.props[rk(X, Y)] = k));
+  }
+}
 function placeRoom(rm) {
   const S = ROOM,
     x0 = rm.x0,
@@ -7973,8 +8042,10 @@ function placeRoom(rm) {
       const [x, y] = k.split(',').map(Number);
       return [x0 + x, y0 + y];
     };
+  spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
+  isles(rm);
   for (let y = 0; y < rm.h; y++) for (let x = 0; x < rm.w; x++) if (mine(x0 + x, y0 + y)) S.grid[y0 + y][x0 + x] = rm.grid[y][x];
   for (const k in rm.props) {
     const [x, y] = at(k);
@@ -26410,7 +26481,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 16;
+  FEAT.gv = s ? s.gv | 0 : 18;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   if (s) {
@@ -29976,12 +30047,37 @@ function hcompose(A, pose, o) {
   return G;
 }
 const HC = new Map();
+ 
+ 
+const QT_WEG = { zeilen: [3, 8, 19, 27], spalten: [7, 18] };
+function qtKlein(G, y0, x0, q) {
+  const hoch = (q.b | 0) + (q.hd | 0),
+    n = QT_WEG.zeilen.length;
+ 
+  const weg = QT_WEG.zeilen.map((z, i) => y0 + z + (i < 2 ? hoch : i == 2 ? q.b | 0 : 0)),
+    R = G.filter((r, j) => !weg.includes(j));
+  for (let j = R.length; j < G.length; j++) R.unshift(new Array(G[0].length).fill(0));
+  for (let j = 0; j < G.length; j++) {
+    const r = R[j];
+    if (!q.kb && j >= y0 + n - 1 + hoch) {
+ 
+      const kopf = j - y0 < 16 + (q.b | 0) + n / 2 ? q.hx | 0 : 0,
+        a = x0 + QT_WEG.spalten[0] + kopf + (q.x | 0),
+        b = x0 + QT_WEG.spalten[1] + kopf + (q.x | 0);
+      for (let i = a; i > 0; i--) r[i] = r[i - 1];
+      for (let i = b; i < r.length - 1; i++) r[i] = r[i + 1];
+    }
+    G[j] = r;
+  }
+  return G;
+}
+ 
 function himg(k, pose, o) {
   const key = [k, pose, o.br, o.sw, o.tl, o.lk, o.bl, o.hf, o.bob, o.legL, o.legR, o.ang].join(',') + (HERO_ART[k].wheels ? ',' + o.rl + ',' + o.gl + ',' + (o.p == null ? '' : o.p < 0.12 ? 0 : o.p < 0.36 ? 1 : o.p < 0.6 ? 2 : o.p < 0.9 ? 3 : 4) : '') + (HERO_ART[k].top ? ',' + ((o.bow | 0) > 0) : '');
   let im = HC.get(key);
   if (im) return im;
   const A = HERO_ART[k],
-    G = hcompose(A, pose, o);
+    G = A.wheels ? qtKlein(hcompose(A, pose, o), KOY, KOX, { b: o.bob, hd: -(o.br | 0) }) : hcompose(A, pose, o);
   im = kolo(
     mk(KCW, KCH, (x, r) => {
       for (let j = 0; j < KCH; j++)
@@ -33829,6 +33925,7 @@ function bwBild(ch, q) {
   if (im) return im;
   const D = bwGrid(BW_W, BW_H, BW_X, BW_Y);
   BW_FIG[ch](D, q);
+  if (ch == 'qt') qtKlein(D.G, BW_Y, BW_X, q);
   im = bwImg(D, ch == 'kam' ? {} : HERO_ART[ch].pal);
   im.ox = BW_X + 13;
   if (ch == 'kam' && !q.sp) im.sp = () => bwBild(ch, { ...q, sp: 1 });
@@ -39315,7 +39412,7 @@ function alpFaceOff(x, im, X, Y, all) {
     for (let b = 0; b < im.height; b++)
       for (let a = 0; a < im.width; a++) {
         const i = (b * im.width + a) * 4,
-          f = a >= 24 && a <= 36 && b >= (all ? 18 : 25) && b <= 30 && p[i] > 120;
+          f = a >= 24 && a <= 36 && b >= (all ? 20 : 27) && b <= 32 && p[i] > 120;
         if (f) ((p[i] = 18), (p[i + 1] = 16), (p[i + 2] = 30));
         else p[i + 3] = 0;
       }
