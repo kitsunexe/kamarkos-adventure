@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.7</title>
+<title>Kamarkos' Adventures 17.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3526,6 +3526,7 @@ function killE(e) {
   if (e.dy) return;
   e.dy = 0.18;
   kills++;
+  foeFell(e);
   wish('kill');
   if (e.boss) wish('boss');
   else if (e.mini) wish('mini');
@@ -12785,6 +12786,7 @@ function endFight(rm) {
   rm.st = 2;
   if (FIGHT && wiF === FIGHT && DG.lost == wiLost) wish('clean');
   if (rm.trial) wish('trial');
+  planWon(rm);
   FIGHT = null;
   setGate(rm, false);
   clrStart(rm);
@@ -21761,6 +21763,7 @@ function smashGo() {
   P.dash = 0;
   ULT = { P, h: CHAR, t: opt.calm ? ULT_IN - 0.4 : 0, m: ultDur(), nx: 0, L: [], G: [], S: [], x: P.x, y: P.y, k: 0, hit: new Map() };
   buzz(0.35, 1, [25, 45, 25, 45, 25, 45, 80]);
+  foesFeel(P.x, P.y, 'bang', 9, 1);
   snd('ult_in');
   snd('ult_' + CHAR);
 }
@@ -23373,8 +23376,38 @@ function feel(k, l, one) {
   L.forEach((c, i) => FEEL.set(c, { k, t: -0.13 * i - 0.05, l: l || 1.5, h: k == 'drop' || k == 'what' ? 0 : 1 }));
   snd(k == 'bang' ? 'feel_bang' : k == 'drop' ? 'feel_sad' : 'feel_joy', L[0].x, L[0].y, 0.8);
 }
+ 
+ 
+const FOEF = { rm: null, last: 0, n: 0, joy: 0 };
+const foeCan = (e) => e.a && !e.dy && !e.boss && !e.under && !(e.sum > 0) && !e.slp && !(e.arr > 0) && Math.abs(e.x - P.x) < 300 && Math.abs(e.y - P.y) < 170;
+function foeFeel(e, k, l, w) {
+  if (!foeCan(e) || FEEL.has(e)) return;
+  FEEL.set(e, { k, t: -(w || 0), l: l || 1.1, h: k == 'note' || k == 'bang' ? 1 : 0 });
+}
+ 
+function foesFeel(x, y, k, n, l) {
+  E.filter(foeCan).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, lowLv() > 1 ? 3 : n).forEach((e, i) => foeFeel(e, k, l, i * 0.05));
+}
+function foeFell(e) {
+  if (FIGHT && (e.elite || e.mini || e.lord)) foesFeel(e.x, e.y, 'drop', 7, 1.3);
+}
+function foeFeelUpd(dt) {
+  for (const e of E) {
+    const f = FEEL.get(e);
+    if (f && (!e.a || e.dy || (f.t += dt) > f.l)) FEEL.delete(e);
+  }
+  if (FOEF.joy > 0) FOEF.joy -= dt;
+  const rm = FIGHT;
+  if (!rm || rm.type == 'boss') return;
+  if (FOEF.rm !== rm) Object.assign(FOEF, { rm, last: 0, n: 0 });
+  let n = 0, o = null;
+  for (const e of E) if (e.a && !e.dy) n++, (o = e);
+  FOEF.n = Math.max(FOEF.n, n);
+  if (!FOEF.last && n == 1 && FOEF.n > 4 && !(rm.waves && rm.waves.length) && !o.mini && foeCan(o)) (FOEF.last = 1), foeFeel(o, 'drop', 1.6);
+}
 function feelUpd(dt) {
   if (st != 'play' || !DG) return;
+  foeFeelUpd(dt);
   for (const c of feelAll()) {
     const f = FEEL.get(c);
     if (f && (f.t += dt) > f.l) FEEL.delete(c);
@@ -23407,6 +23440,13 @@ function feelOver(ox, oy) {
       e = f.l - f.t, im = feelPic(f.k);
     if (e < 0.24 && ((e * 24) | 0) & 1) continue; 
     g.drawImage(im, x - 5, y - 11);
+  }
+  for (const e of E) {
+    const f = e.a && !e.dy && FEEL.get(e);
+    if (!f || f.t < 0) continue;
+    const u = f.l - f.t;
+    if (u < 0.24 && ((u * 24) | 0) & 1) continue;
+    g.drawImage(feelPic(f.k), Math.round(e.x - ox + W / 2) - 5, Math.round(e.y + e.foot + 3 - e.h - (e.hop || 0) - oy + H / 2) - feelHop(e) - 13 - (e.afx || e.elite || e.mini ? 12 : 0) - Math.round(Math.min(1, f.t * 5) * 3));
   }
 }
 const rastLight = (z, Ls, X0, Y0) => {
@@ -26994,6 +27034,7 @@ function afterSpawn(e) {
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = e.slp = e.wkT = 0;
+  FEEL.delete(e);
   e.stoT = 2;
   e.menT = 3;
   e.draT = 2.5;
@@ -32625,7 +32666,7 @@ function drawEnemy(e, ox, oy) {
   shadow(x, by - 1, Math.max(5, Math.round(e.w * 0.32)), 2, e.hop > 0 ? 0.18 : 0.3);
   if (e.sum > 0) summonRing(x, by, 1 - e.sum / 0.75, e.boss || e.mini ? 'ruby' : 'luvil');
   g.save();
-  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0) - (e.bh || 0)));
+  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0) - (e.bh || 0) - feelHop(e)));
   if (e.fx > 0) g.scale(-1, 1); 
   if (e.sum > 0) {
     const s = Math.max(0.05, Math.min(1, (0.75 - e.sum) / 0.55));
@@ -34627,6 +34668,7 @@ function hitFrom(who) {
     if (d < bd) (bd = d), (b = e);
   }
   HITBY.e = b, HITBY.k = who, HITBY.t = b ? 0.8 : 0;
+  if (b && !(FOEF.joy > 0)) (FOEF.joy = 4), foeFeel(b, 'note', 1.2, 0.25);
 }
 function drawHitBy() {
   const e = HITBY.e;
@@ -37269,6 +37311,7 @@ const crownIm = (() => {
 A_.push(
   { k: 'pure', n: ['Without a Scratch', 'Ohne Kratzer'], d: ['Beat a boss unhurt', 'Besiege einen Boss ohne Treffer'], goal: 1, rew: 60, cur: bossPure },
   { k: 'pure5', n: ['Five Crowns', 'Fünf Kronen'], d: ['Beat 5 different bosses unhurt', '5 Bosse ohne Treffer besiegen'], goal: 5, rew: 150, cur: bossPure },
+  { k: 'plans', n: ['Every Kind of Fight', 'Alle Kampfarten'], d: ['Win every kind of fight once', 'Gewinne jede Kampfart einmal'], goal: Object.keys(PLANS).length, rew: 200, cur: plansWon },
 );
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
@@ -37290,6 +37333,43 @@ function bossRecord(e) {
 const OLDH = { sira: 'Sira', brokk: 'Brokk', nyx: 'Nyx' };
 let histPg = 0;
  
+ 
+const PLK = { sel: '' },
+  PLAN_SHORT = { masters: ['MASTERS', 'MEISTERPRÜFUNG'] },
+  PLAN_D = {
+    ambush: ['They rise all around you. Break out on one side.', 'Sie kommen rings um dich hoch. Brich zu einer Seite aus.'],
+    swarm: ['Many of one kind, but each is weak.', 'Viele von einer Art, aber jeder ist schwach.'],
+    charge: ['They come as one line from the far side.', 'Sie kommen als eine Linie von der anderen Seite.'],
+    pack: ['A leader drives them on. When it falls, the rest lose heart.', 'Ein Anführer treibt sie an. Fällt er, verlieren sie den Mut.'],
+    pincer: ['Two groups come at you from two sides.', 'Zwei Gruppen kommen von zwei Seiten auf dich zu.'],
+  };
+function plansWon() {
+  return Object.keys(PLANS).filter((k) => ((sv.pk || {})[k] | 0) > 0).length;
+}
+function planWon(rm) {
+  if (!rm.plan || !PLANS[rm.plan] || PRAC) return;
+  sv.pk = sv.pk || {};
+  sv.pk[rm.plan] = (sv.pk[rm.plan] | 0) + 1;
+  PLK.sel = rm.plan;
+}
+function drawPlans() {
+  const L = Object.keys(PLANS), n = Math.ceil(L.length / 2), V = sv.pk || {}, h = Math.min(14, Math.floor(134 / n));
+  if (!PLK.sel || !(V[PLK.sel] > 0)) PLK.sel = L.find((k) => V[k] > 0) || '';
+  L.forEach((k, i) => {
+    const x = 18 + ((i / n) | 0) * 172, y = 80 + (i % n) * h, v = V[k] | 0, a = v && PLK.sel == k, D = PLANS[k];
+    g.fillStyle = a ? 'rgba(255,225,77,.16)' : 'rgba(255,255,255,' + (i % n % 2 ? 0.02 : 0.05) + ')';
+    g.fillRect(x, y, 168, h);
+    g.fillStyle = v ? D.c : '#3a3450';
+    g.fillRect(x, y, 3, h - 1);
+    T(v ? tl(PLAN_SHORT[k] || D.n) : '???', x + 8, y + h - 2, 8, v ? (a ? '#fff' : D.c) : '#6f6890');
+    if (v) T(String(Math.min(999, v)), x + 165, y + h - 2, 8, '#a29bc4', 'right');
+    if (v) BTN.push({ x, y, w: 168, h, fn: () => (PLK.sel = k) });
+  });
+  const k = PLK.sel, y = 80 + n * h + 5;
+  g.fillStyle = k ? PLANS[k].c : '#3a3450';
+  g.fillRect(18, y, 340, 1);
+  linesOf(k ? tl(PLAN_D[k] || PLANS[k].d) : _('Win a special fight, and it is written down here.', 'Gewinne einen besonderen Kampf, dann steht er hier.'), 338).slice(0, 2).forEach((l, i) => T(l, 20, y + 13 + i * 11, 8, k ? '#fff' : '#8a83aa'));
+}
 const HSUM = { on: false };
  
 const deathN = () => {
@@ -37314,8 +37394,8 @@ function headOf(k) {
 const bigNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, opt.lang == 'de' ? '.' : ',');
 const longT = (s) => (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min' : Math.floor(s) + ' s');
 function histTabs() {
-  [[_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), false, 164], [_('ALL IN ALL', 'BILANZ'), true, 90]].forEach(([l, on, w], i) => {
-    const x = 20 + i * 168, a = HSUM.on == on;
+  [[_('LAST RUNS', 'LETZTE LÄUFE'), false, 108, 18], [_('SUMMARY', 'BILANZ'), true, 68, 130], [_('FIGHTS', 'KAMPFARTEN'), 2, 92, 202]].forEach(([l, on, w, x]) => {
+    const a = HSUM.on == on;
     g.fillStyle = a ? '#2a1d4a' : '#120e26';
     g.fillRect(x, 58, w, 17);
     g.fillStyle = a ? '#ffe14d' : '#3a2f5a';
@@ -37323,7 +37403,7 @@ function histTabs() {
     T(l, x + w / 2, 70, 8, a ? '#ffe14d' : '#a29bc4', 'center');
     BTN.push({ x, y: 55, w, h: 23, fn: () => (HSUM.on = on) });
   });
-  if (!touch && !padOn) T('Tab', 284, 70, 8, '#6f6890');
+  if (!touch && !padOn) T('Tab', 304, 70, 8, '#6f6890');
 }
 function sumRows() {
   const s = sv.st, r = s.runs | 0, w = s.wins | 0;
@@ -37387,7 +37467,8 @@ function drawHist() {
   hdr(_('CHRONICLE', 'CHRONIK'));
   box(12, 54, 352, 266, '#5a4a8a', 'rgba(13,10,26,.92)');
   histTabs();
-  if (HSUM.on) drawSum();
+  if (HSUM.on == 2) drawPlans();
+  else if (HSUM.on) drawSum();
   else if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
   encRow();
   fmChron();
@@ -37425,7 +37506,7 @@ function drawHist() {
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
-const ACH_IC = { first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
+const ACH_IC = { plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
 function drawAch() {
   titleBG();
   const got = A_.filter((a) => sv.ach['a_' + a.k]).length;
@@ -37923,7 +38004,7 @@ addEventListener('keydown', (e) => {
     else if (k == 'arrowup' || k == 'w') besMove(0, -1);
     else if (k == 'arrowdown' || k == 's') besMove(0, 1);
   } else if (st == 'hist') {
-    if (k == 'tab') e.preventDefault(), (HSUM.on = !HSUM.on);
+    if (k == 'tab') e.preventDefault(), (HSUM.on = HSUM.on == 2 ? false : HSUM.on ? 2 : true);
     if (k == 'arrowright' || k == 'd') histPg++;
     if (k == 'arrowleft' || k == 'a') histPg--;
     if (k == 'escape' || k == 'c' || k == 'enter') st = 'ach';
@@ -39006,6 +39087,7 @@ function frame(now) {
       if (st == 'ach' && hit(7)) st = 'hist';
     } else if (st == 'hist') {
       if (hit(1)) st = 'ach';
+      if (hit(7)) HSUM.on = HSUM.on == 2 ? false : HSUM.on ? 2 : true;
     }
     if (sheet);
     else if (hit(2)) {
