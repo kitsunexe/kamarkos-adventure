@@ -9,4 +9,6 @@
     <string name="save_name">Kamarkos save.txt</string>
     <string name="saved">Saved</string>
     <string name="not_saved">The file could not be saved</string>
+    <string name="widget_about">Starts the game and shows your record</string>
+    <string name="widget_stats">Best %1$s\nWins %2$d</string>
 </resources>

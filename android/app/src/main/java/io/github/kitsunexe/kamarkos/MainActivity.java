@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 note.setVisibility(View.GONE);
                 v.requestFocus();
+                v.postDelayed(() -> feedWidget(), 3000); // the page reads its save first
             }
 
             @Override
@@ -237,6 +238,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void feedWidget() {
+        if (web != null) web.evaluateJavascript(Widget.ASK, a -> Widget.keep(getApplicationContext(), a));
+    }
+
     /** Back is Escape in the game (pause, close). Twice in a row leaves. */
     private void back() {
         long now = System.currentTimeMillis();
@@ -259,6 +264,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (web == null) return;
+        feedWidget();
         web.evaluateJavascript("typeof AC != 'undefined' && AC && AC.suspend()", null); // no music in the background
         web.onPause();
     }
