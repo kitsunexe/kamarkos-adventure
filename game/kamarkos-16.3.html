@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.1</title>
+<title>Kamarkos' Adventures 16.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -11441,6 +11441,94 @@ function beatFloor(rm, ox, oy) {
 }
 SD.beatA = [['s', 120, 46, 0.2, 0.3, 0, 0.002, 0.2], ['n', 500, 120, 0.06, 0.12, 0, 0.002, 0.3, 'lowpass']];
 SD.beatB = [['s', 96, 44, 0.16, 0.2, 0, 0.002, 0.16]];
+ 
+ 
+Object.assign(PLANS, { souls: { n: ['LOST SOULS', 'VERLORENE SEELEN'], c: '#a8f0e0', fl: 1, d: ['Catch the souls before a friend does', 'Fang die Seelen, bevor ein Freund sie holt'] } });
+const SOULQ = [], 
+  SOUL_W = 1.3; 
+const SOUL_PIC = [0, 1, 2].map((f) => bedPic([
+  [['...l....', '..ll....', '..lwl...', '.lwwl...'], ['....l...', '...ll...', '..lwl...', '.lwwl...'], ['...l....', '...ll...', '...lwl..', '.lwwwl..']][f],
+  ['.lwwwwl.', 'lwwwwwwl', 'lwkwwkwl', 'lwkwwkwl', 'lwwwwwwl', '.lwwwwl.', '..llll..'],
+].flat(), { l: '#6ad8c8', w: '#e8fff8', k: '#17324a' }));
+function soulLeave(e) {
+  if (!FIGHT || FIGHT.plan != 'souls' || SOULQ.length > 24) return;
+  SOULQ.push({ x: e.x, y: e.y, t: 0, v: 0, h: R() * 6, rm: FIGHT, dg: DG, o: null });
+}
+const soulFor = (s) => {
+  let b = null, bd = 1e9;
+  for (const o of E) {
+    if (!o.a || o.dy || o.boss || o.mini || o.under || o.sum > 0 || (o.rv | 0) > 3) continue;
+    const d = (o.x - s.x) ** 2 + (o.y - s.y) ** 2;
+    if (d < bd) (bd = d), (b = o);
+  }
+  return b;
+};
+function soulUpd(dt) {
+  for (let i = SOULQ.length - 1; i >= 0; i--) {
+    const s = SOULQ[i];
+    if (s.dg !== DG || s.rm !== CUR) {
+      SOULQ.splice(i, 1);
+      continue;
+    }
+    s.t += dt;
+    const px = P.x - s.x, py = P.y - s.y, pd = Math.hypot(px, py), over = !FIGHT;
+    if (pd < 13) {
+      SOULQ.splice(i, 1);
+      smashCharge(smashNeed() * 0.05);
+      spark(P.x, P.y, '#a8f0e0', 8);
+      snd('soulGet', P.x, P.y);
+      continue;
+    }
+ 
+    if (over || (pd < 40 && s.t > 0.25)) {
+      s.o = null;
+      s.v = Math.min(over ? 260 : 170, s.v + 420 * dt);
+      (s.x += (px / pd) * s.v * dt), (s.y += (py / pd) * s.v * dt);
+      continue;
+    }
+    if (s.t < SOUL_W) {
+      s.v = 0;
+      continue;
+    }
+    const o = (s.o = soulFor(s));
+    if (!o) continue;
+    const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy) || 1;
+    s.v = Math.min(78, Math.max(30, s.v) + 22 * dt);
+    if (d < 9) {
+      SOULQ.splice(i, 1);
+      o.rv = (o.rv | 0) + 2;
+      o.mhp *= 1.2;
+      o.hp = Math.min(o.mhp, o.hp + o.mhp * 0.35);
+      o.sp *= 1.07;
+      spark(o.x, o.y - 4, '#6ad8c8', 10);
+      num(o.x, o.y - o.h / 2 - 8, _('STRONGER', 'STÄRKER'), '#a8f0e0');
+      snd('soulBad', o.x, o.y);
+      continue;
+    }
+    (s.x += (dx / d) * s.v * dt), (s.y += (dy / d) * s.v * dt);
+  }
+}
+function soulDraw(ox, oy) {
+  for (const s of SOULQ) {
+    if (s.dg !== DG || s.rm !== CUR) continue;
+    const X = Math.round(s.x - ox + W / 2), Y = Math.round(s.y - oy + H / 2 + Math.sin(P.t * 3 + s.h) * 2);
+ 
+    if (s.o && s.o.a && !s.o.dy) {
+      const dx = s.o.x - s.x, dy = s.o.y - s.y, d = Math.hypot(dx, dy);
+      g.fillStyle = 'rgba(168,240,224,.55)';
+      for (let q = 12 + ((P.t * 24) % 8); q < d - 6; q += 8) g.fillRect(Math.round(X + (dx / d) * q), Math.round(Y + (dy / d) * q), 2, 2);
+    }
+    const im = SOUL_PIC[((P.t * 8 + s.h) | 0) % 3];
+    g.globalAlpha = Math.min(1, s.t * 4) * 0.92;
+    g.drawImage(im, X - (im.width >> 1), Y - (im.height >> 1) - 2);
+    g.globalAlpha = 1;
+  }
+}
+function soulLight(CS, X0, Y0) {
+  for (const s of SOULQ) if (s.rm === CUR && s.dg === DG) CS.push(['130,240,220', X0 + s.x, Y0 + s.y, 30, 0.42]);
+}
+SD.soulGet = [['s', 520, 1040, 0.16, 0.09, 0, 0.004, 0.2], ['s', 780, 1560, 0.2, 0.05, 0.05, 0.004, 0.25]];
+SD.soulBad = [['s', 300, 150, 0.3, 0.09, 0, 0.01, 0.2], ['t', 226, 112, 0.34, 0.04, 0.03, 0.01, 0.2]];
 const LIME_K = 2, 
   LIME_DM = 1.35;
 let shkNo = 0,
@@ -12048,6 +12136,7 @@ function envOver(ox, oy) {
   }
 }
 function planUpd(dt) {
+  soulUpd(dt);
   const rm = FIGHT;
   if (!rm) return;
   trialUpd(rm, dt);
@@ -12117,6 +12206,7 @@ function lordHit(e, d) {
 function planKill(e) {
   if (!FIGHT) return;
   planFallen(e);
+  soulLeave(e);
   shkFell(e);
   if (e.gd) {
     e.gd = 0;
@@ -12139,6 +12229,7 @@ function planKill(e) {
 function planFloor(ox, oy) {
   const rm = FIGHT;
   if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy));
+  soulDraw(ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
     if (r.n <= 0 && r.x >= 1) continue;
@@ -12199,7 +12290,7 @@ function planAir(ox, oy) {
     const Y = y - Math.round(l.h / 2) - 24;
     for (const [c, a, b, w, h] of [['#07050e', -6, -1, 13, 9], ['#07050e', -4, 8, 9, 3], ['#07050e', -2, 11, 5, 2], ['#6a80c0', -5, 0, 11, 7], ['#6a80c0', -3, 7, 7, 3], ['#6a80c0', -1, 10, 3, 2], ['#dce6ff', -4, 1, 4, 5], ['#dce6ff', -2, 6, 2, 3]]) (g.fillStyle = c), g.fillRect(x + a, Y + b, w, h);
   }
-  if (FIGHT.plan == 'revenge' || FIGHT.plan == 'duel')
+  if (FIGHT.plan == 'revenge' || FIGHT.plan == 'duel' || FIGHT.plan == 'souls')
     for (const o of E)
       if (o.a && !o.dy && o.rv > 1) {
  
@@ -22175,6 +22266,39 @@ function ultWhite(im) {
  
 let PRAC = null;
  
+const BOSS_TIP = {
+  ka_minotaur: ['It charges in a straight line. Step aside, then strike it.', 'Er stürmt geradeaus. Weich zur Seite aus und triff ihn danach.'],
+  ka_cycking: ['First a straight cross burns, then a slanted one. Change places in time.', 'Erst brennt ein gerades Kreuz, dann ein schräges. Wechsle rechtzeitig.'],
+  ka_dragon: ['First these strips burn, then the ones between. Step over in between.', 'Erst brennen die einen Streifen, dann die anderen. Wechsle dazwischen.'],
+  ka_lich: ['The cage of bones leaves one side open. That is your way out.', 'Der Knochenkäfig lässt eine Seite offen. Dort kommst du heraus.'],
+  nb_candle: ['Its arms of fire turn. Stay in the gap and walk along.', 'Seine Feuerarme drehen sich. Bleib in der Lücke und lauf mit.'],
+  nb_hydra: ['Its gold lands where you stand and stays hot. Keep moving.', 'Ihr Gold landet, wo du stehst, und bleibt heiß. Bleib in Bewegung.'],
+  nb_mold: ['The rot blooms twice, in new places. Step onto free ground each time.', 'Die Fäulnis blüht zweimal, immer woanders. Such jedes Mal freien Boden.'],
+  nb_abbot: ['His wall of sound has a gap. Stand before it early.', 'Seine Klangwand hat eine Lücke. Stell dich früh davor.'],
+  nb_digger: ['When he sinks, keep running. He breaks out where you stand.', 'Versinkt er, lauf weiter. Er bricht dort hervor, wo du stehst.'],
+  nb_spider: ['Her web holds you while she leaps. Stay beside the threads.', 'Ihr Netz hält dich fest, während sie springt. Bleib neben den Fäden.'],
+  nb_golem: ['The lightning walks to you on three paths. Stand between them.', 'Der Blitz wandert auf drei Wegen zu dir. Stell dich dazwischen.'],
+  nb_witch: ['First these bands break, then the others. Change sides after the first.', 'Erst brechen die einen Bänder, dann die anderen. Wechsle nach dem ersten.'],
+  bm_asmodi: ['He stabs again and again where you stand. Run in a curve until he rests.', 'Er sticht oft dorthin, wo du stehst. Lauf im Bogen, bis er rastet.'],
+  bm_belial: ['It hits close to him first, then further out. Step in after the first blow.', 'Erst trifft es nah bei ihm, dann weiter außen. Geh dann zu ihm hinein.'],
+  bm_astaroth: ['After the straight light comes the slanted one. Move on both times.', 'Nach dem geraden Strahl kommt der schräge. Geh beide Male weiter.'],
+  bm_diabolus: ['The trident leaves gaps, and then the gaps burn. Change at once.', 'Der Dreizack lässt Lücken. Danach brennen die Lücken: gleich wechseln.'],
+  bm_samael: ['He strikes left, right, and last at you. Wait, then step away.', 'Er schlägt links, dann rechts, zuletzt auf dich. Warte und geh dann weg.'],
+  bm_baal: ['Only the eye of the storm is calm, and it wanders. Walk with it.', 'Nur im Auge des Sturms ist es ruhig, und es wandert. Lauf mit.'],
+  bm_beelzebub: ['If his proboscis hits, he heals. Step sideways out of the line.', 'Trifft sein Rüssel, heilt er sich. Weich der Linie zur Seite aus.'],
+  bm_leviathan: ['Its rings close in on you. Get out before the last one falls.', 'Seine Ringe schließen sich um dich. Sei draußen, bevor der letzte fällt.'],
+  bm_behemoth: ['Lure it into a wall and it is dazed. When it dozes, hit it hard.', 'Lock ihn gegen die Wand, dann taumelt er. Döst er, schlag kräftig zu.'],
+  bm_mephisto: ['Everything burns but the door. Run to the free spot each time.', 'Alles brennt, nur die Tür nicht. Lauf jedes Mal zur freien Stelle.'],
+};
+ 
+function loseTip() {
+  const bt = BOSS_TIP[cause], d = bt || (sv.st.runs > 2 && MONK[cause] && MONK[cause].desc);
+  if (!d) return [];
+  const S_ = tl(d).split(/(?<=[.!?]) /);
+  while (S_.length > 1 && linesOf(S_.join(' '), 344).length > 2) S_.shift();
+  return linesOf(S_.join(' '), 344).slice(0, 2);
+}
+ 
 const lostTo = () => {
   const i = BOSSES.findIndex((b) => b.k === cause);
   return i >= 0 ? i : FEAT.near && DG && BOSSES[DG.boss] ? DG.boss : -1;
@@ -23350,6 +23474,7 @@ function drawLights(ox, oy) {
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
     if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
+    if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
@@ -35993,16 +36118,6 @@ function endBoard(X, hx) {
     heartRow(w.l, X + 342, y);
   });
  
-  const tip = st == 'over' && L.length < 4 && Y + 21 + L.length * 12 < 256 && MONK[cause] && MONK[cause].desc;
-  if (tip) {
- 
-    const S_ = tl(tip).split(/(?<=[.!?]) /);
-    while (S_.length > 1 && linesOf(S_.join(' '), 330).length > 2) S_.shift();
-    const q = linesOf(S_.join(' '), 330).slice(0, 2), y = 276 - (q.length - 1) * 12;
-    g.fillStyle = '#2a1d4a', g.fillRect(X + 10, y - 14, 332, 1);
-    q.forEach((s, i) => T(s, X + 10, y + i * 12, 8, '#ff9a4d'));
-  }
- 
   const V = hLvl(CHAR);
   T(CHARS[CHAR].n, hx + 1, 315, 16, '#07050e', 'center');
   T(CHARS[CHAR].n, hx, 314, 16, '#fff', 'center');
@@ -36166,7 +36281,8 @@ function drawLose() {
   g.globalAlpha = 1;
   titleVeil();
   ribbon(452, 12, 'GAME OVER', 16, '#ffd0d0', '#6a1626');
-  T(_('Defeated by ', 'Besiegt von: ') + whoN(cause), 452, 56, 8, '#ff9a4d', 'center');
+  const by = _('Defeated by ', 'Besiegt von: ') + whoN(cause), left = FEAT.near ? (BOSS_TIP[cause] ? _(' (', ' (noch ') : _(' (boss: ', ' (Boss: noch ')) + FEAT.near + _('% left)', ' %)') : '';
+  T(by + (by.length + left.length < 44 ? left : ''), 452, 56, 8, '#ff9a4d', 'center');
   endBoard(X, hx);
   btn(X, 291, 136, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
   btn(X + 144, 291, 116, 30, runAgain, _('AGAIN (R)', 'NOCHMAL (R)'), hc(), 'stairs');
@@ -36174,14 +36290,13 @@ function drawLose() {
   const pb = lostTo();
   if (pb >= 0) btn(10, 10, 122, 24, () => pracStart(CHAR, pb), _('PRACTISE', 'BOSS ÜBEN'), '#ff9a4d', 'skull');
  
-  const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = [];
-  if (FEAT.near) a.push(_('The boss had only ', 'Der Boss hatte noch ') + FEAT.near + _('% left', ' %'));
-  else if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
+  const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = loseTip(), nt = a.length;
+  if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
   if (lk) a.push(_('New hero: ', 'Neue Figur: ') + tl(CHARS[lk].ud));
   const na = achNear();
   if (na) a.push(_('Achievement ', 'Erfolg ') + na);
   if (L.l < HLV_MAX) a.push(L.n - L.x + _(' XP to level ', ' XP bis Stufe ') + (L.l + 1));
-  a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i ? '#8d99ae' : '#c9bfe0', 'center'));
+  a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i < nt ? '#ffb070' : i ? '#8d99ae' : '#c9bfe0', 'center'));
 }
  
 function achNear() {
