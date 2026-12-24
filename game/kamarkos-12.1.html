@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 11.9</title>
+<title>Kamarkos' Adventures 12.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2879,7 +2879,7 @@ function icon(k, x, y, s) {
  
 const WTXT = {
   blade: (L) => [`${Math.round(8 + 3.2 * L)} dmg, every ${(1.25 - 0.07 * L).toFixed(2)}s` + (L >= 8 ? ', full circle' : L >= 5 ? ', a second slash behind' : ''), `${Math.round(8 + 3.2 * L)} Schaden, alle ${(1.25 - 0.07 * L).toFixed(2)}s` + (L >= 8 ? ', voller Kreis' : L >= 5 ? ', zweiter Hieb nach hinten' : '')],
-  fire: (L) => [`${1 + (L >= 3) + (L >= 5) + (L >= 8) + pl('multi')} homing fireballs, ${(3 + 1.2 * L).toFixed(0)} dmg each`, `${1 + (L >= 3) + (L >= 5) + (L >= 8) + pl('multi')} zielsuchende Feuerbälle, je ${(3 + 1.2 * L).toFixed(0)} Schaden`],
+  fire: (L) => 1 + (L >= 3) + pl('multi') < 2 ? [`One homing fireball, ${(3 + 1.2 * L).toFixed(0)} dmg`, `Ein zielsuchender Feuerball, ${(3 + 1.2 * L).toFixed(0)} Schaden`] : [`${1 + (L >= 3) + (L >= 5) + (L >= 8) + pl('multi')} homing fireballs, ${(3 + 1.2 * L).toFixed(0)} dmg each`, `${1 + (L >= 3) + (L >= 5) + (L >= 8) + pl('multi')} zielsuchende Feuerbälle, je ${(3 + 1.2 * L).toFixed(0)} Schaden`],
   nova: (L) => [`A ring of fire: ${(4 + 1.6 * L).toFixed(0)} dmg, reach ${48 + 9 * L}`, `Ein Feuerring: ${(4 + 1.6 * L).toFixed(0)} Schaden, Reichweite ${48 + 9 * L}`],
   orbit: (L) => {
     const n = 1 + (L >> 1) + pl('multi');
@@ -2998,7 +2998,7 @@ function offerInfo(o) {
     const wd = WD[o.id],
       w2 = P.wp.find((q) => q.id == o.id),
       L = w2 ? w2.lv + 1 : 1;
-    return { ic: wIcon(o.id), n: tl(wName(o.id)), lv: w2 ? _('Lv ', 'Stufe ') + w2.lv + ' > ' + L : _('NEW WEAPON', 'NEUE WAFFE'), d: tl(((CHARS[CHAR].wt || {})[o.id] || WTXT[o.id])(L)), col: wCol(o.id) };
+    return { ic: wIcon(o.id), n: tl(wName(o.id)), lv: w2 ? _('Lv ', 'Stufe ') + w2.lv + ' > ' + L : _('NEW WEAPON', 'NEUE WAFFE'), d: tl(((CHARS[CHAR].wt || {})[o.id] || WTXT[o.id])(L)).replace(/(\d)\.(\d)/g, _('$1.$2', '$1,$2')), col: wCol(o.id) };
   }
   if (o.t == 'p') {
     const p = PD[o.id],
@@ -8330,6 +8330,7 @@ function drawShopTip() {
   const q = shopTip;
   shopTip = null;
   if (!q || (roomBanner && roomBanner.t > 0)) return;
+  if (q.gift) return giftTip(q);
   const n = tl(q.s.k == 'act' ? ACT[q.s.ak].n : SHOP_NAME[q.s.k]),
     d = tl(q.s.k == 'act' ? ACT[q.s.ak].d : SHOP_TIP[q.s.k]),
     w = Math.max(n.length, d.length) * 8 + 16,
@@ -8338,6 +8339,22 @@ function drawShopTip() {
   box(x, y, w, 28, '#e2b13c', 'rgba(13,10,26,.88)');
   T(n, x + w / 2, y + 12, 8, '#ffe14d', 'center');
   T(d, x + w / 2, y + 23, 8, '#f4efff', 'center');
+}
+ 
+function giftTip(q) {
+  const I = q.gift,
+    head = I.n + '  ' + I.lv,
+    ls = [];
+  let l = '';
+  for (const wd of I.d.split(' ')) if ((l + ' ' + wd).length > 40) (ls.push(l), (l = wd)); else l = l ? l + ' ' + wd : wd;
+  if (l) ls.push(l);
+  const w = Math.max(head.length, ...ls.map((t) => t.length)) * 8 + 16,
+    h = 18 + ls.length * 11,
+    x = Math.max(6, Math.min(W - w - 6, Math.round(q.x - w / 2))),
+    y = Math.max(52, Math.round(q.y - 34 - h));
+  box(x, y, w, h, '#ff4d6d', 'rgba(13,10,26,.92)');
+  T(head, x + w / 2, y + 12, 8, '#ff9aa8', 'center');
+  ls.forEach((t, i) => T(t, x + w / 2, y + 23 + i * 11, 8, '#f4efff', 'center'));
 }
 function shopSwap(z) {
   const fl = z.shop.find((s) => s.k == 'swap').fl;
@@ -22122,6 +22139,7 @@ function drawRoom(ox, oy) {
     }
     if (z.deal) {
       if (!z.deal.some((q) => q.taken)) T(_('ONE GIFT FOR ONE HEART', 'EIN GESCHENK FÜR EIN HERZ'), X0 + (z.x0 + 15.5) * RT, Y0 + (z.y0 + (z.mt && z.mt[1] - z.y0 > 9 ? 4.4 : 12.9)) * RT, 8, '#ff9aa8', 'center');
+      const nearG = z.deal.filter((q) => !q.taken && Math.hypot(P.x - q.x, P.y - q.y) < 62).sort((a, b) => Math.hypot(P.x - a.x, P.y - a.y) - Math.hypot(P.x - b.x, P.y - b.y))[0];
       for (const s2 of z.deal) {
         const x = X0 + s2.x,
           y = Y0 + s2.y;
@@ -22137,11 +22155,14 @@ function drawRoom(ox, oy) {
         g.drawImage(LT, x - 22, y - 30 + b, 44, 44);
         g.restore();
         icon(I.ic, x - 11, y - 24 + b, 2);
-        T(I.n.length > 14 ? I.n.slice(0, 14) : I.n, x, y - 30 + b, 8, '#fff', 'center');
+        if (s2 === nearG) shopTip = { gift: I, x, y };
+        else if (!nearG) T(I.n.length > 14 ? I.n.slice(0, 13) + '.' : I.n, x, y - 30 + b, 8, '#fff', 'center');
+        g.fillStyle = '#ff4d6d';
+        g.fillRect(Math.round(x) - 18, Math.round(y) + 21, 38, 14);
         g.fillStyle = '#0d0a14';
         g.fillRect(Math.round(x) - 17, Math.round(y) + 22, 36, 12);
         g.drawImage(heartS, Math.round(x - 14), Math.round(y + 23));
-        T('-1', x + 4, y + 31, 8, '#ff4d4d');
+        T('-1', x + 1, y + 31, 8, '#ffd0d6');
       }
     }
     if (z.shop) {
@@ -22405,7 +22426,13 @@ function drawLights(ox, oy) {
   for (const p of PR)
     if (p.a && (p.src == 'fire' || p.src == 'ruby' || p.col)) {
       Ls.push([p.x + X0, p.y + Y0, 34]);
-      if (p.fr) CS.push(['255,130,50', p.x + X0, p.y + Y0, 30, 0.4]);
+      if (p.fr) {
+ 
+        let n = 0;
+        for (const q of PR) if (q.a && q.fr && Math.abs(q.x - p.x) < 14 && Math.abs(q.y - p.y) < 14) n++;
+        const f = Math.min(1, Math.max(0.15, (Math.hypot(p.x - P.x, p.y - P.y + 10) - 12) / 34));
+        CS.push(['255,130,50', p.x + X0, p.y + Y0, 30, (0.4 * f) / Math.max(1, n * 0.7)]);
+      }
     }
   lg.globalCompositeOperation = 'source-over';
   lg.clearRect(0, 0, W, H);
@@ -36176,7 +36203,8 @@ function drawSafe(f) {
 function frame(now) {
   requestAnimationFrame(frame);
   while (SVN > 0) g.restore();
-  let dt = Math.min(0.05, (now - last) / 1000);
+ 
+  let dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   smoothWatch(now - last);
   last = now;
   FDT = dt;
