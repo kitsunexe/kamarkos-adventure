@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 11.6</title>
+<title>Kamarkos' Adventures 11.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8860,7 +8860,7 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K = FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
+    K = FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'];
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
@@ -8893,8 +8893,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -10496,11 +10496,149 @@ function flameLight(e, Ls, CS, X0, Y0) {
   if (e.has) p(P.x, P.y - 14, 70, 0.34);
 }
  
+ 
+ENC_N.stars = { n: ['FALLING STARS', 'STERNSCHNUPPEN'], d: ['Stand on the lit slab and catch 7 stars', 'Stell dich auf die helle Platte und fang 7 Sterne'], c: '#fff0a8' };
+const STN_N = 10, STN_GOAL = 7, STN_H = 190, STN_NOTE = [62, 64, 67, 69, 72, 74, 76];
+ENCF.stars = {
+  go(e) {
+    Object.assign(e, { fall: [], n: 0, got: 0, w: 1.1, px: Math.round((P.x - e.x * RT - 8) / RT), py: 0, pop: 0 });
+    e.px = Math.max(-5, Math.min(5, e.px));
+  },
+  put(e, stone) {
+ 
+    let a, b, k = 0;
+    if (stone) (a = Math.round((P.x - e.x * RT - 8) / RT)), (b = Math.round((P.y + 7 - e.y * RT - 8) / RT)), (a = Math.max(-6, Math.min(6, a))), (b = Math.max(-2, Math.min(2, b)));
+    else {
+      do (a = ((R() * 13) | 0) - 6), (b = ((R() * 5) | 0) - 2);
+      while (k++ < 60 && (Math.hypot(a - e.px, b - e.py) < 2.5 || Math.hypot(a - e.px, b - e.py) > 5.5));
+      (e.px = a), (e.py = b);
+    }
+    const m = stone ? 0.85 : 1.35 - 0.06 * Math.min(3, DG.fl);
+    e.fall.push({ a, b, t: 0, m, stone });
+  },
+  upd(e, dt, z) {
+    const X = e.x * RT + 8, Y = e.y * RT + 8;
+    e.pop = Math.max(0, e.pop - dt);
+ 
+    if (Math.hypot(P.x - X, P.y + 7 - Y) < 210 && e.n < STN_N && (e.w -= dt) <= 0) {
+      this.put(e);
+      e.n++;
+      snd('stnFall', X + e.px * RT, Y);
+      if (DG.fl > 0 && e.n % (DG.fl > 1 ? 2 : 3) == 0) e.st = 0.35;
+      e.w = 1.12 - 0.05 * Math.min(3, DG.fl);
+    }
+    if (e.st > 0 && (e.st -= dt) <= 0) this.put(e, true);
+    for (const q of e.fall) {
+      q.t += dt;
+      if (q.t < q.m || q.end) continue;
+      q.end = 1;
+      const x = X + q.a * RT, y = Y + q.b * RT, on = Math.abs(P.x - x) < 13 && Math.abs(P.y + 7 - y) < 12;
+      if (q.stone) {
+        snd('slab', x, y);
+        for (let i = 0; i < 7; i++) spark(x + (R() - 0.5) * 14, y, '#a8a4bc', 1);
+        if (on && !(P.dash > 0)) {
+          shake = Math.max(shake, 2 * opt.shake);
+          if (e.got > 0) e.got--, num(P.x, P.y - 28, _('LOST ONE', 'EINER WEG'), '#ff9a8a', true);
+        }
+      } else if (on) {
+        encNote(STN_NOTE[Math.min(6, e.got)], 0.4);
+        e.got++;
+        e.pop = 0.3;
+        spark(P.x, P.y - 12, '#fff0a8', 10);
+        if (e.got >= STN_GOAL) return (e.fall = []), encEnd(e, z, true, X, Y);
+        num(P.x, P.y - 28, e.got + '/' + STN_GOAL, '#fff0a8', true);
+      } else {
+        snd('stnMiss', x, y);
+        spark(x, y, '#8d99ae', 5);
+      }
+    }
+    e.fall = e.fall.filter((q) => !q.end);
+ 
+    if (!e.fall.length && !(e.st > 0) && e.got + STN_N - e.n < STN_GOAL) {
+      num(X, Y - 26, _('THE SKY IS STILL', 'DER HIMMEL SCHWEIGT'), '#c9bfe0', true);
+      for (let i = 0; i < e.got; i++) drop(P.x + (R() - 0.5) * 36, P.y + 7 + (R() - 0.5) * 20, 'coin');
+      encNote(50, 0.4);
+      encEnd(e, z, false);
+    }
+  },
+};
+SD.stnFall = [['s', 1500, 700, 0.7, 0.05], ['s', 2100, 1000, 0.6, 0.025, 0.05]];
+SD.stnMiss = [['t', 500, 240, 0.16, 0.06], ['n', 2600, 900, 0.08, 0.05]];
+const STN_P = {};
+function stnPic(k) {
+  if (STN_P[k]) return STN_P[k];
+  const O = '#0d0a1a', M = {
+    star: [['....a....', '....a....', '...aba...', 'aaabwbaaa', '.abwwwba.', '..bwwwb..', '..abwba..', '.aab.baa.', '.a.....a.'], { a: '#e8a83a', b: '#ffe06a', w: '#fffbe6' }],
+    stone: [['..aabb...', '.abbbbc..', 'abbabbcc.', 'abbbbbcc.', 'bbcbbccd.', '.bbbccdd.', '..ccddd..'], { a: '#a8a4bc', b: '#7c7890', c: '#5a566c', d: '#3c3850' }],
+  }[k];
+  return (STN_P[k] = mk(11, M[0].length + 2, (x, r) => {
+    for (const o of [1, 0]) M[0].forEach((l, j) => [...l].forEach((c, i) => {
+      if (c == '.') return;
+      if (o) r(O, i, j + 1, 3, 1), r(O, i + 1, j, 1, 3);
+      else r(M[1][c], i + 1, j + 1, 1, 1);
+    }));
+  }));
+}
+ 
+function starsFloor(e, ox, oy) {
+  const X = e.x * RT - ox + W / 2, Y = e.y * RT - oy + H / 2, done = CUR.encDone;
+ 
+  if (!done) for (let i = 0; i < 4; i++) (g.globalAlpha = 0.05), (g.fillStyle = '#bcd0ff'), g.fillRect(Math.round(X - 96 + i * 14), Math.round(Y - 32 + i * 5), 208 - i * 28, 80 - i * 10);
+  for (const q of e.fall) {
+    const k = Math.min(1, q.t / q.m), x = Math.round(X + q.a * RT), y = Math.round(Y + q.b * RT), c = q.stone ? ['#ff5a4a', '#8a1e1e'] : ['#fff0a8', '#c8902a'], n = Math.round(k * 7);
+    g.globalAlpha = 0.9;
+    g.fillStyle = '#0d0a1a', g.fillRect(x - 1, y - 1, 18, 18);
+    g.fillStyle = c[1], g.fillRect(x, y, 16, 16);
+    g.fillStyle = c[0], g.fillRect(x, y, 16, 1), g.fillRect(x, y, 1, 16);
+    g.globalAlpha = 0.75;
+    g.fillStyle = '#1c1628', g.fillRect(x + 1 + n, y + 1 + n, Math.max(0, 14 - 2 * n), Math.max(0, 14 - 2 * n));
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 9; i++) (g.fillStyle = i & 1 ? '#0d0a1a' : c[0]), g.fillRect(x + 2 + ((bedRnd(i, q.a + 9, 45) * 12) | 0), y + 2 + ((bedRnd(i, q.b + 9, 46) * 12) | 0), 1, 1);
+  }
+  g.globalAlpha = 1;
+  if (done) return;
+ 
+  const y = Math.round(Y) + 54, x0 = Math.round(X) + 8 - STN_GOAL * 6;
+  for (let i = 0; i < STN_GOAL; i++) {
+    const on = i < e.got, u = on && i == e.got - 1 && e.pop > 0 ? 1 : 0;
+    g.fillStyle = '#0d0a1a', g.fillRect(x0 + i * 12 - u, y - u, 9 + 2 * u, 9 + 2 * u);
+    g.fillStyle = on ? '#ffe06a' : '#3c3850', g.fillRect(x0 + i * 12 + 1 - u, y + 1 - u, 7 + 2 * u, 7 + 2 * u);
+    if (on) (g.fillStyle = '#fffbe6'), g.fillRect(x0 + i * 12 + 3, y + 3, 3, 3);
+  }
+}
+function starsSorted(e, list, ox, oy) {
+  const X = e.x * RT + 8 - ox + W / 2, Y = e.y * RT + 8 - oy + H / 2;
+  if (CUR.encDone) return;
+  for (const q of e.fall) list.push([1e6, () => {
+    const k = q.t / q.m, u = q.stone ? k * k : k, up = Math.round((1 - u) * STN_H), x = Math.round(X + q.a * RT + (q.stone ? 0 : (1 - u) * 46)), y = Math.round(Y + q.b * RT - up), im = stnPic(q.stone ? 'stone' : 'star');
+ 
+    const bx = Math.round(X + q.a * RT) - 7, by = Math.round(Y + q.b * RT) + 7;
+    g.fillStyle = q.stone ? '#ff5a4a' : '#fff0a8';
+    for (let i = 0; i < 7; i++) (g.globalAlpha = (0.1 + 0.16 * k) * (1 - i / 7)), g.fillRect(bx + (i >> 1), by - (i + 1) * 9, 14 - 2 * (i >> 1), 9);
+    if (!q.stone) for (const o of [1, 0]) for (let i = 1; i < 18; i++) {
+      g.globalAlpha = (1 - i / 18) * (o ? 0.6 : 1);
+      g.fillStyle = o ? '#0d0a1a' : i < 5 ? '#fffbe6' : i < 11 ? '#ffe06a' : '#e8a83a';
+      const s = i < 6 ? 4 : i < 11 ? 3 : 2;
+      g.fillRect(Math.round(x + i * 1.1 - s / 2) - o, Math.round(y - 4 - i * 4.5) - o, s + 2 * o, 5 + 2 * o);
+    }
+    g.globalAlpha = 1;
+    g.drawImage(im, x - 5, y - 8);
+  }]);
+}
+function starsLight(e, Ls, CS, X0, Y0) {
+  const X = X0 + e.x * RT + 8, Y = Y0 + e.y * RT + 8;
+  if (CUR.encDone) return;
+  Ls.push([X - 40, Y, 90], [X + 48, Y, 90]);
+  CS.push(['150,175,255', X, Y, 120, 0.16]);
+  for (const q of e.fall) if (!q.stone) CS.push(['255,225,120', X + q.a * RT, Y + q.b * RT, 34, 0.35 * Math.min(1, q.t / q.m)]);
+}
+ 
 function encFloor(ox, oy) {
   const e = CUR && CUR.enc;
   if (e && e.on && e.k == 'pond' && e.wet) return pondFloor(e, ox, oy);
   if (e && e.on && e.k == 'bowl' && e.pins) return bowlFloor(e, ox, oy);
   if (e && e.on && e.k == 'glow' && e.way) return glowFloor(e, ox, oy);
+  if (e && e.on && e.k == 'stars' && e.fall) return starsFloor(e, ox, oy);
   if (!e || !e.on || e.k != 'stones') return;
   const done = CUR.encDone;
   if (e.bad > 0) e.bad -= FDT;
@@ -10552,6 +10690,7 @@ function encSorted(list, ox, oy) {
   if (e && e.on && e.k == 'bowl' && e.pins) return bowlSorted(e, list, ox, oy);
   if (e && e.on && e.k == 'brood' && e.ch) return broodSorted(e, list, ox, oy);
   if (e && e.k == 'glow') return;
+  if (e && e.on && e.k == 'stars' && e.fall) return starsSorted(e, list, ox, oy);
   if (e && e.on && e.k == 'flame' && e.cd) return flameSorted(e, list, ox, oy);
   if (!e || !e.on || CUR.encDone) return;
   if (e.k == 'pond') return pondSorted(e, list, ox, oy);
@@ -10640,6 +10779,7 @@ function encSorted(list, ox, oy) {
  
 function encLight(z, Ls, X0, Y0, CS) {
   const e = z.enc;
+  if (e && e.on && e.k == 'stars' && e.fall) return starsLight(e, Ls, CS, X0, Y0);
   if (e && e.on && e.k == 'flame' && e.cd) return flameLight(e, Ls, CS, X0, Y0);
   if (!e || !e.on || z.encDone) return;
   if (e.k == 'light') Ls.push([X0 + e.x, Y0 + e.y - 8, 90]);
@@ -19699,7 +19839,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -19709,6 +19849,7 @@ const ENC_ICO = {
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
   flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
+  stars: ['........o.', '......oy..', '.....yy...', '...yww....', '..ywwy....', 'yywwwwyy..', '.ywwwwy...', '..ywwy....', '.yy..yy...', '.y....y...'],
   thief: ['..SSSS....', '.SSSSSS...', '.SkkkkS...', '.SykykS...', '.SSSSSS.tt', '..SSSS.ttt', '.SSSSSSttt', '.SSSSSSTtt', '..S..S.tt.'],
   sleeper: ['.....bbb..', '.......b..', '..sss.b...', '.sssssbbb.', '.skskss...', '.ssssss...', 'SsssssSS..', 'SssssssSS.', 'SSSSSSSSS.'],
   light: ['....b.....', '...bb.....', '...bbb....', '..bbwb.b..', '.bbwwbb...', '.bwwwwb...', '.bwwwwb...', '..bwwb....', '...bb.....'],
@@ -19722,7 +19863,7 @@ function encWon(k) {
   if (q[k] > 1) return;
   const all = n0 + 1 == ENC_ALL.length;
   if (all) sv.pts += 100;
-  TOASTS.push({ t: 4, n: all ? _('All ten encounters', 'Alle zehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
+  TOASTS.push({ t: 4, n: all ? _('All eleven encounters', 'Alle elf Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
   save();
 }
 function encRow() {
@@ -19731,7 +19872,7 @@ function encRow() {
   g.fillStyle = '#3a2f5e';
   g.fillRect(20, 283, 336, 1);
   ENC_ALL.forEach((k, i) => {
-    const x = 148 + i * 21, y = 288, im = ENC_ICO[k], on = q[k];
+    const x = 126 + i * 21, y = 288, im = ENC_ICO[k], on = q[k];
     g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
     g.fillRect(x, y, 19, 26);
     if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 19, 1);
@@ -23861,7 +24002,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 11;
+  FEAT.gv = s ? s.gv | 0 : 12;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   if (s) {
@@ -26723,7 +26864,7 @@ FEAT_ACH.push(
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
-  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 10, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
+  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 11, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.length, rew: 250, cur: () => BOSSES.filter((b) => besRec(b.k).k > 0).length },
   { k: 'minis', n: ['Pest Control', 'Kammerjäger'], d: ['Defeat 50 minibosses', 'Besiege 50 Minibosse'], goal: 50, rew: 60, cur: () => (sv.st.q || {}).mini | 0 },
@@ -31449,7 +31590,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > BW_SOLO && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > BW_SOLO && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y) {
   const C = BW_NOTE[CHAR] || BW_NOTK[CHAR],
@@ -32266,6 +32407,30 @@ function drawFoeArrows() {
     g.restore();
   }
 }
+ 
+let wpColA = 1;
+function wpCol(y) {
+  if (!P.wp || PRAC) return y;
+  const n = P.wp.length, X = (P.x - CAM.x) * ZOOM() + W / 2, Y = (P.y - CAM.y) * ZOOM() + H / 2,
+    under = X < 66 && Y > y - 20 && Y < y + n * 15 + 24;
+  if (touch && LVF.list.length) return y; 
+  wpColA += ((under ? 0.25 : 1) - wpColA) * Math.min(1, FDT * 8);
+  g.save();
+  g.globalAlpha *= wpColA;
+  P.wp.forEach((w, i) => {
+    const v = y + i * 15;
+    icon(wIcon(w.id), 6, v - 1, 1);
+    for (let k = 0; k < 8; k++) {
+      g.fillStyle = '#07050e';
+      g.fillRect(21 + k * 5, v + 3, 5, 7);
+      g.fillStyle = w.evo ? '#ffd35a' : k < w.lv ? wCol(w.id) : '#2a2440';
+      g.fillRect(22 + k * 5, v + 4, 3, 5);
+    }
+    if (w.evo) (g.fillStyle = '#fff6c8'), g.fillRect(22, v + 4, 38, 1);
+  });
+  g.restore();
+  return y + n * 15;
+}
 function drawHUD() {
   if (P.max <= 16) hrtRow();
   else {
@@ -32289,7 +32454,7 @@ function drawHUD() {
   T('' + gold, 22, 79, 8, '#ffe14d');
   T(kills + '', 22, 95, 8, '#fff');
   icon('skull', 7, 85, 1);
-  let sy = 116;
+  let sy = wpCol(104) + 12;
   if (P.stB > 0) (T(_('BURN', 'BRAND'), 8, sy, 8, '#ff7a2a'), (sy += 12));
   if (P.stP > 0) (T(_('POISON', 'GIFT'), 8, sy, 8, '#7dff8a'), (sy += 12));
   if (P.stW > 0) (T(_('WEAK', 'SCHWACH'), 8, sy, 8, '#b48cff'), (sy += 12));
