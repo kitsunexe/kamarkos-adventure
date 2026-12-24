@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.8</title>
+<title>Kamarkos' Adventures 14.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2551,10 +2551,10 @@ const SVOL = {
   v_bm_william: 1.3, v_nb_witch: 1.4, v_nb_golem: 1.3, v_bm_fynn: 1.35, v_nb_digger: 1.2, v_bm_murdoc: 1.2, v_bm_asmodi: 1.2,
 };
  
-const SFIRST = new Set('hurt lvl ready evolve bossDie roar win over toy_bell toy_flag toy_fall toy_drop gateShut gateOpen near shieldHum luv_burp afxBreak horn'.split(' ')),
+const SFIRST = new Set('saiteOn hurt lvl ready evolve bossDie roar win over toy_bell toy_flag toy_fall toy_drop gateShut gateOpen near shieldHum luv_burp afxBreak horn'.split(' ')),
   SLAST = new Set('stepStone stepWood stepSoft stepWet roll toy_roll toy_flut drip gust rattle moan chime crackle anvil bubble squeak gulp clank'.split(' ')),
  
-  STUNE = new Set('toy_bell toy_ding fm_yes lvl heal ready toast win coin buy takt mirror horn chime lead'.split(' '));
+  STUNE = new Set('saite saiteOn toy_bell toy_ding fm_yes lvl heal ready toast win coin buy takt mirror horn chime lead'.split(' '));
 const sndRoom = (k) => (SV.pri || SFIRST.has(k) || k.startsWith('v_') ? 110 : SLAST.has(k) ? 26 : 40);
 const sndPit = (k) => (STUNE.has(k) || k.startsWith('ult_') ? 0.997 + Math.random() * 0.006 : 0.94 + Math.random() * 0.12);
 Object.assign(SGAP, { toy_bell: 1, toy_strike: 0.05, toy_roll: 0.12, toy_wall: 0.09, toy_grow: 0.06, toy_swell: 0.1, toy_flut: 0.4, luv_claw: 0.12, ruby_fire: 0.08, afxMend: 0.5, afxDrag: 0.4 });
@@ -3473,6 +3473,7 @@ function hitE(e, d, src, kx, ky, elem) {
   d *= dmgMul() * tkDmg(e, src) * evoPow(src);
   if (crit) d *= pl('crit') >= 3 ? 2 : CONFIG.critMul;
   if (elem == 'chain' && e.fz > 0) d *= 1.5; 
+  if (limeOn()) d *= LIME_DM;
   d = bmHit(e, d, src);
   if (e.lord) d = lordHit(e, d);
   if (flagUp() && !e.boss) d *= 0.55;
@@ -3502,6 +3503,7 @@ function hitE(e, d, src, kx, ky, elem) {
   sumW[src] = (sumW[src] || 0) + d;
   if (held) return blockHit(e, src);
   hitNum(e, d, crit);
+  if (e.shk) shkHit(e, d);
   spark(e.x, e.y, crit ? '#ffa030' : '#fff', crit ? 5 : 2);
   impact(e.x, e.y, crit);
   if (crit || e.boss) {
@@ -8856,6 +8858,15 @@ function planNew(k, rm, all) {
     rm.plan = null;
   }
   if (k == 'quake') rm.quakeT = 2;
+  if (k == 'limelight') rm.lime = null;
+  if (k == 'shackle') {
+    const h = Math.ceil(all.length * 0.55);
+    return [all.slice(0, h), all.slice(h)].filter((w) => w.length).map((w) => {
+      const n0 = shkNo;
+      shkNo += w.length;
+      return w.map((s, i) => (w.length - i == 1 && !(i & 1) ? s : { ...s, shk: n0 + (i >> 1) + 1, hpk: (s.hpk || 1) * 1.25 }));
+    });
+  }
   const a = Math.ceil(all.length * 0.55);
   return [all.slice(0, a), all.slice(a)].filter((w) => w.length);
 }
@@ -11128,6 +11139,104 @@ Object.assign(PLANS, {
   feud: { n: ['FEUD', 'FEHDE'], c: '#ff9ad0', fl: 1, d: ['Two troops that hate each other too', 'Zwei Trupps, die auch einander hassen'] },
   banner: { n: ['WAR BANNER', 'KRIEGSBANNER'], c: '#ff5a5a', fl: 1, d: ['Roll through the banner, it makes them tough', 'Roll durch das Banner, es macht sie zäh'] },
 });
+ 
+ 
+Object.assign(PLANS, {
+  shackle: { n: ['SHACKLED', 'VERKETTET'], c: '#c8d0e8', fl: 2, d: ['Two share a chain: hurt one, hurt both', 'Zwei an einer Kette: Schaden trifft beide'] },
+  limelight: { n: ['LIMELIGHT', 'RAMPENLICHT'], c: '#ffe9a0', fl: 2, d: ['Fight in the light to strike harder', 'Kämpf im Licht, dort schlägst du härter zu'] },
+});
+const LIME_K = 2, 
+  LIME_DM = 1.35;
+let shkNo = 0,
+  shkIn = false;
+const shkMate = (e) => (e.shk ? E.find((o) => o.a && !o.dy && o !== e && o.shk === e.shk && !(o.sum > 0)) : null);
+const limeOn = () => !!FIGHT && FIGHT.plan == 'limelight' && !!FIGHT.lime && inTiles(P.x, P.y + 7, FIGHT.lime.x, FIGHT.lime.y, LIME_K);
+function shkHit(e, d) {
+  if (shkIn || !e.shk || !FIGHT) return;
+  const o = shkMate(e);
+  if (!o || o.under) return;
+  shkIn = true;
+  o.hp -= d * 0.5;
+  o.fl = 0.08;
+  hitNum(o, d * 0.5, false);
+  if (o.hp <= 0) killE(o);
+  shkIn = false;
+}
+function shkFell(e) {
+  if (!e.shk) return;
+  const o = shkMate(e);
+  e.shk = 0;
+  if (!o) return;
+ 
+  o.shk = 0;
+  o.sl = Math.max(o.sl || 0, 1.5);
+  for (let i = 0; i < 8; i++) spark(e.x + ((o.x - e.x) * i) / 8, e.y + ((o.y - e.y) * i) / 8, i & 1 ? '#c8d0e8' : '#7a84a8', 1);
+  snd('gateOpen', o.x, o.y, 0.5);
+}
+ 
+function limeSpot(rm) {
+  let b = null, bd = 1e9;
+  for (let i = 0; i < 5; i++) {
+    const q = freeSpot('w', 60, 10, rm), d = Math.hypot(q[0] - P.x, q[1] - P.y);
+    if (d < bd) ((bd = d), (b = q));
+  }
+  return b;
+}
+function plan13Upd(rm, dt) {
+  if (rm.plan == 'shackle')
+    for (const e of E) {
+      if (!e.a || e.dy || !e.shk || e.sum > 0) continue;
+      const o = shkMate(e);
+      if (!o) continue;
+ 
+      const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 84) ((e.kx += (dx / d) * 420 * dt), (e.ky += (dy / d) * 420 * dt));
+    }
+  if (rm.plan != 'limelight') return;
+  const L = rm.lime;
+  if (!L) {
+    const q = limeSpot(rm);
+    rm.lime = { x: q[0], y: q[1], tx: q[0], ty: q[1], w: 2, on: 0 };
+    return;
+  }
+  const dx = L.tx - L.x, dy = L.ty - L.y, d = Math.hypot(dx, dy);
+  if (d > 2) ((L.x += (dx / d) * 30 * dt), (L.y += (dy / d) * 30 * dt));
+  else if ((L.w -= dt) <= 0) {
+    const q = limeSpot(rm);
+    L.tx = q[0];
+    L.ty = q[1];
+    L.w = 2.5;
+  }
+  const on = limeOn();
+  if (on && !L.on) snd('coin', P.x, P.y, 0.5);
+  L.on = on ? 1 : 0;
+  if (on && P.t * 12 % 1 < dt * 12) spark(P.x + (R() - 0.5) * 14, P.y + 4, '#ffe9a0', 1);
+}
+function limeFloor(rm, ox, oy) {
+  if (rm.plan != 'limelight' || !rm.lime) return;
+  const [a, b] = tileOf(rm.lime.x, rm.lime.y);
+  tileSq(a, b, 0, LIME_K, ox, oy, '#ffd35a', rm.lime.on ? 0.34 : 0.2, 0.95);
+}
+function shkDraw(ox, oy) {
+  if (FIGHT.plan != 'shackle') return;
+  for (const e of E) {
+    if (!e.a || e.dy || !e.shk || e.sum > 0) continue;
+    const o = shkMate(e);
+    if (!o || E.indexOf(o) < E.indexOf(e)) continue;
+    const x0 = e.x - ox + W / 2, y0 = e.y + e.foot - 7 - oy + H / 2, x1 = o.x - ox + W / 2, y1 = o.y + o.foot - 7 - oy + H / 2,
+      l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(l / 5)), sag = Math.max(0, 9 - l / 10);
+ 
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag), w = i & 1 ? 2 : 4;
+      g.fillStyle = '#0d0a1a';
+      g.fillRect(x - (w >> 1) - 1, y - 2, w + 2, 5);
+      g.fillStyle = '#8a94b8';
+      g.fillRect(x - (w >> 1), y - 1, w, 3);
+      g.fillStyle = i & 1 ? '#dfe6fa' : '#3a405c';
+      g.fillRect(x - (w >> 1) + (i & 1 ? 0 : 1), i & 1 ? y - 1 : y, i & 1 ? 1 : 2, 1);
+    }
+  }
+}
 const FEUD_C = ['', '#ff6a5a', '#5ab4ff'];
 function feudWaves(all) {
   const a = all[0].k,
@@ -11646,6 +11755,7 @@ function planUpd(dt) {
   const rm = FIGHT;
   if (!rm) return;
   trialUpd(rm, dt);
+  plan13Upd(rm, dt);
   if (rm.plan == 'quake' && (rm.quakeT -= dt) <= 0) {
     rm.quakeT = 2.7;
     const [px, py] = tileOf(P.x, P.y + 7),
@@ -11710,6 +11820,7 @@ function lordHit(e, d) {
 function planKill(e) {
   if (!FIGHT) return;
   planFallen(e);
+  shkFell(e);
   if (e.gd) {
     e.gd = 0;
     const l = E.find((o) => o.a && !o.dy && o.lord);
@@ -11730,6 +11841,7 @@ function planKill(e) {
 }
 function planFloor(ox, oy) {
   const rm = FIGHT;
+  if (rm) limeFloor(rm, ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
     if (r.n <= 0 && r.x >= 1) continue;
@@ -11770,6 +11882,7 @@ const ROCK_PIC = (() => {
 })();
 function planAir(ox, oy) {
   if (!FIGHT) return;
+  shkDraw(ox, oy);
   for (const s of BMS)
     if (s.rock) {
       const X = Math.round(s.rock[0] * RT - ox + W / 2) + 8,
@@ -11897,6 +12010,16 @@ function planSpot(at, mode, rm) {
 function planMade(e, s) {
   if (s.gd) e.gd = 1;
   if (s.duel) e.duel = 1;
+  if (s.shk) {
+ 
+    const o = E.find((o) => o.a && !o.dy && o !== e && o.shk === s.shk);
+    e.shk = s.shk;
+    if (o) {
+      const q = spotWave(o.x + 22, o.y + o.foot, e.fly ? 'f' : 'w', 7, FIGHT || CUR);
+      e.x = q[0];
+      e.y = q[1] - e.foot;
+    }
+  }
   if (s.fd) e.fd = s.fd;
   if (s.lord) e.lord = 1;
   if (s.hpk) e.mhp = e.hp = e.mhp * s.hpk;
@@ -22767,6 +22890,7 @@ function drawLights(ox, oy) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
+    if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
@@ -25110,6 +25234,70 @@ Object.assign(ACT, {
   chalk: { n: ['Ward Chalk', 'Bannkreide'], c: 3, ic: 'a_chalk', cost: 130, d: ['6s: a square keeps them out', '6 s: ein Feld hält sie ab'] },
 });
 ACT_SHOP.push('hive', 'horn', 'mirror', 'chalk');
+ 
+ACT.string = { n: ['Ringing String', 'Klingende Saite'], c: 3, ic: 'a_saite', cost: 140, d: ['A string from peg to you', 'Saite vom Pflock zu dir'] };
+ACT_SHOP.push('string');
+SD.saiteOn = [['t', 392, 392, 0.5, 0.07, 0, 0.004, 0.4], ['t', 784, 784, 0.35, 0.04, 0.02, 0.004, 0.3], ['n', 1400, 500, 0.06, 0.08]];
+SD.saite = [['t', 587, 585, 0.3, 0.06, 0, 0.003, 0.25], ['t', 1174, 1172, 0.18, 0.03, 0, 0.003, 0.15]];
+SD.saiteOff = [['t', 740, 180, 0.22, 0.07, 0, 0.004, 0.2], ['n', 2600, 900, 0.1, 0.06]];
+const SAITE = { t: 0, x: 0, y: 0, w: 0, hit: new Map() },
+  SAITE_T = 8,
+  SAITE_L = 210; 
+function saiteUpd(dt) {
+  const S = SAITE;
+  if (!(S.t > 0)) return;
+  S.t -= dt;
+  S.w = Math.max(0, S.w - dt * 3);
+  if (S.t <= 0 || S.rm !== CUR || S.p !== P) {
+    S.t = 0;
+    S.hit.clear();
+    if (S.p === P) snd('saiteOff', P.x, P.y);
+    return;
+  }
+  const px = P.x, py = P.y + 3;
+  let dx = px - S.x, dy = py - S.y, l = Math.hypot(dx, dy) || 1;
+  if (l > SAITE_L) ((S.x = px - (dx / l) * SAITE_L), (S.y = py - (dy / l) * SAITE_L), (dx = px - S.x), (dy = py - S.y), (l = SAITE_L));
+  for (const e of E) {
+    if (!e.a || e.dy || e.under || e.sum > 0 || e.hop > 8 || time < (S.hit.get(e) || 0)) continue;
+    const ex = e.x - S.x, ey = e.y + e.foot * 0.4 - S.y, u = Math.max(0, Math.min(1, (ex * dx + ey * dy) / (l * l))), qx = ex - dx * u, qy = ey - dy * u, d = Math.hypot(qx, qy);
+    if (d > e.r + 4) continue;
+    S.hit.set(e, time + 0.35);
+    S.w = 1;
+    S.u = u;
+    const f = d > 0.5 ? 60 / d : 0;
+    hitE(e, 9 * itPow(), 'string', qx * f, qy * f);
+    snd('saite', S.x + dx * u, S.y + dy * u);
+  }
+}
+function saiteDraw(ox, oy) {
+  const S = SAITE;
+  if (!(S.t > 0) || S.p !== P || (S.t < 1 && ((S.t * 12) | 0) & 1)) return;
+  const X = Math.round(S.x - ox + W / 2), Y = Math.round(S.y - oy + H / 2), hx = P.x - ox + W / 2, hy = P.y + 3 - oy + H / 2,
+    dx = hx - X, dy = hy - (Y - 9), l = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.round(l / 2)),
+ 
+    pt = (i) => {
+      const u = i / n, a = Math.sin(u * Math.PI) * (0.7 + S.w * 3.2) * Math.sin(P.t * 70 + u * 9);
+      return [Math.round(X + dx * u - (dy / l) * a), Math.round(Y - 9 + dy * u + (dx / l) * a)];
+    };
+ 
+  g.fillStyle = 'rgba(0,0,0,.28)';
+  for (let i = 0; i <= n; i += 2) g.fillRect(Math.round(X + dx * (i / n)), Math.round(Y + 3 + (P.y + 8 - oy + H / 2 - Y - 3) * (i / n)), 2, 1);
+  g.fillStyle = '#0d0a1a';
+  for (let i = 0; i <= n; i++) {
+    const [a, b] = pt(i);
+    g.fillRect(a - 1, b - 1, 4, 4);
+  }
+  for (let i = 0; i <= n; i++) {
+    const [a, b] = pt(i);
+    g.fillStyle = ((i - ((P.t * 40) | 0)) % 14 + 14) % 14 < 3 || S.w > 0.6 ? '#fff6c8' : i & 4 ? '#e2b13c' : '#ffd35a';
+    g.fillRect(a, b, 2, 2);
+  }
+ 
+  for (const [c, a, b, w, h] of [['#0d0a1a', -4, -14, 9, 8], ['#0d0a1a', -2, -7, 5, 10], ['#8a5a30', -3, -13, 7, 6], ['#b9793a', -3, -13, 7, 2], ['#5a3a1c', -1, -7, 3, 9], ['#8a5a30', -1, -7, 1, 8], ['#ffd35a', -1, -10, 3, 2]]) {
+    g.fillStyle = c;
+    g.fillRect(X + a, Y + b, w, h);
+  }
+}
 SD.hive = [['w', 210, 230, 0.7, 0.05, 0, 0.1, 0.1], ['w', 262, 246, 0.8, 0.04, 0.05, 0.1, 0.1]];
 SD.horn = [['w', 147, 156, 0.75, 0.13, 0, 0.09, 0.35], ['w', 220, 233, 0.7, 0.07, 0.03, 0.1, 0.35], ['n', 500, 1700, 0.6, 0.1, 0.05, 0.12]];
 SD.mirror = [['t', 1320, 1330, 0.3, 0.06, 0, 0.003, 0.3], ['t', 1980, 1990, 0.4, 0.05, 0.05, 0.003, 0.4], ['t', 2640, 2650, 0.4, 0.03, 0.1, 0.003, 0.4]];
@@ -25117,6 +25305,7 @@ SD.chalk = [['n', 3200, 2400, 0.12, 0.09, 0, 0.01, 0, 'highpass'], ['n', 2600, 3
 SD.zing = [['t', 2400, 1700, 0.09, 0.05], ['n', 5000, 3000, 0.05, 0.04, 0, 0.002, 0, 'highpass']];
 (() => {
   const S = {
+    a_saite: [{ o: '#8a5a30', O: '#b9793a', y: '#ffd35a', W: '#fff6c8' }, '.OOO.......', '.ooo.......', '..oy.......', '..o.Wy.....', '..o...y....', '......yW...', '........y..', '........oyo', '.........o.', '........OOO', '........ooo'],
     a_hive: [{ y: '#f0b83a', d: '#b87a1e', k: '#4a2a10', B: '#ffe14d', w: '#e8f4ff' }, '....yyy....', '...yydyy.w.', '..ddddddd.B', '..yyyyyyy..', '.ddddddddd.', '.yyykkkyyy.', '.yyykkkyyy.', '.ddddddddd.', '..yyyyyyy..', '...ddddd...'],
     a_horn: [{ h: '#f0e2bc', d: '#b89a6a', g: '#e2b13c', k: '#3a2410', y: '#fff0a0' }, '......ghhhg', '.....ghkkkh', '.....hhkkkh', '....hhhkkkh', '....ghhhhhg', '...hggdd...', '..hhhd.....', '.yhhd......', 'gyhd.......', '.gg........'],
     a_mir: [{ L: '#eaffff', M: '#9ad8ff', D: '#4a8ac0', s: '#c8d0dc' }, '......L....', '.....LLM...', '....LLMM...', '...LLMMMD..', '...LMMMDD..', '..LMMLMDD..', '..LMLMMD...', '..MMMMDD...', '...MMDD....', '....DD.....'],
@@ -25159,12 +25348,17 @@ function useItem2(k) {
   } else if (k == 'mirror') {
     MIRR.t = 4;
     snd('mirror', P.x, P.y);
+  } else if (k == 'string') {
+    Object.assign(SAITE, { t: SAITE_T, x: P.x, y: P.y + 5, w: 1, u: 0.5, p: P, rm: CUR });
+    SAITE.hit.clear();
+    snd('saiteOn', P.x, P.y);
   } else if (k == 'chalk') {
     Object.assign(WARD, { t: 6, x: Math.floor(P.x / RT), y: Math.floor((P.y + 7) / RT) });
     snd('chalk', P.x, P.y);
   }
 }
 function item2Upd(dt) {
+  saiteUpd(dt);
   for (let i = BEES.length - 1; i >= 0; i--) {
     const b = BEES[i];
     if ((b.t -= dt) <= 0) { BEES.splice(i, 1); continue; }
@@ -25256,6 +25450,7 @@ const beePics = () =>
     f ? (r('#e8f4ff', 3, 0, 2, 3), r('#b8d4ea', 5, 1, 2, 2)) : (r('#e8f4ff', 3, 2, 4, 1), r('#b8d4ea', 5, 2, 3, 1));
   })));
 function item2Top(ox, oy) {
+  saiteDraw(ox, oy);
   const A = beePics(), X0 = W / 2 - ox, Y0 = H / 2 - oy;
   for (const q of BACK) {
     const x = Math.round(q.x + X0), y = Math.round(q.y + Y0);
@@ -25413,7 +25608,7 @@ function afterSpawn(e) {
   e.shd = e.shm = e.shT = 0;
   e.aT = 1 + R() * 2;
   e.kid = 0;
-  e.gd = e.lord = e.rv = e.lordT = e.duel = 0;
+  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = 0;
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = 0;
