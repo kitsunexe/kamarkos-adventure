@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.3</title>
+<title>Kamarkos' Adventures 14.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -28333,6 +28333,7 @@ function drawBes() {
       bt = sv.br[b.k];
     if (pc) {
       if (bt && bt.t) T(_('Best time ', 'Bestzeit ') + bt.t.toFixed(1) + 's', cx + 12, BES_VY + BES_VH - 18, 8, '#ffe14d');
+      if (bt && bt.u) (crownAt(cx + 12, BES_VY + BES_VH - 38), T(_('Unhurt', 'Ohne Treffer') + (bt.u > 1 ? ' x' + bt.u : ''), cx + 26, BES_VY + BES_VH - 32, 8, '#ffd34d'));
       btn(cx + cw - 112, BES_VY + BES_VH - 24, 104, 24, besHear, MU.hear == pc ? _('STOP', 'STOPP') : _('LISTEN', 'ANHÖREN'), MU.hear == pc ? '#ff9a4d' : gc, 'note');
     }
   } else {
@@ -29747,7 +29748,9 @@ function drawCrumbs(ox, oy) {
 }
  
 const RST = [],
-  RS_MAX = 90,
+  RS_MAX = 320, 
+  RS_ROOM = 90, 
+  RS_KEEP = 16, 
   RS_COL = new Map(),
   RS_IM = new Map();
 const RS_ART = {
@@ -29854,10 +29857,17 @@ function rsDrop(e) {
     });
   }
 }
+const RS_N = new Map();
 function rsDraw(ox, oy, dt) {
+  RS_N.clear();
   for (let i = RST.length - 1; i >= 0; i--) {
-    const q = RST[i];
-    if ((q.t -= dt) <= 0 || !DG || q.fl != DG.fl) {
+    const q = RST[i],
+      rm = (q.rm = q.rm || FIGHT || CUR),
+      n = (RS_N.get(rm) | 0) + 1;
+    RS_N.set(rm, n);
+ 
+    if (n > RS_KEEP * (rm.nc || 1) || q.t > 4) q.t -= dt;
+    if (q.t <= 0 || n > RS_ROOM || !DG || q.fl != DG.fl || !DG.rooms.includes(rm)) {
       RST.splice(i, 1);
       continue;
     }
@@ -35179,8 +35189,9 @@ function drawTriumph2() {
   if (typeof GOLEMS != 'undefined' && GOLEMS[CHAR] && golemOn(CHAR)) golemPic(GOLEMS[CHAR].k, 'idle', (P.t * 4) | 0, 548, Math.round(64 - Math.abs(Math.sin(P.t * 5 + 1)) * 2), 1, true);
   const L = (P.bkl || []).slice(-4);
   if (!L.length) return;
-  L.forEach(([k, s], i) => {
+  L.forEach(([k, s, u], i) => {
     const x = 24 + (i % 4) * 150;
+    if (u) crownAt(x + 44, 345);
     T(shortN(monName(k), 17), x, 340, 8, '#ff9a4d');
     T(s ? fmtT(s) : '', x, 351, 8, '#8d99ae');
   });
@@ -35298,8 +35309,9 @@ function drawWin() {
   if (two) btn(X, 291, 172, 30, () => ((endless = true), (dead = false), (st = 'play')), _('ENDLESS', 'ENDLOS') + (deepOf(CHAR) ? _(', BEST ', ', BISHER ') + deepOf(CHAR) : ''), '#4de3ff', 'stairs');
   btn(two ? X + 180 : X + 90, 291, 172, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
  
-  (P.bkl || []).slice(-4).forEach(([q, s], i) => {
+  (P.bkl || []).slice(-4).forEach(([q, s, u], i) => {
     const x = X + i * 89;
+    if (u) crownAt(x + 44, 344);
     T(shortN(monName(q).replace(/^(The|Die|Der|Das) /, ''), 10), x, 338, 8, '#ff9a4d');
     T(s ? fmtT(s) : '', x, 350, 8, '#8d99ae');
   });
@@ -35421,12 +35433,44 @@ function achNear() {
 }
 const drawEnd = (win) => (win ? drawWin() : drawLose());
  
+ 
+const CROWN = ['#...#...#', '##.###.##', '#########', '#########', '#o##o##o#'];
+function crownAt(x, y, o = g) {
+  o.fillStyle = '#0d0a1a';
+  CROWN.forEach((l, j) => [...l].forEach((c, i) => c != '.' && o.fillRect(x + i - 1, y + j - 1, 3, 3)));
+  CROWN.forEach((l, j) => [...l].forEach((c, i) => {
+    if (c == '.') return;
+    o.fillStyle = c == 'o' ? '#e8405a' : j == 3 ? '#d99a2b' : i < 4 && j < 3 ? '#fff0a8' : '#ffd34d';
+    o.fillRect(x + i, y + j, 1, 1);
+  }));
+}
+const bossPure = () => BOSSES.filter((b) => sv.br[b.k] && sv.br[b.k].u > 0).length;
+const crownIm = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = 11;
+    c.height = 7;
+    crownAt(1, 1, c.getContext('2d'));
+    return c;
+  };
+})();
+A_.push(
+  { k: 'pure', n: ['Without a Scratch', 'Ohne Kratzer'], d: ['Beat a boss unhurt', 'Besiege einen Boss ohne Treffer'], goal: 1, rew: 60, cur: bossPure },
+  { k: 'pure5', n: ['Five Crowns', 'Fünf Kronen'], d: ['Beat 5 different bosses unhurt', '5 Bosse ohne Treffer besiegen'], goal: 5, rew: 150, cur: bossPure },
+);
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
     b = (sv.br[e.k] = sv.br[e.k] || { n: 0, t: 0 });
   b.n++;
   sv.bm[e.k] = 'w';
-  (P.bkl = P.bkl || []).push([e.k, Math.round(t)]);
+  const pure = !!FIGHT && wiF === FIGHT && DG.lost == wiLost;
+  (P.bkl = P.bkl || []).push([e.k, Math.round(t), pure ? 1 : 0]);
+  if (pure) {
+    b.u = (b.u | 0) + 1;
+    if (!PRAC) TOASTS.push({ t: 4, n: shortN(monName(e.k), 18), r: 0, h: _('UNHURT!', 'OHNE TREFFER!'), im: crownIm() });
+  }
   if (!t) return;
   if (b.t && t < b.t) TOASTS.push({ t: 4, n: shortN(monName(e.k), 18) + ' ' + t.toFixed(1) + 's', r: 0, h: _('BOSS RECORD', 'BOSS-REKORD') });
   if (!b.t || t < b.t) b.t = Math.round(t * 10) / 10;
@@ -35466,6 +35510,7 @@ function drawHist() {
       y = 92 + i * 19,
       n = (sv.bes[b.k] && sv.bes[b.k].k) | 0;
     T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#8a83aa');
+    if (q && q.u) crownAt(544, y - 6);
     T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
   });
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
