@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.9</title>
+<title>Kamarkos' Adventures 17.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -11266,7 +11266,7 @@ function toyStart(rm) {
   if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
   const h = toyNum(rm, 100);
   if (h >= (rm.plan ? 45 : 70)) return;
-  toyMake(rm, (TOY_OF[bioOf().k] || TOY_OF.crypt)[h & 1]);
+  toyMake(rm, toyNum(rm, 97) % 3 == 0 ? 'prism' : (TOY_OF[bioOf().k] || TOY_OF.crypt)[h & 1]);
 }
 function toyMake(rm, k) {
   const S = toySpots(rm, k == 'shroom' ? 4 + (rm.nc - 1) * 2 : 1, 56, k == 'shroom' ? 90 : 84);
@@ -11280,6 +11280,144 @@ function toyMake(rm, k) {
   else say();
 }
 const toyFoe = (e) => e.a && !e.dy && !e.under && !(e.sum > 0);
+ 
+ 
+Object.assign(TOY_N, { prism: { n: ['THE CRYSTAL', 'DER KRISTALL'], d: ['It drinks shots, roll in to throw them back', 'Schluckt Schüsse, durchrollen wirft sie zurück'], c: '#a8e8ff' } });
+const PRISM_MAX = 8,
+  PRISM_R = 42;
+Object.assign(SD, {
+  prism_in: [['t', 1240, 1660, 0.12, 0.04, 0, 0.002], ['t', 1860, 2100, 0.09, 0.02, 0.03, 0.002]],
+  prism_out: [['t', 880, 1760, 0.3, 0.07, 0, 0.004], ['t', 1320, 2640, 0.36, 0.04, 0.04, 0.004], ['n', 3200, 900, 0.22, 0.12], ['s', 220, 90, 0.2, 0.16]],
+  prism_hit: [['t', 1560, 900, 0.08, 0.03], ['n', 2400, 1200, 0.05, 0.05]],
+});
+function prismUpd(v, dt) {
+  const L = v.out || (v.out = []);
+ 
+  for (let i = L.length - 1; i >= 0; i--) {
+    const s = L[i];
+    if ((s.w -= dt) > 0) continue;
+    if (!s.e || !toyFoe(s.e)) s.e = toyFoes(s, 260).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    s.l -= dt;
+    if (!s.e || s.l <= 0) {
+      spark(s.x, s.y, v.c[3], 3);
+      L.splice(i, 1);
+      continue;
+    }
+    const dx = s.e.x - s.x,
+      dy = s.e.y - s.y,
+      d = Math.hypot(dx, dy) || 1,
+      go = 330 * dt,
+      f = Math.min(1, dt * 9);
+    s.vx += (dx / d - s.vx) * f;
+    s.vy += (dy / d - s.vy) * f;
+    s.x += s.vx * go;
+    s.y += s.vy * go;
+    if (d > Math.max(9, s.e.r + 4)) continue;
+    snd('prism_hit', s.x, s.y, 0.7);
+    spark(s.x, s.y, v.c[3], 4);
+    hitE(s.e, 7 + 4.5 * DG.fl + lvl, 'quake', s.vx * 60, s.vy * 60);
+    L.splice(i, 1);
+  }
+  if (v.fl > 0) v.fl -= dt;
+  if (v.out1 != null && (v.out1 += dt) > 0.7) v.out1 = null;
+  if (!FIGHT || v.t < 0.7) return;
+  if (v.cd > 0) return void (v.cd -= dt);
+  v.n = Math.min(PRISM_MAX, v.n + dt * 0.35);
+  const near = (r) => Math.hypot(P.x - v.x, P.y + 7 - v.y) < r;
+  for (const p of PR)
+    if (p.a && !p.fr && Math.hypot(p.x - v.x, p.y - v.y + 10) < PRISM_R) {
+      p.a = 0;
+      spark(p.x, p.y, v.c[3], 3);
+      if (!(v.fl > 0.1)) snd('prism_in', v.x, v.y, 0.8);
+      v.fl = 0.22;
+      v.n = Math.min(PRISM_MAX, v.n + 1);
+    }
+  const n = Math.floor(v.n);
+  if (P.dash <= 0 || !near(17) || n < 1) return;
+  v.n = 0;
+  v.cd = 1.6;
+  v.out1 = 0;
+  snd('prism_out', v.x, v.y, 1.1);
+  shake = Math.max(shake, 2 * opt.shake);
+  num(v.x, v.y - 40, 'x' + n, v.c[3], n >= PRISM_MAX);
+  const T0 = toyFoes(v, 400);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.4;
+    L.push({ x: v.x + Math.cos(a) * 6, y: v.y - 14 + Math.sin(a) * 6, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, w: i * 0.045, l: 2.2, e: T0.length ? T0[i % T0.length] : null });
+  }
+}
+ 
+const inPoly = (L, x, y) => {
+  let r = false;
+  for (let i = 0, j = L.length - 1; i < L.length; j = i++) if (L[i][1] > y != L[j][1] > y && x < ((L[j][0] - L[i][0]) * (y - L[i][1])) / (L[j][1] - L[i][1]) + L[i][0]) r = !r;
+  return r;
+};
+ 
+const PRISM_SH = [
+  { p: [[18, 1], [25, 11], [23, 36], [11, 36], [9, 14]], r: [[18, 1], [16, 15], [17, 36]] },
+  { p: [[2, 17], [8, 20], [14, 37], [7, 37], [1, 24]], r: [[2, 17], [5, 23], [11, 37]] },
+  { p: [[33, 20], [33, 27], [27, 37], [20, 37], [27, 23]], r: [[33, 20], [29, 26], [24, 37]] },
+];
+const prismPic = (c, f) =>
+  toyPic('prism' + c[0] + f, 36, 45, (x, y) => {
+ 
+    if (y >= 35 && y < 43) {
+      const i = x - 17.5, w = 11 + (y - 35) * 0.8 - (y > 41 ? 1.5 : 0);
+      const top = 35 + ((x * 7) % 5 > 2 ? 1 : 0);
+      if (y >= top && Math.abs(i) <= w) return y == top ? '#8a8494' : (x * 5 + y * 7) % 13 == 0 ? '#2a2734' : i < -w * 0.4 ? '#6a6674' : i > w * 0.45 ? '#3a3642' : '#524e5e';
+    }
+    for (const n of [1, 2, 0]) {
+      const S = PRISM_SH[n], X = x + 0.5, Y = y + 0.5;
+      if (!inPoly(S.p, X, Y)) continue;
+      if (!inPoly(S.p, X + 1, Y) || !inPoly(S.p, X, Y - 1.5)) return n ? c[1] : c[0]; 
+      const [a, b, d] = S.r, rx = Y < b[1] ? a[0] + ((b[0] - a[0]) * (Y - a[1])) / (b[1] - a[1]) : b[0] + ((d[0] - b[0]) * (Y - b[1])) / (d[1] - b[1]),
+        lit = Y > 37 - f * 9, k = X - rx;
+      if (Math.abs(k) < 0.6) return c[3];
+      if (k < 0) return Math.abs(X + Y * 0.8 - 24 - n * 4) < 1.1 ? '#ffffff' : c[lit ? 3 : 2];
+      return Math.abs(X - Y * 0.7 + 1 + n * 3) < 0.9 ? c[2] : c[lit ? 2 : 1];
+    }
+    return 0;
+  });
+function prismFloor(v, X0, Y0, ox, oy) {
+  const [a, b] = tileOf(v.x, v.y);
+  if (v.out1 != null) shockWave(a, b, 1 + Math.floor(v.out1 * 8), (1 - v.out1 / 0.7) * 0.7, v.c[3], 2, ox, oy);
+  if (FIGHT && v.cd <= 0 && v.t > 0.7) tileSq(a, b, 0, 1, ox, oy, v.c[2], 0.06 + 0.02 * Math.floor(v.n), v.n >= 1 ? 0.5 : 0.2);
+  shadow(X0 + v.x, Y0 + v.y + 2, 16, 4, 0.35);
+}
+function prismSorted(v, X0, Y0, list) {
+  list.push([v.y + 3, () => {
+    const up = Math.min(1, v.t / 0.6),
+      f = Math.min(4, Math.ceil((v.n / PRISM_MAX) * 4 - 0.01)),
+      h = Math.max(1, Math.round(45 * up)),
+      jit = v.fl > 0 ? ((v.fl * 40) & 1) * 2 - 1 : 0,
+      near = Math.abs(P.x - v.x) < 20 && P.y + 7 < v.y && P.y > v.y - 40;
+    g.save();
+    if (near) g.globalAlpha = 0.6;
+    g.drawImage(prismPic(v.c, FIGHT ? f : 0), 0, 0, 36, h, Math.round(X0 + v.x) - 18 + jit, Math.round(Y0 + v.y + 5) - h, 36, h);
+    g.restore();
+  }]);
+}
+function prismOver(v, X0, Y0) {
+  const F = (x, y, w, h, c) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h));
+ 
+  if (FIGHT && v.t > 0.6)
+    for (let i = 0; i < Math.floor(v.n); i++) {
+      const a = P.t * 2.2 + (i / PRISM_MAX) * Math.PI * 2, x = X0 + v.x + Math.cos(a) * 21, y = Y0 + v.y - 20 + Math.sin(a) * 7;
+      F(x - 2, y - 2, 4, 4, '#0c0a12');
+      F(x - 1, y - 1, 2, 2, i & 1 ? v.c[3] : v.c[2]);
+    }
+  for (const s of v.out || []) {
+    if (s.w > 0) continue;
+    for (let i = 5; i >= 0; i--) {
+      const x = X0 + s.x - s.vx * i * 4, y = Y0 + s.y - s.vy * i * 4, w = i < 2 ? 5 : 3;
+      if (i < 3) F(x - (w >> 1) - 1, y - (w >> 1) - 1, w + 2, w + 2, '#0c0a12');
+    }
+    for (let i = 5; i >= 0; i--) {
+      const x = X0 + s.x - s.vx * i * 4, y = Y0 + s.y - s.vy * i * 4, w = i < 2 ? 5 : 3;
+      F(x - (w >> 1), y - (w >> 1), w, w, i ? v.c[i < 3 ? 2 : 1] : '#ffffff');
+    }
+  }
+}
 function toyUpd(dt) {
   if (FIGHT) {
     for (const e of E) if (e.toll > 0) e.toll -= dt;
@@ -11292,6 +11430,7 @@ function toyUpd(dt) {
   if (v.k == 'bell' && !v.hung) (v.hung = 1), snd('toy_rope', v.x, v.y);
   if (v.k == 'bell') bellUpd(v, dt);
   else if (v.k == 'ball') ballUpd(v, rm, dt);
+  else if (v.k == 'prism') prismUpd(v, dt);
   else shroomUpd(v, dt);
 }
 function bellUpd(v, dt) {
@@ -11794,7 +11933,8 @@ function toyFloor(ox, oy) {
     if (v.cd <= 0 && FIGHT) tileSq(a, b, 0, 0, ox, oy, '#ffd98a', 0.14 + 0.06 * Math.sin(P.t * 4), 0.6);
     if (v.ring != null && v.ring < 0.8) shockWave(a, b, 1 + Math.floor(v.ring * 13), (1 - v.ring / 0.8) * 0.8, '#ffe6a8', 3, ox, oy);
     shadow(X0 + v.x, Y0 + v.y, 9, 3, 0.3);
-  } else if (v && v.k == 'ball') shadow(X0 + v.x, Y0 + v.y + 3, v.t < 0.55 ? 3 + v.t * 12 : 10, 3, 0.4);
+  } else if (v && v.k == 'prism') prismFloor(v, X0, Y0, ox, oy);
+  else if (v && v.k == 'ball') shadow(X0 + v.x, Y0 + v.y + 3, v.t < 0.55 ? 3 + v.t * 12 : 10, 3, 0.4);
   else if (v)
     for (const o of v.at) {
       if (o.on > 0 && !(o.w > 0)) shadow(X0 + o.x, Y0 + o.y + 3, 8 * o.on, 2, 0.3);
@@ -11825,6 +11965,7 @@ function toySorted(list, ox, oy) {
       const fall = Math.max(0, 1 - v.t / 0.55), n = ((Math.round(v.a / (Math.PI / 4)) % 8) + 8) % 8;
       g.drawImage(toyBall(v.c, v.b, n), Math.round(X0 + v.x) - 11, Math.round(Y0 + v.y - 16 - 150 * fall * fall));
     }]);
+  else if (v && v.k == 'prism') prismSorted(v, X0, Y0, list);
   else if (v && v.k == 'shroom')
     for (const o of v.at)
       if (o.on > 0 && !(o.w > 0))
@@ -11871,7 +12012,8 @@ function toyOver(ox, oy) {
     g.rotate(Math.round(sw * 6) * 0.08);
     g.drawImage(toyBell(v.c), -15, -2);
     g.restore();
-  } else if (v && v.k == 'shroom')
+  } else if (v && v.k == 'prism') prismOver(v, X0, Y0);
+  else if (v && v.k == 'shroom')
     for (const o of v.at)
       if (o.w > 0) {
  
@@ -18342,6 +18484,73 @@ const DOOR_COL = { boss: '#d02a2a', shop: '#a8743e', mini: '#b06aff', altar: '#8
  
  
 const CJOB = new Map();
+ 
+ 
+ 
+const MOSA = {
+  crypt: ['........', '....aaaa', '...abbbb', '..abbbbb', '..abbbbb', '..abbbbb', '..abcccb', '..abcccb', '..abbccb', '...abbbc', '....abbb', '....aaaa', '....abab', '....abab', '.....aaa', '........'],
+  pride: ['........', '........', '.......b', '.b.....a', '.a....ba', '.ab...aa', '.aab.baa', '.aaabaaa', '.abaaaab', '..aaaaaa', '..abbbbb', '..acacac', '..aaaaaa', '...ccccc', '........', '........'],
+  greed: ['........', '........', '....cccc', '..ccaaaa', '..cabbbb', '.cabaaaa', '.cabaacc', '.cabacbb', '.cabaacc', '.cabaaab', '.cabaccb', '..cabbbb', '..ccaaaa', '....cccc', '........', '........'],
+  wrath: ['.......a', '......aa', '......aa', '.a...aaa', '.a...aaa', '.aa.aaab', '.aaaaabb', '.aaaabbb', '.aaabbbb', '..aabbbb', '..aabbbb', '...aabbb', '...aaabb', '....aaaa', '.....ccc', '........'],
+  gluttony: ['........', '........', '..aaaaaa', '..abbbbb', '..accccc', '..aacccc', '...aaaaa', '...aabaa', '....aaaa', '.....aaa', '......aa', '......ab', '......ab', '....aaaa', '...abbbb', '........'],
+  lust: ['........', '........', '..aaa...', '.aabaa..', '.abbaaa.', '.abaaaaa', '.aaaaaaa', '.aaaaaaa', '..aaaaaa', '..caaaaa', '...caaaa', '....caaa', '.....caa', '......ca', '........', '........'],
+  envy: ['........', '........', '........', '.....aaa', '...aabbb', '..abbbaa', '.abbbaac', '.abbbaac', '.abbbaac', '..abbbaa', '...aabbb', '.....aaa', '..c....c', '...c...c', '........', '........'],
+  sloth: ['.......b', '.....b.a', '......ba', '.b.....a', '.ab....a', '...a...a', '.b..a..a', '..aaaaba', '..aaaaba', '.b..a..a', '...a...a', '.ab....a', '.b.....a', '......ba', '.....b.a', '.......b'],
+  abyss: ['.......b', '.......a', '......ba', '......aa', '.....baa', '...aaaba', '.aabbbaa', 'abbbbacc', 'abbbbacc', '.aabbbaa', '...aaaba', '.....baa', '......aa', '......ba', '.......a', '.......b'],
+};
+ 
+function mosaSpot(J) {
+  const { rm, tile, pal } = J;
+  if (!DG || rm.type != 'arena' || h01(J.gx * 7 + DG.fl * 13, J.gy * 11 + (DG.start ? DG.start.seed | 0 : 0) * 0.013, 611) > 0.42) return null;
+  const S = [];
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -8; dx <= 8; dx++) S.push([Math.abs(dx) + Math.abs(dy) * 1.5 + (dx < 0 ? 0.1 : 0), 14 + dx, 7 + dy]);
+  S.sort((a, b) => a[0] - b[0]);
+  const bad = new Set((ROOM.traps || []).map((t) => t[0] + ',' + t[1]));
+  for (const [, X, Y] of S) {
+    let fp, ok = true;
+    for (let j = 0; j < 5 && ok; j++)
+      for (let i = 0; i < 5 && ok; i++) {
+        const a = X + i, b = Y + j, wx = J.x0 + a, wy = J.y0 + b;
+        if (tile(a, b) != '.' || ZP[wy * RW + wx] || ZL[wy * RW + wx] || bad.has(wx + ',' + wy) || roomAt(wx, wy) !== rm) ok = false;
+        else {
+          const f = pal(a, b).fp || '';
+          if (fp == null) fp = f;
+          if (f != fp || f == 'carpet' || f == 'grate' || f == 'planks' || f == 'checker') ok = false;
+        }
+      }
+    if (ok) return [X, Y, fp];
+  }
+  return null;
+}
+function mosaBake(J) {
+  const at = mosaSpot(J);
+  if (!at) return;
+  const [X, Y, fp] = at, q = J.g2, k = bioOf().k, L = MOSA[k] || MOSA.crypt, F = J.pal(X + 2, Y + 2).floor, b0 = mixC(F[1], F[2], 0.5),
+    col = TOY_COL[k] || TOY_COL.crypt,
+    soft = ['moss', 'mud', 'dirt', 'sand', 'gravel', 'ash', 'cave'].includes(fp),
+ 
+    C = { '.': bmdShade(b0, 0.8), a: mixC(b0, col[1], 0.62), b: mixC(b0, col[2], 0.62), c: bmdShade(mixC(b0, col[0], 0.6), 0.7), f: bmdShade(mixC(b0, col[1], 0.3), 1.12), g: bmdShade(b0, 0.6) },
+    x0 = X * RT, y0 = Y * RT;
+ 
+  const gone = (i, j) => {
+    const e = Math.max(Math.abs(i - 9.5), Math.abs(j - 9.5)) / 9.5,
+      n = h01(J.x0 + (i >> 1), J.y0 + (j >> 1), 612) * 0.55 + h01(J.x0 + ((i + 2) >> 2), J.y0 + ((j + 1) >> 2), 613) * 0.45;
+    return n + e * e * 0.22 > (soft ? 0.86 : 0.96) || h01(J.x0 + i, J.y0 + j, 614) > 0.975;
+  };
+  for (let j = 0; j < 20; j++)
+    for (let i = 0; i < 20; i++) {
+      if (gone(i, j)) continue;
+      const e = Math.min(i, j, 19 - i, 19 - j), m = i - 2, n = j - 2,
+        c = e == 0 ? ((i + j) & 1 ? 'f' : 'c') : e == 1 ? 'g' : L[n][m < 8 ? m : 15 - m],
+        s = bmdShade(C[c] || C['.'], 0.9 + h01(J.x0 + i, J.y0 + j, 615) * 0.2), x = x0 + i * 4, y = y0 + j * 4;
+      q.fillStyle = bmdShade(b0, 0.42);
+      q.fillRect(x, y, 4, 4);
+      q.fillStyle = s;
+      q.fillRect(x, y, 3, 3);
+      q.fillStyle = bmdShade(s, 1.16);
+      q.fillRect(x, y, 2, 1);
+    }
+}
 function cellJob(ci) {
   const rm = DG.rooms[CELL[ci]],
     gx = ci % GW,
@@ -18410,7 +18619,7 @@ function cellStep(ci, budget) {
   }
   if (performance.now() - t0 > budget) return false;
   const { rm, gx, gy, x0, y0, TW, TH, c, g2, tile } = J;
-  if (!J.e) (J.e = 1), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
+  if (!J.e) (J.e = 1), mosaBake(J), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
   const liqAt = (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq);
   if (J.e == 1) (J.e = 2), ironGrates(g2, tile, TW, TH, J.pal, liqAt, Q[0], Q[1]), floorDepth(g2, tile, TW, TH), liqHoles(g2, tile, TW, TH);
   if (performance.now() - t0 > budget) return false;
