@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.7</title>
+<title>Kamarkos' Adventures 16.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -26901,6 +26901,8 @@ function featPad(hit) {
     if (hit(2)) trBuild();
     if (hit(11)) trReset();
     if (hit(1)) trBack();
+  } else if (st == 'bes') {
+    if (hit(8)) besSort();
   } else if (st == 'pact') {
     if (hit(3)) vsel = (vsel + VOWS.length - 1) % VOWS.length;
     if (hit(4)) vsel = (vsel + 1) % VOWS.length;
@@ -28869,6 +28871,38 @@ let besSel = 0,
   besScroll = 0,
   besDrag = null,
   besLay = null;
+ 
+const BES_BY = { on: 0, reg: null };
+ 
+const besHome = (b) => b.home || (b.home = b.m.kind == 'boss' ? 'boss' : (b.m.kind == 'monster' || b.m.kind == 'mini') && b.k != 'ch_mimic' && BIOMES[b.m.ring] ? b.m.ring : 'any'),
+  besG = (b) => (BES_BY.on ? besHome(b) : b.g);
+function besGroups() {
+  if (!BES_BY.on) return BES_GROUPS;
+  return (BES_BY.reg = BES_BY.reg || [BES_GROUPS[0], ...Object.keys(BIOMES).filter((k) => BIOMES[k].ring).map((k) => [k, BIOMES[k].n.map((q) => q.toUpperCase()), BIOMES[k].col]), ['any', ['EVERYWHERE', 'ÜBERALL'], '#d8d2ea']]);
+}
+function besSort() {
+  const k = BES[besSel].k,
+    ord = { boss: 0, ka: 1, monster: 2, mini: 3, luvil: 4, arena: 5 };
+  BES_BY.on ^= 1;
+  const G = besGroups().map((q) => q[0]);
+  BES.sort((a, b) => G.indexOf(besG(a)) - G.indexOf(besG(b)) || ord[a.m.kind] - ord[b.m.kind] || MON.indexOf(a.m) - MON.indexOf(b.m));
+  besLay = null;
+  besSel = BES.findIndex((b) => b.k == k);
+  besKeep();
+  sfx.dash();
+}
+ 
+function besWhere(b) {
+  const h = besHome(b),
+    q = BIOMES[h];
+  if (h == 'boss') {
+    const f = BOSS_TIERS.findIndex((t) => t.some((i) => BOSSES[i].k == b.k));
+    return [f < 0 ? _('Boss of the deep floors', 'Boss der tiefen Etagen') : _('Boss of floor ', 'Boss der Etage ') + (f + 1), '#ff9a4d'];
+  }
+  if (q) return [tl(q.n), q.col];
+  if (b.k == 'ch_mimic') return [_('Hides as a chest', 'Tarnt sich als Truhe'), '#d8d2ea'];
+  return [b.m.kind == 'luvil' ? _('In every region from floor 3', 'In jedem Gebiet ab Etage 3') : _('In every region', 'In jedem Gebiet'), '#d8d2ea'];
+}
 function besLayout() {
   if (besLay) return besLay;
   const cols = 9,
@@ -28877,8 +28911,8 @@ function besLayout() {
     L = { items: [], heads: [], h: 0, cols, ts, x0 };
   let y = 0,
     i = 0;
-  BES_GROUPS.forEach(([gid, nm, col]) => {
-    const list = BES.map((b, j) => [b, j]).filter(([b]) => b.g == gid);
+  besGroups().forEach(([gid, nm, col]) => {
+    const list = BES.map((b, j) => [b, j]).filter(([b]) => besG(b) == gid);
     if (!list.length) return;
     L.heads.push({ y, nm, col, n: list.length, gid });
     y += 14;
@@ -28968,7 +29002,7 @@ function drawBes() {
   const oy = BES_VY - besScroll;
   L.heads.forEach((h) => {
     if (h.y + oy < BES_VY - 20 || h.y + oy > BES_VY + BES_VH) return;
-    const got = BES.filter((b) => b.g == h.gid && besKnown(b)).length;
+    const got = BES.filter((b) => besG(b) == h.gid && besKnown(b)).length;
     T(tl(h.nm), L.x0, h.y + oy + 9, 8, h.col);
     T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#a29bc4', 'right');
   });
@@ -28979,7 +29013,7 @@ function drawBes() {
     if (y < BES_VY - L.ts || y > BES_VY + BES_VH) return;
     const known = besKnown(b),
       selc = j == besSel,
-      gc = (BES_GROUPS.find((q) => q[0] == b.g) || [0, 0, '#888'])[2];
+      gc = (besGroups().find((q) => q[0] == besG(b)) || [0, 0, '#888'])[2];
     g.fillStyle = selc ? '#2a1d4a' : '#120e26';
     g.fillRect(x, y, L.ts - 4, L.ts - 4);
     g.fillStyle = selc ? '#ffe14d' : known ? gc : '#2a2440';
@@ -29039,6 +29073,9 @@ function drawBes() {
     y += 16;
     T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, gc, 'center');
     y += 16;
+    const wo = besWhere(b);
+    T(wo[0], cx + cw / 2, y, 8, wo[1], 'center');
+    y += 16;
     y = wrapC(tl(m.desc), cx + 12, y, cw - 24, '#c9bfe0');
     y += 6;
     const at = m.atk ? tl(ATK_NAME[normAtk(m.atk)] || ATK_NAME.lunge) : '',
@@ -29066,9 +29103,14 @@ function drawBes() {
     y += 18;
     T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#a08ede', 'center');
     y += 18;
-    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#a29bc4');
+    const wo = besWhere(b);
+    T(wo[0], cx + cw / 2, y, 8, wo[1], 'center');
+    y += 18;
+    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet.', 'Noch nicht getroffen.'), cx + 12, y, cw - 24, '#a29bc4');
   }
   btn(220, 322, 200, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d');
+  btn(432, 322, 196, 26, besSort, (BES_BY.on ? _('BY FAMILY', 'NACH FAMILIE') : _('BY REGION', 'NACH GEBIET')) + (touch ? '' : ' (G)'), '#c084fc');
+  padTag(622, 322, 'Y');
   if (padOn && !touch) {
     padTag(34, 335, 'LB');
     padTag(60, 335, 'RB');
@@ -35935,6 +35977,51 @@ function drawKarte() {
   } else T(can ? _('Choose a room to go there at once', 'Wähle einen Raum, um sofort hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
   btn(W / 2 - 90, 330, 180, 24, () => ((MAPV.on = 0), (st = 'play')), touch || padOn ? _('BACK', 'ZURÜCK') : _('BACK (M)', 'ZURÜCK (M)'), '#ffe14d', 'play');
 }
+ 
+const PSV = { on: null };
+const psvOn = () => (PSV.on == null ? (sv.st.runs | 0) >= 3 : PSV.on);
+function psvRows() {
+  const pct = (v) => (v >= 0 ? '+' : '-') + Math.abs(Math.round(v * 100)) + ' %',
+    sure = (v) => Math.round(Math.min(1, v) * 100) + ' %',
+    h = CHARS[CHAR] || KAM,
+ 
+    blk = 1 - (1 - Math.min(1, P.blk + (CHAR == 'kam' && DG && !DG.fl ? 0.2 : 0) + (P.hp <= 2 ? tk('lastBlk') : 0))) * (1 - Math.min(1, 0.12 * pl('arm'))) * (1 - (opt.help ? helpV() : 0));
+  return [
+    ['dmg', _('Damage', 'Schaden'), pct(dmgMul() * (1 + tk('dmg') + golemMul()) - 1)],
+    ['crit', _('Critical', 'Kritisch'), sure(CONFIG.critBase + 0.12 * pl('crit') + tk('crit'))],
+    ['haste', _('Weapon pace', 'Waffentempo'), pct(1 / haste() - 1)],
+    ['area', _('Reach', 'Reichweite'), pct(areaMul() - 1)],
+    ['spd', _('Speed', 'Lauftempo'), pct(P.sp / (70 * h.sp) - 1)],
+    ['clock', _('Dash every', 'Dash alle'), dashCd().toFixed(1).replace('.', _('.', ',')) + ' s'],
+    ['arm', _('Block', 'Abwehr'), sure(blk)],
+    ['regen', _('Heal on kill', 'Kill heilt'), sure(0.03 * pl('regen'))],
+    ['xp', _('Experience', 'Erfahrung'), pct(0.15 * pl('xp') + (bioOf().xp || 0))],
+    ['coin', _('Coins', 'Münzen'), pct(0.6 * pl('greed') + 0.04 * pl('luck') + (bioOf().gold || 0))],
+  ];
+}
+function psvDraw() {
+  psvRows().forEach(([ic, l, v], i) => {
+    const x = 30 + (i & 1) * 162,
+      y = 90 + (i >> 1) * 19;
+    icon(ic, x, y - 1, 1);
+    T(l, x + 17, y + 9, 8, '#c9bfe0');
+    T(v, x + 152, y + 9, 8, /^\+?-?0 %$/.test(v) ? '#6f6890' : v[0] == '-' ? '#ff9a4d' : '#7dff8a', 'right');
+  });
+ 
+  if (DG && !VOWS.some((v) => PACT[v.k] | 0)) lines(_('Region: ', 'Gebiet: ') + tl(bioOf().d), 39).slice(0, 2).forEach((q, i) => T(q, 30, 200 + i * 12, 8, bioOf().col));
+}
+function psvTabs() {
+  [[_('CONTROLS', 'STEUERUNG'), false], [_('VALUES', 'WERTE'), true]].forEach(([l, on], i) => {
+    const x = 26 + i * 100, w = i ? 62 : 92, a = psvOn() == on;
+    g.fillStyle = a ? '#2a1d4a' : '#120e26';
+    g.fillRect(x, 67, w, 17);
+    g.fillStyle = a ? '#ffe14d' : '#3a2f5a';
+    g.fillRect(x, 83, w, 1);
+    T(l, x + w / 2, 79, 8, a ? '#ffe14d' : '#a29bc4', 'center');
+    BTN.push({ x, y: 64, w, h: 22, fn: () => (PSV.on = on) });
+  });
+  if (!touch && !padOn) T('Tab', 190 + 6, 79, 8, '#6f6890');
+}
 function drawPause() {
   draw();
   if (MAPV.on) return void drawKarte();
@@ -35943,7 +36030,7 @@ function drawPause() {
   hdr('PAUSE');
   if (!golemOn(CHAR) && gqKnown()) T(gqLine(CHAR), W / 2, 58, 8, '#d0995c', 'center');
   box(18, 62, 340, 222, '#5a4a8a', 'rgba(13,10,26,.92)');
-  T(_('CONTROLS', 'STEUERUNG'), 30, 80, 8, '#ffe14d');
+  psvTabs();
   const rows = touch
     ? [
         [lefty() ? _('RIGHT', 'RECHTS') : _('LEFT', 'LINKS'), _('walk (stick where you touch)', 'laufen (Stick, wo du tippst)')],
@@ -35965,7 +36052,8 @@ function drawPause() {
               ['+ -', 'Zoom'],
             ]),
       ];
-  rows.forEach(([k, d], i) => {
+  if (psvOn()) psvDraw();
+  else rows.forEach(([k, d], i) => {
     const w = keycap(30, 88 + i * 19, k);
     T(d, 30 + Math.max(w, 64) + 10, 98 + i * 19, 8, '#c9bfe0');
   });
@@ -36078,8 +36166,8 @@ function padPages(d) {
   else if (st == 'ach') achPg = (achPg + d + Math.ceil(A_.length / 14)) % Math.ceil(A_.length / 14);
   else if (st == 'hist') histPg += d;
   else if (st == 'bes') {
-    const G = BES_GROUPS.map((q) => BES.findIndex((b) => b.g == q[0])).filter((i) => i >= 0),
-      at = G.findIndex((i) => BES[i].g == BES[besSel].g);
+    const G = besGroups().map((q) => BES.findIndex((b) => besG(b) == q[0])).filter((i) => i >= 0),
+      at = G.findIndex((i) => besG(BES[i]) == besG(BES[besSel]));
     besSel = G[(at + d + G.length) % G.length];
     besKeep();
   } else return;
@@ -37090,6 +37178,7 @@ addEventListener('keydown', (e) => {
     }
   } else if (st == 'bes') {
     if (k == 'escape') backSub();
+    else if (k == 'g') besSort();
     else if (k == 'enter' || k == ' ' || k == 'm') besHear();
     else if (k == 'arrowleft' || k == 'a') besMove(-1, 0);
     else if (k == 'arrowright' || k == 'd') besMove(1, 0);
@@ -37116,6 +37205,7 @@ addEventListener('keydown', (e) => {
       save();
     }
   } else if (st == 'pause') {
+    if (k == 'tab' && !MAPV.on) return void (e.preventDefault(), (PSV.on = !psvOn()));
     if (k == 'm' && !MAPV.on) return void ((MAPV.on = 1), (MAPV.cv = null));
     if (k == 'p' || k == 'escape' || k == 'm') ((MAPV.on = 0), (st = 'play'));
   } else if (fallOn()) {
