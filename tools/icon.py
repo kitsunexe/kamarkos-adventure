@@ -41,5 +41,5 @@ layer = Image.new('RGBA', (432, 432))
 layer.alpha_composite(scaled(mono, 192), (120, 120))
 layer.save(os.path.join(res, 'icon_mono.png'))
 
-# Home screen widget: the same picture without a background
-scaled(full, 512).save(os.path.join(res, 'widget.png'))
+# Home screen widget: the same picture without a background and without its empty edge
+full.crop((1, 1, 63, 63)).resize((496, 496), Image.NEAREST).save(os.path.join(res, 'widget.png'))
