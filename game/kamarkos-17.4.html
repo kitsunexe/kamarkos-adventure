@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.2</title>
+<title>Kamarkos' Adventures 17.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3469,6 +3469,10 @@ function hitNum(e, d, crit) {
 }
 function hitE(e, d, src, kx, ky, elem) {
   if (e.dy || e.sum > 0 || e.under) return;
+  if (e.slp) {
+    if (src != 'smash' && sleepFar(e)) return;
+    d = sleepHit(e, d);
+  }
   let crit = R() < CONFIG.critBase + 0.12 * pl('crit') + tk('crit') + (src == 'chain' ? tk('chainCrit') : src == 'blaster' ? tk('blasCrit') : src == 'pipe' ? tk('pipeCrit') : 0);
   d *= dmgMul() * tkDmg(e, src) * evoPow(src);
   if (crit) d *= pl('crit') >= 3 ? 2 : CONFIG.critMul;
@@ -3687,7 +3691,7 @@ function finish(win) {
   sv.st.maxGold = Math.max(sv.st.maxGold | 0, gold);
   if (win && FEAT.tower) towerWon();
   else if (win) sv.st.wins++;
-  else (sv.st.fell = (sv.st.fell | 0) + 1), echFell();
+  else (sv.st.fell = (sv.st.fell | 0) + 1), echFell(), cause && (deathN()[cause] = (deathN()[cause] | 0) + 1);
  
   const hs_ = { c: CHAR, w: win ? 1 : 0, f: floorNo(), t: Math.round(time), k: kills, l: lvl, x: win ? '' : cause, near: FEAT.near || 0, g: gold, p: P.wp.map((q) => q.id) };
   if (endless && sv.hist[0] && !win) sv.hist[0] = hs_;
@@ -3705,7 +3709,7 @@ function nearest(x, y, r, skip) {
   let b = null,
     bd = r * r;
   for (const e of E)
-    if (e.a && !e.dy && !(e.sum > 0) && !e.under && e !== skip) {
+    if (e.a && !e.dy && !(e.sum > 0) && !e.under && e !== skip && !(e.slp && sleepFar(e))) {
       const d = (e.x - x) ** 2 + (e.y - y) ** 2;
       if (d < r * r && d * (e.taunt > 0 ? 0.05 : 1) < bd) {
         bd = d * (e.taunt > 0 ? 0.05 : 1);
@@ -4886,6 +4890,7 @@ function update(dt) {
   echUpd(dt);
   avUpd(dt);
   rastUpd(dt);
+  sleepUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -4941,7 +4946,7 @@ function update(dt) {
     let sp = e.sp * e.vr * (e.haste > 0 ? 1.45 : 1) * (e.fz > 0 ? 0 : e.sl > 0 ? 0.5 : 1),
       vx = ux * sp,
       vy = uy * sp;
-    if (e.mode != 2) e.fx = dx >= 0 ? 1 : -1;
+    if (e.mode != 2 && !e.slp) e.fx = dx >= 0 ? 1 : -1;
     if (e.fz > 0 || e.toll > 0) vx = vy = 0;
     else if (e.mini && miniAct(e, dt)) vx = vy = 0;
     else if (e.boss) {
@@ -12036,7 +12041,7 @@ function toyOver(ox, oy) {
       F(x, y - 9, 6, 2, FEUD_C[e.fd]);
       F(x, y - 7, 4, 2, mixC(FEUD_C[e.fd], '#0c0a12', 0.35));
     }
-    if (e.toll > 0)
+    if (e.toll > 0 && !e.slp && !(e.wkT > 0))
       for (let i = 0; i < 3; i++) {
         const a = P.t * 5 + i * 2.1, sx = Math.round(x + Math.cos(a) * 8), sy = Math.round(y - 3 + Math.sin(a) * 3);
         F(sx - 2, sy - 1, 5, 3, '#0c0a12');
@@ -12636,6 +12641,7 @@ function setGate(rm, on) {
 let lastHit = 0;
 function startFight(rm) {
   FIGHT = rm;
+  sleepAway();
   floorBanner = Math.min(floorBanner, 0.4); 
   if (rm.type == 'boss') GQ_TIP.t = 0;
   rm.t0 = time;
@@ -12770,9 +12776,12 @@ function updateRoom(dt) {
     }
   } else {
  
-    if (zT > 0.25) for (const pk of z.packs) if (!pk.on) {
-      pk.on = 1;
-      spawnWave(pk.list, z);
+    if (zT > 0.25 && z.packs.some((p) => !p.on)) {
+      const sl = sleepRoom(z);
+      for (const pk of z.packs) if (!pk.on) {
+        pk.on = 1;
+        (sl ? sleepSpawn(z, pk) : spawnWave(pk.list, z));
+      }
     }
  
     for (const e of E) if (e.a && !e.dy && !e.boss && (Math.abs(e.x - P.x) > 700 || Math.abs(e.y - P.y) > 460)) e.a = 0;
@@ -23087,6 +23096,132 @@ function rastSorted(list, ox, oy) {
     if (rastNear() && !bwSolo() && o.got < RAST_MAX && (P.sm || 0) < 1) T(_('Stand still to play along', 'Bleib stehen und spiel mit'), x, y + 22, 8, '#fff6e0', 'center');
   }]);
 }
+ 
+ 
+ 
+const SLP_R = 48, 
+  SLP = { dg: null, L: [] }; 
+Object.assign(BM_SIGN, { wake: ['..#..', '..#..', '..#..', '.....', '..#..'] });
+Object.assign(SD, {
+  slp_breath: [['n', 260, 420, 0.7, 0.02, 0, 0.3, 0.2, 'lowpass'], ['n', 420, 220, 0.8, 0.016, 0.8, 0.3, 0.2, 'lowpass']],
+  slp_wake: [['q', 620, 980, 0.09, 0.05], ['q', 980, 1240, 0.12, 0.045, 0.09]],
+  slp_hit: [['s', 240, 70, 0.2, 0.28], ['n', 2200, 500, 0.14, 0.2], ['t', 1560, 1040, 0.16, 0.05, 0.03]],
+});
+const slpCount = () => E.reduce((n, e) => n + (e.a && !e.dy && e.slp ? 1 : 0), 0);
+function sleepRoom(z) {
+  if (!DG || z.type != 'path' || z.enc || z.cage || PRAC || FEAT.tower || (DG.rast && DG.rast.z === z) || z.slpN) return false;
+  if (bedRnd(z.x0 + DG.fl * 17, z.y0 + (Math.abs(FEAT.seed | 0) % 9973), 1711) > 0.45) return false;
+  return z.packs.every((p) => p.list.every((s) => s.boss == null && !s.mini && !'bm_shambler bm_sentinel bm_cryo'.includes(s.k)));
+}
+ 
+function sleepSpawn(z, pk) {
+  const list = pk.list;
+  if (SLP.dg !== DG) (SLP.dg = DG), (SLP.L = []);
+  const s = toySpots(z, 8, 60, 170).find((q) => Math.hypot(q[0] - P.x, q[1] - P.y - 7) > 98 && SLP.L.every((o) => Math.hypot(o.x - q[0], o.y - q[1]) > 110)),
+    old = new Set(E.filter((e) => e.a));
+  spawnWave(list, z);
+  if (!s) return;
+  const N = E.filter((e) => e.a && !old.has(e)), c = { z, pk, x: s[0], y: s[1], t: 0, n: 0 };
+  SLP.L.push(c);
+  N.forEach((e, i) => {
+    for (let k = 0; k < 24; k++) {
+      const a = (i / N.length) * PI2 + 0.5 + k * 0.7, r = 30 + (k >> 2) * 5 + (N.length > 6 ? 5 : 0),
+        x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * 0.8;
+      if (roomAt(...tileOf(x, y)) !== z || !boxFree(x, y, bodyW(e), 3, 'w') || FLOW[Math.floor(y / RT) * RW + Math.floor(x / RT)] >= 9999) continue;
+      if (N.some((o) => o !== e && o.slp && Math.hypot(o.x - x, o.y + o.foot - y) < (e.w + o.w) * 0.4)) continue;
+      e.x = x;
+      e.y = y - e.foot;
+      e.slp = c;
+      e.fx = x < c.x ? 1 : -1;
+      e.sum = 0.05;
+      break;
+    }
+  });
+  if (!((sv.tips.slp | 0) >= 3)) {
+    sv.tips.slp = (sv.tips.slp | 0) + 1;
+    roomBanner = { t: 3.6, m: 3.6, s: _('A SLEEPING CAMP', 'EIN SCHLAFENDES LAGER'), c: '#a8c8ff', d: _('The first blow on a sleeper counts double', 'Der erste Schlag auf Schlafende zählt doppelt') };
+  }
+}
+ 
+function sleepWake(c, hit) {
+  if (c.up) return;
+  c.up = 1;
+  snd('slp_wake', c.x, c.y, 1);
+  for (const e of E)
+    if (e.a && e.slp === c && e !== hit) (e.slp = 0), (e.toll = 0.45 + R() * 0.35), (e.wkT = 0.9), (e.arr = 0.5);
+}
+function sleepHit(e, d) {
+  const c = e.slp;
+  e.slp = 0;
+  e.toll = 1.1;
+  e.arr = 1.1;
+  snd('slp_hit', e.x, e.y, 1);
+  num(e.x, e.y - e.h - 6, _('SURPRISE!', 'ÜBERRASCHT!'), '#a8c8ff');
+  shake = Math.max(shake, 3 * opt.shake);
+  later(0.35, () => sleepWake(c, e));
+  return d * 2;
+}
+ 
+function sleepAway() {
+  for (let i = SLP.L.length - 1; i >= 0; i--) {
+    const c = SLP.L[i];
+    if (c.z === CUR || c.up) continue;
+    const L = E.filter((e) => e.a && e.slp === c);
+    for (const e of L) (e.a = 0), (e.slp = 0);
+    if (L.length) (c.pk.list = c.pk.list.slice(0, L.length)), (c.pk.on = 0);
+    SLP.L.splice(i, 1);
+  }
+}
+const sleepFar = (e) => Math.hypot(P.x - e.x, P.y - e.y) > SLP_R + e.r;
+function sleepUpd(dt) {
+  if (!SLP.L.length) return;
+  if (SLP.dg !== DG) return void (SLP.L = []);
+  if (FIGHT || zT > 0.5) sleepAway();
+  for (const c of SLP.L) {
+    c.t += dt;
+    if (c.up) continue;
+    let close = false;
+    for (const e of E) {
+      if (!e.a || e.dy || e.slp !== c) continue;
+      e.toll = 0.3;
+      e.arr = 0.3;
+      e.st = 0;
+      const d = Math.hypot(P.x - e.x, P.y - e.y);
+      if (d < SLP_R) close = true;
+ 
+      if (P.dash > 0 && d < e.r + 13) hitE(e, 9 + 5 * DG.fl + lvl, 'quake', P.dvx * 120, P.dvy * 120);
+    }
+    if (close && P.mv && P.dash <= 0) c.n += dt / 1.1;
+    else c.n = Math.max(0, c.n - dt * 0.5);
+    if (c.n >= 1) sleepWake(c);
+    else if ((c.b = (c.b || 0) - dt) <= 0) (c.b = 2.6), CUR === c.z && snd('slp_breath', c.x, c.y, 1);
+  }
+  for (const e of E) if (e.a && !e.slp) (e.toll > 0 && !FIGHT && (e.toll -= dt)), e.wkT > 0 && (e.wkT -= dt);
+}
+function sleepSorted(list, ox, oy) {
+  if (SLP.dg !== DG) return;
+  for (const c of SLP.L) {
+    if (c.z !== CUR) continue;
+    const x = Math.round(c.x - ox + W / 2), y = Math.round(c.y - oy + H / 2);
+    if (x < -90 || x > W + 90 || y < -60 || y > H + 90) continue;
+    list.push([c.y + 1, () => {
+      if (!CFS) cfBuild();
+      for (const im of [CFS.back, CFS.flames[Math.floor(P.t * 11) % CFN], CFS.front]) g.drawImage(im, x - 21, y - 41);
+    }]);
+  }
+}
+function sleepOver(ox, oy) {
+  const X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2);
+  for (const e of E) {
+    if (!e.a || e.dy || !(e.slp || e.wkT > 0)) continue;
+    const x = Math.round(X0 + e.x), y = Math.round(Y0 + e.y + e.foot - e.h - 9);
+    if (e.slp) bmSign('zzz', x + 5, y - (((P.t * 1.6 + e.x * 0.13) | 0) & 1) * 2, '#a8c8ff');
+    else bmSign('wake', x, y - Math.round(Math.min(1, e.wkT * 3) * 3), '#ffe14d');
+  }
+}
+const sleepLight = (z, Ls, X0, Y0) => {
+  if (SLP.dg === DG) for (const c of SLP.L) if (c.z === z) Ls.push([X0 + c.x, Y0 + c.y - 12, Math.round(118 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
+};
 const rastLight = (z, Ls, X0, Y0) => {
   const o = DG && DG.rast;
   if (o && o.on && o.z === z) Ls.push([X0 + o.x, Y0 + o.y - 12, Math.round(128 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
@@ -23775,6 +23910,7 @@ function drawLights(ox, oy) {
     if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
+    sleepLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
     if (z.deal) for (const s of z.deal) if (!s.taken) Ls.push([X0 + s.x, Y0 + s.y - 10, 50]);
     if (z.shop) {
@@ -26667,7 +26803,7 @@ function afterSpawn(e) {
   e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = e.bh = e.mimCoin = e.arr = 0;
   e.ftx = -1;
   e.sparkW = 0;
-  e.toll = e.fd = e.fdT = e.ballT = 0;
+  e.toll = e.fd = e.fdT = e.ballT = e.slp = e.wkT = 0;
   e.stoT = 2;
   e.menT = 3;
   e.draT = 2.5;
@@ -34010,6 +34146,7 @@ function draw() {
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
   rastSorted(list, ox, oy);
+  sleepSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
@@ -34018,6 +34155,7 @@ function draw() {
   drawChandeliers(Math.round(-ox + W / 2), Math.round(-oy + H / 2));
   envOver(ox, oy);
   toyOver(ox, oy);
+  sleepOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
@@ -36959,15 +37097,109 @@ function bossRecord(e) {
  
 const OLDH = { sira: 'Sira', brokk: 'Brokk', nyx: 'Nyx' };
 let histPg = 0;
+ 
+const HSUM = { on: false };
+ 
+const deathN = () => {
+  if (!sv.kx) {
+    sv.kx = {};
+    for (const h of sv.hist) if (h && !h.w && h.x) sv.kx[h.x] = (sv.kx[h.x] | 0) + 1;
+  }
+  return sv.kx;
+};
+function headOf(k) {
+  if (HEADM[k]) return HEADM[k];
+  const c = CHAR;
+  CHAR = k;
+  try {
+    return mapHead();
+  } catch (e) {
+    return null;
+  } finally {
+    CHAR = c;
+  }
+}
+const bigNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, opt.lang == 'de' ? '.' : ',');
+const longT = (s) => (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min' : Math.floor(s) + ' s');
+function histTabs() {
+  [[_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), false, 164], [_('ALL IN ALL', 'BILANZ'), true, 90]].forEach(([l, on, w], i) => {
+    const x = 20 + i * 168, a = HSUM.on == on;
+    g.fillStyle = a ? '#2a1d4a' : '#120e26';
+    g.fillRect(x, 58, w, 17);
+    g.fillStyle = a ? '#ffe14d' : '#3a2f5a';
+    g.fillRect(x, 74, w, 1);
+    T(l, x + w / 2, 70, 8, a ? '#ffe14d' : '#a29bc4', 'center');
+    BTN.push({ x, y: 55, w, h: 23, fn: () => (HSUM.on = on) });
+  });
+  if (!touch && !padOn) T('Tab', 284, 70, 8, '#6f6890');
+}
+function sumRows() {
+  const s = sv.st, r = s.runs | 0, w = s.wins | 0;
+  return [
+    [_('Playtime', 'Spielzeit'), longT(s.time || 0)],
+    [_('Runs', 'Läufe'), bigNum(r)],
+    [_('Victories', 'Siege'), bigNum(w) + (r && w ? ' (' + Math.min(100, Math.round((w / r) * 100)) + ' %)' : ''), w],
+    [_('Foes', 'Gegner'), bigNum(s.kills | 0)],
+    [_('Bosses', 'Bosse'), bigNum(s.bosses | 0)],
+    [_('Gold', 'Gold'), bigNum(s.goldT | 0)],
+    [_('Highest level', 'Beste Stufe'), String(s.maxLvl | 0)],
+    [_('Deepest floor', 'Tiefste Etage'), String(s.maxFloor | 0)],
+  ];
+}
+function drawSum() {
+  sumRows().forEach(([a, b, hi], i) => {
+    const y = 92 + i * 14;
+    if (i % 2 == 0) (g.fillStyle = 'rgba(255,255,255,.04)'), g.fillRect(18, y - 10, 172, 14);
+    T(a, 22, y, 8, '#a29bc4');
+    T(b, 187, y, 8, hi ? '#ffe14d' : '#fff', 'right');
+  });
+ 
+  CK_.forEach((k, i) => {
+    const y = 80 + i * 28, C = CHARS[k], im = headOf(k), f = (sv.fw || {})[k];
+    g.fillStyle = 'rgba(255,255,255,.04)';
+    g.fillRect(196, y + 2, 162, 26);
+    g.fillStyle = C.col;
+    g.fillRect(196, y + 2, 2, 26);
+    if (im) {
+      const q = Math.min(1, 26 / im.height, 34 / im.width), a = Math.round(im.width * q), b = Math.round(im.height * q);
+      g.drawImage(im, 217 - (a >> 1), y + 28 - b, a, b);
+    }
+    T(C.n, 238, y + 13, 8, C.col);
+    T(_('Level ', 'Stufe ') + hLvl(k).l, 238, y + 24, 8, '#a29bc4');
+    if (f) icon('trophy', 343, y + 3, 1);
+    T(f ? fmtT(f) : '-', 354, y + 24, 8, f ? '#ffe14d' : '#6f6890', 'right');
+  });
+ 
+  const K = monTop(sv.bes, (k) => sv.bes[k].k | 0), D = monTop(deathN(), (k) => sv.kx[k] | 0);
+  [[_('MOST DEFEATED', 'MEIST BESIEGT'), K, '#7dff8a', ''], [_('WORST ENEMY', 'STÄRKSTER FEIND'), D, '#ff6a7a', '']].forEach(([l, q, c], i) => {
+    const x = 18 + i * 172, w = 168;
+    g.fillStyle = 'rgba(255,255,255,.04)';
+    g.fillRect(x, 200, w, 42);
+    g.fillStyle = c;
+    g.fillRect(x, 200, w, 1);
+    T(l, x + 42, 212, 8, c);
+    if (!q) return void T(_('Nobody yet', 'Noch niemand'), x + 42, 226, 8, '#8a83aa');
+    headDraw(monFrame(q[0], 0), q[0], x + 4, 204, 34);
+    T(shortN(monName(q[0]), 15), x + 42, 225, 8, '#fff');
+    T(i ? _('beat you ', 'schlug dich ') + q[1] + 'x' : bigNum(q[1]) + 'x', x + 42, 237, 8, '#a29bc4');
+  });
+}
+ 
+function monTop(m, n) {
+  let b = null;
+  for (const k in m) if (MONK[k] && n(k) > (b ? b[1] : 0)) b = [k, n(k)];
+  return b;
+}
 function drawHist() {
   titleBG();
   hdr(_('CHRONICLE', 'CHRONIK'));
   box(12, 54, 352, 266, '#5a4a8a', 'rgba(13,10,26,.92)');
-  T(_('YOUR LAST RUNS', 'DEINE LETZTEN LÄUFE'), 24, 72, 8, '#ffe14d');
-  if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
+  histTabs();
+  if (HSUM.on) drawSum();
+  else if (!sv.hist.length) wrapIn(_('No run yet. The first one will be written down here.', 'Noch kein Lauf. Der erste wird hier aufgeschrieben.'), 24, 94, 40, '#8d99ae');
   encRow();
   fmChron();
-  sv.hist.slice(0, 8).forEach((h, i) => {
+  if (!HSUM.on) sv.hist.slice(0, 8).forEach((h, i) => {
     const y = 80 + i * 20,
       C = CHARS[h.c] || (OLDH[h.c] ? { n: OLDH[h.c], col: '#8d99ae' } : CHARS.kam);
     if (i % 2 == 0) {
@@ -37492,6 +37724,7 @@ addEventListener('keydown', (e) => {
     else if (k == 'arrowup' || k == 'w') besMove(0, -1);
     else if (k == 'arrowdown' || k == 's') besMove(0, 1);
   } else if (st == 'hist') {
+    if (k == 'tab') e.preventDefault(), (HSUM.on = !HSUM.on);
     if (k == 'arrowright' || k == 'd') histPg++;
     if (k == 'arrowleft' || k == 'a') histPg--;
     if (k == 'escape' || k == 'c' || k == 'enter') st = 'ach';
