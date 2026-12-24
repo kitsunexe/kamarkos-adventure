@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.3</title>
+<title>Kamarkos' Adventures 13.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5009,7 +5009,7 @@ function update(dt) {
                 ox = e.x - o.x,
                 oy = e.y - o.y,
                 od = ox * ox + oy * oy,
-                mr = (e.r + o.r) * 1.15;
+                mr = Math.max((e.r + o.r) * 1.15, e.mini || o.mini || o.boss ? 0 : Math.min(25, (e.w + o.w) * 0.42));
               if (od < mr * mr && od > 0.01) {
                 const dd = Math.sqrt(od),
                   f = (mr - dd) * 0.5;
@@ -22999,6 +22999,8 @@ function breakNear(x, y, rad, a, half) {
     for (let tx = t0; tx <= t1; tx++) {
       const i = ty * RW + tx;
       if (!ZP[i] || ZB[i] || !BREAK[ZP[i]]) continue;
+ 
+      if ((rad > 200 || FIGHT || (ULT && ULT.P === P)) && CUR && roomAt(tx, ty) !== CUR) continue;
       const px = tx * RT + 8,
         py = ty * RT + 8,
         d = Math.hypot(px - x, py - y);
