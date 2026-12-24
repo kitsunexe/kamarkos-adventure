@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.4</title>
+<title>Kamarkos' Adventures 17.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4891,6 +4891,7 @@ function update(dt) {
   avUpd(dt);
   rastUpd(dt);
   sleepUpd(dt);
+  feelUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
@@ -5495,7 +5496,7 @@ function drawComps(ox, oy, front) {
     }
     if (c.k == 'luvil') luvilTail(c, ox, oy);
     g.save();
-    g.translate(x | 0, y | 0);
+    g.translate(x | 0, (y | 0) - feelHop(c));
     if (flip) g.scale(-1, 1);
     if (sc > 0) {
       g.globalAlpha = Math.min(1, sc * 1.4) * (c.k == 'luvil' ? compFade(c, 26, 36) : compFade(c, 21, 24));
@@ -6010,7 +6011,7 @@ function golemDraw(ox, oy) {
     by = Math.round(gy - hop);
   shadow(x, gy - 1, fr[0] == 'rise' ? 6 : G.k == 'fuchs' ? 12 : 10, 2, 0.32);
   g.globalAlpha = hop > 8 ? 1 : compFade(G, 21, G.k == 'mond' ? 22 : 30);
-  golemPic(G.k, fr[0], fr[1], x, by, 1, G.fx > 0);
+  golemPic(G.k, fr[0], fr[1], x, by - feelHop(G), 1, G.fx > 0);
   g.globalAlpha = 1;
   if (G.m == 'grab' && G.t >= 0.18 && G.t < 0.6) {
     const k = G.t < 0.36 ? (G.t - 0.18) / 0.18 : G.t < 0.42 ? 1 : 1 - (G.t - 0.42) / 0.18;
@@ -9842,7 +9843,7 @@ function drawLuft(ox, oy) {
  
   luftK += ((FIGHT ? 0.5 : 1) - luftK) * Math.min(1, FDT * 1.5);
   const t = P.t,
-    n = Math.round(A.n * (opt.calm ? 0.8 : 1.8)),
+    n = Math.round(A.n * (opt.calm ? 0.8 : lowLv() > 1 ? 0.9 : 1.8)),
     w = W + 40,
     h = H + 40,
     q = (c, x, y, u, v) => ((g.fillStyle = c), g.fillRect(x, y, u, v));
@@ -11581,8 +11582,10 @@ function beatFloor(rm, ox, oy) {
     xa = Math.max(0, Math.floor(-X0 / RT)), xb = Math.min(RW - 1, Math.floor((W - X0) / RT)),
     ya = Math.max(0, Math.floor(-Y0 / RT)), yb = Math.min(WH - 1, Math.floor((H - Y0) / RT));
   g.fillStyle = 'rgba(122,224,216,' + a.toFixed(3) + ')';
+  g.beginPath(); 
   for (let y = ya; y <= yb; y++)
-    for (let x = xa + ((xa + y + rm.beatN) & 1); x <= xb; x += 2) if (!ZW[y * RW + x] && roomAt(x, y) === rm) g.fillRect(X0 + x * RT + 1, Y0 + y * RT + 1, RT - 2, RT - 2);
+    for (let x = xa + ((xa + y + rm.beatN) & 1); x <= xb; x += 2) if (!ZW[y * RW + x] && roomAt(x, y) === rm) g.rect(X0 + x * RT + 1, Y0 + y * RT + 1, RT - 2, RT - 2);
+  g.fill();
 }
 SD.beatA = [['s', 120, 46, 0.2, 0.3, 0, 0.002, 0.2], ['n', 500, 120, 0.06, 0.12, 0, 0.002, 0.3, 'lowpass']];
 SD.beatB = [['s', 96, 44, 0.16, 0.2, 0, 0.002, 0.16]];
@@ -12671,6 +12674,7 @@ function endFight(rm) {
   setGate(rm, false);
   clrStart(rm);
   fmRoom();
+  feel(rm.type == 'boss' ? 'heart' : 'note', 1.6);
   featRoomClear(rm);
   if (rm.type == 'boss') return;
   muSting('clear');
@@ -23222,6 +23226,74 @@ function sleepOver(ox, oy) {
 const sleepLight = (z, Ls, X0, Y0) => {
   if (SLP.dg === DG) for (const c of SLP.L) if (c.z === z) Ls.push([X0 + c.x, Y0 + c.y - 12, Math.round(118 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
 };
+ 
+ 
+const FEEL = new WeakMap(),
+  FEELS = { hp: 0, cd: 0, room: null, low: 0 },
+  FEEL_IC = {
+    note: [{ a: '#ffe14d', b: '#fff6c0' }, '....aaa', '...bbba', '...b..a', '...b..a', '.aab.aa', '.aaaaa.', '..a....'],
+    heart: [{ a: '#ff4d6d', b: '#ffb0c0', c: '#a81838' }, '.aa.aa.', 'abaaaac', 'abaaaac', 'aaaaaac', '.aaaac.', '..aac..', '...c...'],
+    bang: [{ a: '#ff6a4d', b: '#ffd0a0' }, '..baa..', '..baa..', '..baa..', '..baa..', '...a...', '.......', '..baa..'],
+    drop: [{ a: '#5ab4ff', b: '#d8f0ff', c: '#2a6ab8' }, '...a...', '...a...', '..aaa..', '.abaac.', '.abaac.', '.aaacc.', '..ccc..'],
+    coin: [{ a: '#ffc83a', b: '#fff0a0', c: '#a86a10' }, '..aaa..', '.abbaa.', 'ab.c.ac', 'ab.c.ac', 'ab.c.ac', '.aaaac.', '..ccc..'],
+    what: [{ a: '#c8a8ff', b: '#f0e4ff' }, '..baa..', '.b...a.', '.....a.', '...aa..', '...a...', '.......', '...a...'],
+  };
+Object.assign(SD, {
+  feel_joy: [['t', 880, 1180, 0.08, 0.03, 0, 0.003], ['t', 1180, 1560, 0.1, 0.028, 0.09, 0.003]],
+  feel_bang: [['q', 520, 880, 0.07, 0.03]],
+  feel_sad: [['t', 720, 520, 0.16, 0.026, 0, 0.004]],
+});
+function feelAll() {
+  const L = [];
+  if (GO && GO.p === P && golemThere() && golemFrame()) L.push(GO);
+  for (const c of P.cm || []) L.push(c);
+  for (const c of P.fm || []) L.push(c);
+  return L;
+}
+ 
+function feel(k, l, one) {
+  let L = feelAll();
+  if (!L.length || PRAC) return;
+  if (one) L = [L.reduce((a, b) => (Math.hypot(b.x - P.x, b.y - P.y) < Math.hypot(a.x - P.x, a.y - P.y) ? b : a))];
+  L.forEach((c, i) => FEEL.set(c, { k, t: -0.13 * i - 0.05, l: l || 1.5, h: k == 'drop' || k == 'what' ? 0 : 1 }));
+  snd(k == 'bang' ? 'feel_bang' : k == 'drop' ? 'feel_sad' : 'feel_joy', L[0].x, L[0].y, 0.8);
+}
+function feelUpd(dt) {
+  if (st != 'play' || !DG) return;
+  for (const c of feelAll()) {
+    const f = FEEL.get(c);
+    if (f && (f.t += dt) > f.l) FEEL.delete(c);
+  }
+  if (FEELS.cd > 0) FEELS.cd -= dt;
+  if (P.hp < FEELS.hp - 0.01 && FEELS.cd <= 0 && P.hp > 0) (FEELS.cd = 5), feel('drop', 1.4, true);
+  FEELS.hp = P.hp;
+  if (!CUR || TRANS || INTRO || zT < 0.7 || FEELS.room === CUR) return;
+  FEELS.room = CUR;
+  if (CUR.felt || FIGHT) return;
+  CUR.felt = 1;
+  const k = CUR.shop ? 'coin' : CUR.type == 'altar' ? 'drop' : CUR.enc && CUR.st != 2 ? 'what' : CUR.spring ? 'heart' : '';
+  if (k) feel(k, 1.7);
+}
+const feelHop = (c) => {
+  const f = FEEL.get(c);
+  return f && f.h && f.t > 0 && f.t < 0.62 ? Math.round(Math.abs(Math.sin((f.t / 0.31) * Math.PI)) * (f.t < 0.31 ? 7 : 4)) : 0;
+};
+const feelPic = (k) => toyPic('feel' + k, 11, 11, (x, y) => {
+  const S = FEEL_IC[k], s = S[y - 1] && S[y - 1][x - 2];
+  return s && s != '.' ? S[0][s] : 0;
+});
+function feelOver(ox, oy) {
+  if (sogAway()) return;
+  for (const c of feelAll()) {
+    const f = FEEL.get(c);
+    if (!f || f.t < 0) continue;
+    const top = c === GO ? (c.k == 'fuchs' ? 24 : 38) : c.k == 'ruby' ? 27 : c.k == 'luvil' ? 40 : FM[c.k] && FM[c.k].fly ? 24 : 16,
+      x = Math.round(c.x - ox + W / 2), y = Math.round(c.y - oy + H / 2) + 8 - top - feelHop(c) - Math.round(Math.min(1, f.t * 5) * 4),
+      e = f.l - f.t, im = feelPic(f.k);
+    if (e < 0.24 && ((e * 24) | 0) & 1) continue; 
+    g.drawImage(im, x - 5, y - 11);
+  }
+}
 const rastLight = (z, Ls, X0, Y0) => {
   const o = DG && DG.rast;
   if (o && o.on && o.z === z) Ls.push([X0 + o.x, Y0 + o.y - 12, Math.round(128 + 5 * Math.sin(P.t * 7) + 4 * Math.sin(P.t * 17.3))]);
@@ -23368,7 +23440,7 @@ function fmSorted(list, ox, oy) {
     const x = c.x - ox + W / 2, y = c.y - oy + H / 2 + 7, m = FM[c.k];
     if (x < -20 || x > W + 20 || y < -20 || y > H + 30) continue;
     list.push([c.y + 6, () => {
-      const hop = c.up > 0 ? Math.abs(Math.sin(c.up * 12)) * 7 : !m.fly && c.mv && c.k != 'snail' ? Math.abs(Math.sin(c.t * 11)) * 2 : 0;
+      const hop = feelHop(c) ? feelHop(c) : c.up > 0 ? Math.abs(Math.sin(c.up * 12)) * 7 : !m.fly && c.mv && c.k != 'snail' ? Math.abs(Math.sin(c.t * 11)) * 2 : 0;
       shadow(x, y, 6, 2, m.fly ? 0.2 : 0.3);
       if (c.k == 'toad' && c.at > 0) {
  
@@ -23540,6 +23612,7 @@ function reflOne(im, x, y, ix, foot, sc, flip, al) {
   g.restore();
 }
 function reflDraw(ox, oy) {
+  if (lowLv() > 1) return; 
   const X = -ox + W / 2, Y = -oy + H / 2;
   for (const e of E) {
     if (!e.a || e.dy > 0 || e.under || e.sum > 0) continue;
@@ -24782,6 +24855,7 @@ const BOSS_TITLE = {
   nb_witch: ['Never Where You Look', 'Nie dort, wo du hinsiehst'],
 };
 function startIntro(rm) {
+  feel('bang', 1.6);
   INTRO = { t: 0, rm, z: 1, roar: false };
   muSting('bossin');
 }
@@ -34156,6 +34230,7 @@ function draw() {
   envOver(ox, oy);
   toyOver(ox, oy);
   sleepOver(ox, oy);
+  feelOver(ox, oy);
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
@@ -37272,18 +37347,25 @@ function drawAch() {
 }
 
  
+const SHDW = new Map();
+ 
 function shadow(cx, cy, rw, rh, a) {
-  a = a || 0.3;
-  for (let j = -rh; j <= rh; j++) {
-    const w = Math.round(rw * Math.sqrt(Math.max(0, 1 - (j * j) / ((rh + 0.6) * (rh + 0.6)))));
-    g.fillStyle = 'rgba(0,0,0,' + a + ')';
-    g.fillRect((cx - w) | 0, (cy + j) | 0, w * 2, 1);
+  a = Math.round((a || 0.3) * 50) / 50;
+  rw = Math.round(rw * 4) / 4;
+  if (!(a > 0) || !(rw > 0) || !(rh >= 0)) return;
+  const key = rw + '|' + rh + '|' + a;
+  let q = SHDW.get(key);
+  if (!q) {
+    if (SHDW.size > 500) SHDW.clear();
+    const mw = Math.round(rw) + 1, mh = Math.ceil(rh) + 1;
+    q = { mw, mh, c: mk(mw * 2, mh * 2 + 1, (x) => {
+      const row = (j, w, al) => ((x.fillStyle = 'rgba(0,0,0,' + al + ')'), x.fillRect(mw - w, (mh + j) | 0, w * 2, 1));
+      for (let j = -rh; j <= rh; j++) row(j, Math.round(rw * Math.sqrt(Math.max(0, 1 - (j * j) / ((rh + 0.6) * (rh + 0.6))))), a);
+      for (let j = -rh + 1; j < rh; j++) row(j, Math.round(rw * 0.62 * Math.sqrt(Math.max(0, 1 - (j * j) / (rh * rh)))), a * 0.7);
+    }) };
+    SHDW.set(key, q);
   }
-  for (let j = -rh + 1; j < rh; j++) {
-    const w = Math.round(rw * 0.62 * Math.sqrt(Math.max(0, 1 - (j * j) / (rh * rh))));
-    g.fillStyle = 'rgba(0,0,0,' + a * 0.7 + ')';
-    g.fillRect((cx - w) | 0, (cy + j) | 0, w * 2, 1);
-  }
+  g.drawImage(q.c, Math.floor(cx) - q.mw, Math.floor(cy) - q.mh);
 }
 const GLOW = mk(W, H, (x) => {
   const gr = x.createLinearGradient(0, H, 0, H * 0.4);
