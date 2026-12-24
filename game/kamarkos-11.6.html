@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 11.4</title>
+<title>Kamarkos' Adventures 11.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -23161,7 +23161,7 @@ function drawIntro() {
   g.scale(-1, 1);
   g.drawImage(im, Math.round((-im.width * 2) / 2), -im.height * 2, im.width * 2, im.height * 2);
   g.restore();
-  if (t > 0.9 && t < INTRO_T - 0.5) T(_('any key / tap: skip', 'Taste / Tippen: überspringen'), W - 8, H - 12, 8, '#6b6585', 'right');
+  if (t > 0.9 && t < INTRO_T - 0.5) T(_('any key / tap: skip', 'Taste / Tippen: überspringen'), W - 8, H - 12, 8, '#a29bc4', 'right');
 }
 
  
@@ -24170,7 +24170,7 @@ function drawPact() {
       s = i == vsel;
     box(40, y, 560, 21, s ? '#ffe14d' : L ? '#ff4d4d' : '#3a3450', s ? 'rgba(52,34,90,.96)' : 'rgba(16,12,32,.92)');
     T(tl(v.n), 52, y + 14, 8, L ? '#ff9a4d' : '#c9bfe0');
-    T(tl(v.d(Math.max(1, L))), 214, y + 14, 8, L ? '#fff' : '#6b6585');
+    T(tl(v.d(Math.max(1, L))), 214, y + 14, 8, L ? '#fff' : '#a29bc4');
     for (let j = 0; j < v.max; j++) {
       g.fillStyle = '#07050e';
       g.fillRect(500 + j * 14, y + 5, 11, 11);
@@ -24346,8 +24346,8 @@ function drawNpc() {
     g.clip();
     npcPic(k, k == 'hilde' || !on ? npcIdle(P.t + i) : npcFrame(k, P.t + i), 52, y + 69, 2, false, !on);
     g.restore();
-    T(on ? n.n : '???', 86, y + (on ? 15 : 22), 8, on ? '#fff' : '#6b6585');
-    T(on ? tl(n.t) : _('missing', 'verschollen'), 86, y + (on ? 28 : 36), 8, on ? n.col : '#6b6585');
+    T(on ? n.n : '???', 86, y + (on ? 15 : 22), 8, on ? '#fff' : '#a29bc4');
+    T(on ? tl(n.t) : _('missing', 'verschollen'), 86, y + (on ? 28 : 36), 8, on ? n.col : '#a29bc4');
     if (on) wishCard(k, y);
     BTN.push({ x: 18, y, w: 250, h: 56, fn: () => ((nsel = i), (FEAT.msg = '')), hv: () => (nsel = i) });
   });
@@ -24356,7 +24356,7 @@ function drawNpc() {
     on = !!sv.npc[k];
   box(282, 52, 340, 242, on ? n.col : '#3a3450', 'rgba(13,10,26,.94)');
   if (!on) {
-    T(_('MISSING', 'VERSCHOLLEN'), 452, 84, 16, '#6b6585', 'center');
+    T(_('MISSING', 'VERSCHOLLEN'), 452, 84, 16, '#a29bc4', 'center');
     wrapCC(_('Locked in a cell somewhere in the dungeon, from floor ', 'Irgendwo im Dungeon in eine Zelle gesperrt, ab Etage ') + (n.fl + 1) + _('. Win the fight in the room with the cell, then walk to it.', '. Gewinne den Kampf im Raum mit der Zelle und geh zu ihr.'), 452, 120, 300, '#c9bfe0');
   } else {
     T(n.n + ' ' + tl(n.t), 296, 74, 8, n.col);
@@ -25312,7 +25312,7 @@ function drawActSlot() {
     g.fillStyle = i < ACTS.ch ? (full ? '#7dff8a' : '#ffe14d') : '#2a2140';
     g.fillRect(x + 3 + i * (pw + 1), y + s - 5, pw, 3);
   }
-  if (!touch) T('[' + kl('item') + ']', x + s / 2, y - 3, 8, full ? '#7dff8a' : '#6b6585', 'center');
+  if (!touch) T('[' + kl('item') + ']', x + s / 2, y - 3, 8, full ? '#7dff8a' : '#a29bc4', 'center');
   BTN.push({ x: x - 4, y: y - 4, w: s + 8, h: s + 8, fn: useActive });
 }
 function featHUD() {
@@ -27372,6 +27372,11 @@ function fitDraw(im, x, y, w, h, sil) {
 function headDraw(im, k, x, y, w, sil) {
   if (!im) return;
   if (im.width <= w && im.height <= w) return fitDraw(im, x, y, w, w, sil);
+  if (sil) {
+ 
+    const q = Math.min(w / im.width, w / im.height), a = Math.round(im.width * q), b = Math.round(im.height * q);
+    return void g.drawImage(silOf(im), Math.round(x + (w - a) / 2), y + w - b, a, b);
+  }
   const z = HZ[k],
     a = z && z.a && z.a.length ? z.a : null,
     mx = a ? Math.round(a.reduce((n, q) => n + q[0], 0) / a.length) : 0,
@@ -27408,7 +27413,7 @@ function drawBes() {
     if (h.y + oy < BES_VY - 20 || h.y + oy > BES_VY + BES_VH) return;
     const got = BES.filter((b) => b.g == h.gid && besKnown(b)).length;
     T(tl(h.nm), L.x0, h.y + oy + 9, 8, h.col);
-    T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#6b6585', 'right');
+    T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#a29bc4', 'right');
   });
   BES.forEach((b, j) => {
     const it = L.items[j],
@@ -27499,11 +27504,11 @@ function drawBes() {
       btn(cx + cw - 112, BES_VY + BES_VH - 24, 104, 24, besHear, MU.hear == pc ? _('STOP', 'STOPP') : _('LISTEN', 'ANHÖREN'), MU.hear == pc ? '#ff9a4d' : gc, 'note');
     }
   } else {
-    T('???', cx + cw / 2, y, 16, '#5a4a8a', 'center');
+    T('???', cx + cw / 2, y, 16, '#8a78c8', 'center');
     y += 18;
-    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#5a4a8a', 'center');
+    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#a08ede', 'center');
     y += 18;
-    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#6b6585');
+    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#a29bc4');
   }
   btn(220, 322, 200, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d');
   if (padOn && !touch) {
@@ -27682,7 +27687,7 @@ function drawToasts(dt) {
 const SIL_ = new Map();
 function silOf(im) {
   let s = SIL_.get(im);
-  if (!s) SIL_.set(im, (s = tint(im, '#1d1636')));
+  if (!s) SIL_.set(im, (s = tint(im, '#3b3066')));
   return s;
 }
  
@@ -32481,7 +32486,7 @@ function drawShop() {
       box(x, 78, 28, 28, it ? '#ffe14d' : '#5a4a8a');
       if (it) icon(it.ic, x + 3, 81, 2);
     }
-    T(_('Tap: buy / put on / take off', 'Tippen: kaufen / anlegen / ablegen'), W - 24, 92, 8, '#6b6585', 'right');
+    T(_('Tap: buy / put on / take off', 'Tippen: kaufen / anlegen / ablegen'), W - 24, 92, 8, '#a29bc4', 'right');
     ITEMS.forEach((it, i) => {
       const x = 24 + (i % 4) * 150,
         y = 112 + ((i / 4) | 0) * 64,
@@ -32877,7 +32882,7 @@ function statStrip(y) {
     T(v, x + 17, y + 16, 8, c);
     x += 30 + v.length * 8 + 20;
   }
-  if (x < W - 24 - VERS.length * 8) T(VERS, W - 24, y + 16, 8, '#6b6585', 'right');
+  if (x < W - 24 - VERS.length * 8) T(VERS, W - 24, y + 16, 8, '#a29bc4', 'right');
 }
  
  
@@ -34259,78 +34264,8 @@ function heartRow(v, x, y) {
   T(heartN(v), x - 12, y, 8, v ? '#ff9aa8' : '#7dff8a', 'right');
   g.drawImage(heartS, x - 10, y - 8);
 }
-function drawRunWay() {
-  const X = 338,
-    R_ = 604;
-  T(_('YOUR WAY', 'DEIN WEG'), X, 178, 8, '#ffe14d');
-  const L = (P.way || []).slice(-4);
-  L.forEach((w, i) => {
-    const y = 191 + i * 12,
-      next = (P.way || [])[P.way.indexOf(w) + 1],
-      B_ = BIOMES[w.b] || BIOMES.crypt;
-    T(w.f + 1 + '', X, y, 8, '#8d99ae');
-    T(tl(B_.n).replace(/^(The|Die|Der|Das) /, '').slice(0, 22), X + 20, y, 8, B_.col || '#c9bfe0');
-    T(fmtT(Math.max(0, Math.round((next ? next.t : time) - w.t))), 562, y, 8, '#c9bfe0', 'right');
-    heartRow(w.l, R_, y);
-  });
-  T(_('WHAT HIT YOU', 'WAS DICH TRAF'), X, 245, 8, '#ffe14d');
-  const D = Object.entries(P.dl || {}).sort((a, b) => b[1] - a[1]).slice(0, 2);
-  D.forEach(([k, v], i) => {
-    T(shortN(whoN(k), 24), X, 258 + i * 12, 8, '#c9bfe0');
-    heartRow(v, R_, 258 + i * 12);
-  });
-  if (!D.length) T(_('nothing at all!', 'gar nichts!'), X, 258, 8, '#7dff8a');
  
-  const gear = Object.keys(P.it || {}).filter((k) => PD[k]);
-  if (gear.length) T(_('EQUIPMENT', 'AUSRÜSTUNG'), 36, 270, 8, '#ffe14d');
-  gear.slice(0, 7).forEach((k, i) => icon(PD[k].ic, 140 + i * 24, 257, 1.4));
-}
- 
-let foeGlow = null;
-function drawFoeWon() {
-  const m = MONK[cause] && monPick(cause, false, 'idle', performance.now() / 1000, 0);
-  if (!m) return;
-  const x = W - 84,
-    y = 65;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.45;
-  g.drawImage((foeGlow = foeGlow || tint(LT, '#ff4a3a')), x - 60, y - 66, 120, 84);
-  g.restore();
-  shadow(x, y - 1, Math.min(26, m.width * 0.4), 2, 0.5);
-  const b = Math.sin(performance.now() / 420) > 0.6 ? 1 : 0;
-  g.drawImage(m, Math.round(x - m.width / 2), y - m.height + b);
-}
- 
-function drawWin() {
-  drawTitleScene();
-  const hx = 166, hy = 285, X = 276, R_ = 628, t = P.t;
- 
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  if (!opt.calm)
-    for (let i = 0; i < 7; i++) {
-      const a = (i - 3) * 0.24 + Math.sin(t * 0.25 + i) * 0.05, w = 5 + ((i * 5) % 7);
-      g.fillStyle = i & 1 ? '#ffd35a' : '#ff9a4d';
-      for (let k = 0; k < 30; k++) {
-        g.globalAlpha = 0.17 * (1 - k / 30) * (0.8 + 0.2 * Math.sin(t * 1.7 + i * 2));
-        const l = 30 + k * 7, q = w + k * 0.9;
-        g.fillRect(Math.round((hx + Math.sin(a) * l - q / 2) / 2) * 2, Math.round((206 - Math.cos(a) * l) / 2) * 2, Math.round(q / 2) * 2, 8);
-      }
-    }
-  g.globalAlpha = 0.6;
-  g.drawImage(LT, hx - 150, hy - 220, 300, 290);
-  g.restore();
-  ring(hx, hy - 3, 86, 19, fogRGB(1.2));
-  shadow(hx, hy - 3, 48, 8, 0.5);
-  if (golemOn(CHAR)) golemPic(GOLEMS[CHAR].k, 'idle', (t * 4) | 0, 42, Math.round(300 - Math.abs(Math.sin(t * 5 + 1)) * 2), 1, true);
-  heroAt(heroFrameFor(true), hx, hy, 5, true);
-  if (CHAR == 'kam') notes(hx + 28, hy - 98, 2, 1);
-  bwNoten(hx, hy - 70, 2);
-  titleVeil();
-  drawTriumph();
-  ribbon(452, 12, _('YOU WIN!', 'GEWONNEN!'), 16, '#ffe14d', '#7a5a10');
-  T(FEAT.tower ? _('All ten princes have fallen', 'Alle zehn Fürsten sind gefallen') : _('The dungeon is beaten', 'Der Dungeon ist bezwungen'), 452, 56, 8, '#ffe14d', 'center');
+function endBoard(X, hx) {
  
   [
     ['clock', fmtT(time * endK(0)), _('Time', 'Zeit')],
@@ -34387,6 +34322,38 @@ function drawWin() {
     pbar(hx - 75, 321, 150, 4, V.x / V.n, CHARS[CHAR].col);
     T(_('Level ', 'Stufe ') + V.l + '  ' + (up ? _('LEVEL UP!', 'AUFSTIEG!') : '+' + FEAT.hx.v + ' XP'), hx, 337, 8, up ? '#7dff8a' : '#c9bfe0', 'center');
   }
+}
+ 
+function drawWin() {
+  drawTitleScene();
+  const hx = 166, hy = 285, X = 276, R_ = 628, t = P.t;
+ 
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  if (!opt.calm)
+    for (let i = 0; i < 7; i++) {
+      const a = (i - 3) * 0.24 + Math.sin(t * 0.25 + i) * 0.05, w = 5 + ((i * 5) % 7);
+      g.fillStyle = i & 1 ? '#ffd35a' : '#ff9a4d';
+      for (let k = 0; k < 30; k++) {
+        g.globalAlpha = 0.17 * (1 - k / 30) * (0.8 + 0.2 * Math.sin(t * 1.7 + i * 2));
+        const l = 30 + k * 7, q = w + k * 0.9;
+        g.fillRect(Math.round((hx + Math.sin(a) * l - q / 2) / 2) * 2, Math.round((206 - Math.cos(a) * l) / 2) * 2, Math.round(q / 2) * 2, 8);
+      }
+    }
+  g.globalAlpha = 0.6;
+  g.drawImage(LT, hx - 150, hy - 220, 300, 290);
+  g.restore();
+  ring(hx, hy - 3, 86, 19, fogRGB(1.2));
+  shadow(hx, hy - 3, 48, 8, 0.5);
+  if (golemOn(CHAR)) golemPic(GOLEMS[CHAR].k, 'idle', (t * 4) | 0, 42, Math.round(300 - Math.abs(Math.sin(t * 5 + 1)) * 2), 1, true);
+  heroAt(heroFrameFor(true), hx, hy, 5, true);
+  if (CHAR == 'kam') notes(hx + 28, hy - 98, 2, 1);
+  bwNoten(hx, hy - 70, 2);
+  titleVeil();
+  drawTriumph();
+  ribbon(452, 12, _('YOU WIN!', 'GEWONNEN!'), 16, '#ffe14d', '#7a5a10');
+  T(FEAT.tower ? _('All ten princes have fallen', 'Alle zehn Fürsten sind gefallen') : _('The dungeon is beaten', 'Der Dungeon ist bezwungen'), 452, 56, 8, '#ffe14d', 'center');
+  endBoard(X, hx);
   const two = !FEAT.tower;
   if (two) btn(X, 291, 172, 30, () => ((endless = true), (dead = false), (st = 'play')), _('ENDLESS', 'ENDLOS') + (deepOf(CHAR) ? _(', BEST ', ', BISHER ') + deepOf(CHAR) : ''), '#4de3ff', 'stairs');
   btn(two ? X + 180 : X + 90, 291, 172, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
@@ -34397,105 +34364,70 @@ function drawWin() {
     T(s ? fmtT(s) : '', x, 350, 8, '#8d99ae');
   });
 }
-function drawEnd(win) {
-  if (win) return drawWin();
-  draw();
-  g.fillStyle = 'rgba(4,3,10,.84)';
-  g.fillRect(0, 0, W, H);
-  if (win) drawTriumph();
-  else drawFoeWon();
-  ribbon(W / 2, 14, win ? _('YOU WIN!', 'GEWONNEN!') : 'GAME OVER', 16, win ? '#ffe14d' : '#ffd0d0', win ? '#7a5a10' : '#6a1626');
-  T(win ? (FEAT.tower ? _('All ten princes have fallen', 'Alle zehn Fürsten sind gefallen') : _('The dungeon is beaten', 'Der Dungeon ist bezwungen')) : _('Defeated by ', 'Besiegt von: ') + whoN(cause) + (FEAT.near ? _('. The boss had only ', '. Der Boss hatte noch ') + FEAT.near + _('% left', ' %') : ''), W / 2, 60, 8, win ? '#ffe14d' : '#ff9a4d', 'center');
-  [
-    ['clock', fmtT(time * endK(0)), _('Time', 'Zeit')],
-    ['stairs', '' + Math.round(floorNo() * endK(1)), floorWord().trim()],
-    ['skull', '' + Math.round(kills * endK(2)), 'Kills'],
-    ['coin', '' + Math.round(gold * endK(3)), 'Gold'],
-    ['crit', '' + Math.round((DG ? DG.stars : 0) * endK(4)), _('Stars', 'Sterne')],
-  ].forEach(([ic, v, l], i) => {
-    const x = 24 + i * 120,
-      y = 70;
-    box(x, y, 112, 44, endPop(i) || '#5a4a8a', 'rgba(13,10,26,.92)');
-    icon(ic, x + 6, y + 9, 2);
-    T(v, x + 38, y + 24, v.length > 4 ? 8 : 16, '#fff');
-    if (i == 1 && deepRec()) T(_('Record!', 'Rekord!'), x + 38, y + 37, 8, '#ffe14d');
-    else T(l, x + 38, y + 37, 8, '#8d99ae');
-  });
  
+ 
+let foeGlow = null;
+ 
+const LIE_ = new WeakMap();
+function lieBox(im) {
+  let q = LIE_.get(im);
+  if (q) return q;
+  const c = mk(im.width, im.height, (x) => x.drawImage(im, 0, 0)), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  q = [c.width, c.height, 0, 0];
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 40) (q[0] = Math.min(q[0], i)), (q[1] = Math.min(q[1], j)), (q[2] = Math.max(q[2], i + 1)), (q[3] = Math.max(q[3], j + 1));
+  LIE_.set(im, q);
+  return q;
+}
+function drawLose() {
+  drawTitleScene();
+  const hx = 166, X = 276, t = P.t;
+ 
+  g.fillStyle = 'rgba(6,4,14,.56)';
+  g.fillRect(0, 0, W, H);
+  foeGlow = foeGlow || tint(LT, '#ff3a2a');
   g.save();
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.3 + 0.1 * Math.sin(P.t * 3);
-  g.drawImage(LT, W / 2 - 90, 98, 180, 80);
+  g.globalAlpha = 0.5 + 0.06 * Math.sin(t * 1.3);
+  g.drawImage(foeGlow, hx - 130, 70, 260, 230);
   g.restore();
-  const mw = ('+' + gain + ' MP').length * 16 + 44;
-  const mK = endK(5);
-  box(W / 2 - mw / 2, 122, mw, 30, endPop(5) || '#4de3ff', 'rgba(13,30,46,.95)');
-  icon('mp', W / 2 - mw / 2 + 8, 129, 1.4);
-  T('+' + Math.round(gain * mK) + ' MP', W / 2 + 12, 144, 16, endPop(5) || '#4de3ff', 'center');
-  if (!FEAT.endHeat && !win && sv.st.runs < 3) T(_('for the shop', 'für den Shop'), W / 2 + mw / 2 + 10, 141, 8, '#8d99ae');
-  if (FEAT.endHeat) T(_('heat ', 'Hitze ') + FEAT.endHeat + ': +' + FEAT.endHeat * 10 + '%', W / 2 + mw / 2 + 10, 141, 8, '#ff4d4d');
-  if (win) drawTriumph2();
- 
-  if (!win) {
-    const L = hLvl(CHAR),
-      lk = CK_.find((k) => !CHARS[k].u()),
-      a = [];
-    if (L.l < HLV_MAX) a.push(L.n - L.x + _(' XP to level ', ' XP bis Stufe ') + (L.l + 1));
-    if (lk) a.push(_('New hero: ', 'Neue Figur: ') + tl(CHARS[lk].ud));
-    T(a.join('   '), W / 2, 342, 8, '#8d99ae', 'center');
+  const m = MONK[cause] && monPick(cause, false, 'idle', t, 0);
+  if (m) {
+    const s = Math.max(1, Math.min(3, Math.floor(Math.min(150 / m.height, 210 / m.width)))), w = m.width * s, h = m.height * s, x = Math.round(hx - w / 2), y = 242 - h;
+    shadow(hx, 240, Math.min(70, w * 0.4), 9, 0.6);
+    g.drawImage(m, x, y, w, h);
   }
  
-  if (FEAT.hx) {
-    const L = hLvl(CHAR),
-      up = FEAT.hx.b > FEAT.hx.a;
-    T(CHARS[CHAR].n + ' ' + _('Lv ', 'St ') + L.l, 26, 134, 8, CHARS[CHAR].col);
-    pbar(27, 140, 150, 4, L.x / L.n, CHARS[CHAR].col);
-    T(up ? _('LEVEL UP!', 'AUFSTIEG!') : '+' + FEAT.hx.v + ' XP', 26, 156, 8, up ? '#7dff8a' : '#8d99ae');
-  }
+  const im = heroFrameFor(false), S = 2, w = im.width * S, h = im.height * S, gy = 297, q = lieBox(im);
+  ring(hx, gy - 5, 62, 11, fogRGB(1.1));
+  shadow(hx, gy - 3, 42, 6, 0.55);
+  g.save();
+  g.translate(hx + h - Math.round(((q[1] + q[3]) * S) / 2), gy + q[0] * S);
+  g.rotate(-Math.PI / 2);
+  g.drawImage(im, 0, -h, w, h);
+  g.restore();
  
-  box(24, 162, W - 48, 120, '#5a4a8a', 'rgba(13,10,26,.92)');
-  T(_('WEAPONS', 'WAFFEN'), 36, 178, 8, '#ffe14d');
-  const mx = Math.max(1, ...P.wp.map((w) => sumW[w.id] || 0));
-  P.wp.forEach((w, i) => {
-    const y = 186 + i * 16;
-    icon(wIcon(w.id), 36, y, 1);
-    T(shortN(tl(wName(w.id)), 14) + ' ' + w.lv, 54, y + 10, 8, wCol(w.id));
-    pbar(196, y + 4, 70, 5, (sumW[w.id] || 0) / mx, wCol(w.id));
-    T('' + Math.round(sumW[w.id] || 0), 312, y + 10, 8, '#c9bfe0', 'right');
-  });
-  g.fillStyle = '#2a1d4a';
-  g.fillRect(326, 172, 1, 102);
-  drawRunWay();
-  if (win && !FEAT.tower)
-    btn(
-      120,
-      294,
-      190,
-      30,
-      () => {
-        endless = true;
-        dead = false;
-        st = 'play';
-      },
-      _('ENDLESS', 'ENDLOS'),
-      '#4de3ff',
-      'stairs',
-    );
-  btn(
-    win && !FEAT.tower ? 330 : 225,
-    294,
-    190,
-    30,
-    () => {
-      st = 'camp';
-      msel = 0;
-    },
-    _('CONTINUE (Enter)', 'WEITER (Enter)'),
-    '#ffe14d',
-    'play',
-  );
-  if (!win) btn(425, 294, 190, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
+  for (let i = 0; i < (opt.calm ? 8 : 20); i++) {
+    const u = (t * 0.16 + bedRnd(i, 3, 91)) % 1;
+    g.globalAlpha = Math.min(1, u * 6) * (1 - u) * 0.9;
+    g.fillStyle = i % 4 ? hc(i & 1 ? 1 : 2) : '#ffffff';
+    g.fillRect(Math.round((hx - 60 + bedRnd(i, 5, 91) * 120 + Math.sin(u * 7 + i) * 6) / 2) * 2, Math.round((gy - 8 - u * 110) / 2) * 2, 2, 2);
+  }
+  g.globalAlpha = 1;
+  titleVeil();
+  ribbon(452, 12, 'GAME OVER', 16, '#ffd0d0', '#6a1626');
+  T(_('Defeated by ', 'Besiegt von: ') + whoN(cause), 452, 56, 8, '#ff9a4d', 'center');
+  endBoard(X, hx);
+  btn(X, 291, 172, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
+  btn(X + 180, 291, 172, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
+ 
+  const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = [];
+  if (FEAT.near) a.push(_('The boss had only ', 'Der Boss hatte noch ') + FEAT.near + _('% left', ' %'));
+  else if (sv.st.runs < 3) a.push(_('Spend your MP in the shop', 'Deine MP gibst du im Shop aus'));
+  if (lk) a.push(_('New hero: ', 'Neue Figur: ') + tl(CHARS[lk].ud));
+  if (L.l < HLV_MAX) a.push(L.n - L.x + _(' XP to level ', ' XP bis Stufe ') + (L.l + 1));
+  a.slice(0, 2).forEach((s, i) => T(s, 452, 337 + i * 13, 8, i ? '#8d99ae' : '#c9bfe0', 'center'));
 }
+const drawEnd = (win) => (win ? drawWin() : drawLose());
  
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
@@ -34541,8 +34473,8 @@ function drawHist() {
     const q = sv.br[b.k],
       y = 92 + i * 19,
       n = (sv.bes[b.k] && sv.bes[b.k].k) | 0;
-    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#4a4468');
-    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#6b6585', 'right');
+    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#8a83aa');
+    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
   });
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
   T(histPg + 1 + '/' + hp_, 501, 302, 8, '#8d99ae', 'center');
