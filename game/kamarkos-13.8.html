@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.6</title>
+<title>Kamarkos' Adventures 13.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8603,15 +8603,15 @@ function enterCell(rm) {
   for (const dd of rm.dl) dd.n.seen = true;
 }
  
-function enterRoom(rm) {
+function enterRoom(rm, at) {
   if (!rm || rm.x0 == null) return;
-  let x = rm.cx,
-    y = rm.cy + RT;
+  let x = at ? at[0] : rm.cx,
+    y = at ? at[1] : rm.cy + RT;
   search: for (let r = 0; r <= 120; r += 6)
     for (let a = 0; a < 16; a++) {
       const px = x + Math.cos((a * PI2) / 16) * r,
         py = y + Math.sin((a * PI2) / 16) * r;
-      if (boxFree(px, py + 7, 5, 3, 'h')) {
+      if (boxFree(px, py + 7, 5, 3, 'h') && (!at || roomAt(Math.floor(px / RT), Math.floor((py + 7) / RT)) === rm)) {
         x = px;
         y = py;
         break search;
@@ -25654,6 +25654,7 @@ const TIP_TX = {
   move: () => (touch ? thWalk() + _(': walk', ': laufen') : klWalk() + (padOn ? _(': walk', ': laufen') : _(' or arrow keys: walk', ' oder Pfeiltasten: laufen'))),
   door: () => (onOldRift() ? _('This rift is closed. ', 'Dieser Riss ist zu. ') : '') + _('Walk through a door', 'Geh durch eine Tür'),
   goal: () => _('Your goal: the boss behind the red door. ', 'Dein Ziel: der Boss hinter der roten Tür. ') + (touch ? _('Tap the map at the top', 'Karte: oben antippen') : (padOn ? pn('BACK') : 'M') + _(': map', ': Karte')),
+  quick: () => (touch ? _('Tap the map', 'Karte antippen') : (padOn ? pn('BACK') : 'M') + _(': map', ': Karte')) + _(', then choose a room to go there at once', ', dann einen Raum wählen: Du bist sofort dort'),
   cage: () => (FIGHT ? _('Defeat them all and the cage opens', 'Besiege alle, dann geht der Käfig auf') : _('The cage is open: walk up to it', 'Der Käfig ist offen: Geh hin')),
   rift: () => _('Pick one of the two rifts and stand in it', 'Wähle einen der beiden Risse und stell dich hinein'),
   star: () => _('Star at the top: beat the boss in time for more gold', 'Stern oben: Besieg den Boss rechtzeitig für mehr Gold'),
@@ -25716,6 +25717,11 @@ function updTips(dt) {
   if (PRAC) return; 
   const s = sv.tips;
   firstDone(s);
+  if (!s.quick && CUR && CUR !== TIP.q0) {
+    if (TIP.qd !== DG) ((TIP.qd = DG), (TIP.qs = new Set()), (TIP.qn = 0));
+    TIP.qn = TIP.qs.has(CUR) ? TIP.qn + 1 : 0;
+    TIP.qs.add((TIP.q0 = CUR));
+  }
   if (P.mv) (TIP.idle = 0), time > 1 && tipDone('move');
   else TIP.idle += dt;
   if (P.dash > 0) tipDone('dash');
@@ -25738,6 +25744,7 @@ function updTips(dt) {
   else if (!s.pool && s.smash && FIGHT && (P.sm || 0) >= 1 && poolNear()) show('pool', 8);
   else if (!s.near && s.dash && s.smash && FIGHT && DG && DG.lost > 1) show('near', 8);
   else if (!s.item && ACTS.k && ACTS.ch >= actC(ACTS.k) && FIGHT) show('item', 8);
+  else if (!s.quick && TIP.qn > 1 && TIP.qd === DG && !FIGHT && mapCan()) show('quick', 9);
   else firstTips(s, show);
 }
 function drawTip() {
@@ -34430,10 +34437,24 @@ function mapPaint() {
 const liqMap = (p, r) => (r.liq && BMD_LIQUIDS[r.liq] ? BMD_LIQUIDS[r.liq][1] : p.water)[2];
 const mapName = (r) => (r.type == 'boss' ? _('BOSS', 'BOSS') : ROOM_NAME[r.type] ? tl(ROOM_NAME[r.type]) : r.type == 'start' ? _('ENTRANCE', 'EINGANG') : r.type == 'arena' ? _('FIGHT ROOM', 'KAMPFRAUM') : _('PASSAGE', 'GANG'));
  
+ 
+function mapDoor(rm) {
+  if (rm.visited || !rm.seen) return null;
+  let b = null, bd = 1e9;
+  for (const z of DG.rooms) if (z.visited && z.x0 != null) for (const dd of z.dl) if (dd.n === rm) {
+    const D = DOORT[dd.d], m = D[D.length >> 1], v = DIRV[dd.d],
+      x = (z.x0 + dd.u * RW0 + m[0] + 0.5 - v[0] * 3) * RT, y = (z.y0 + dd.v * RH + m[1] + (dd.d == 'l' || dd.d == 'r' ? 0 : 0.5) - v[1] * 3.5) * RT - 7,
+      d = Math.hypot(x - P.x, y - P.y) - (z === CUR ? 1e5 : 0);
+    if (d < bd) ((bd = d), (b = { z, at: [x, y] }));
+  }
+  return b;
+}
 function mapGo(rm) {
-  if (!mapCan() || !rm.visited || rm === CUR) return;
+  const door = mapDoor(rm);
+  if (!mapCan() || !(rm.visited || door) || rm === CUR) return;
+  tipDone('quick');
   spark(P.x, P.y, hc(0), 14);
-  enterRoom(rm);
+  door ? enterRoom(door.z, door.at) : enterRoom(rm);
   P.dvx = P.dvy = 0;
   P.inv = Math.max(P.inv || 0, 0.6);
   fadeT = 0.45;
@@ -34533,7 +34554,7 @@ function drawKarte() {
     if (!r.seen) continue;
  
     if (r === hot || r === CUR) {
-      g.fillStyle = r === CUR ? hc(0) : can && r.visited ? '#ffe14d' : '#6a6488';
+      g.fillStyle = r === CUR ? hc(0) : can && (r.visited || mapDoor(r)) ? '#ffe14d' : '#6a6488';
       for (const [gx, gy] of r.cells) {
         const x = X(gx * RW0),
           y = Y(gy * RH),
@@ -34561,7 +34582,7 @@ function drawKarte() {
       if (RH * s > 34 && RW0 * s >= w.length * 8 + 4) T(w, cx, cy + 16, 8, ic[0], 'center');
     } else if (!r.visited) T('?', cx, cy + 4, 8, '#6a6488', 'center');
     leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
-    const go = can && r.visited && r !== CUR;
+    const go = can && r !== CUR && (r.visited || !!mapDoor(r));
     if (go || padOn) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
   }
  
@@ -34576,13 +34597,13 @@ function drawKarte() {
     T(hot === CUR || hot.visited || MM_IC[hot.type] ? mapName(hot) : _('UNKNOWN', 'UNBEKANNT'), 24, 316, 8, (hot.seen && ROOM_COL[hot.type]) || '#e4dcf4');
     let x = 200;
     for (const q of leftIn(hot)) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
-    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited ? _('Not explored', 'Nicht erkundet') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
-    T(t, W - 24, 316, 8, can && hot.visited && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
+    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited && !mapDoor(hot) ? _('Not explored', 'Nicht erkundet') : can && !hot.visited ? (padOn ? pn('A') : touch ? _('Tap', 'Tippen') : _('Click', 'Klick')) + _(': go to its door', ': bis vor die Tür') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
+    T(t, W - 24, 316, 8, can && (hot.visited || mapDoor(hot)) && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
   } else if (all.length) {
     T(_('LEFT BEHIND', 'LIEGT NOCH DA'), 24, 316, 8, '#8d99ae');
     let x = 150;
     for (const q of all) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
-  } else T(can ? _('Choose a room you know to go there', 'Wähle einen erkundeten Raum, um hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
+  } else T(can ? _('Choose a room to go there at once', 'Wähle einen Raum, um sofort hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
   btn(W / 2 - 90, 330, 180, 24, () => ((MAPV.on = 0), (st = 'play')), touch || padOn ? _('BACK', 'ZURÜCK') : _('BACK (M)', 'ZURÜCK (M)'), '#ffe14d', 'play');
 }
 function drawPause() {
@@ -35060,6 +35081,16 @@ const SILD_ = new WeakMap(),
     if (!q) SILD_.set(im, (q = tint(im, '#12060f')));
     return q;
   };
+ 
+function runAgain() {
+  if (st != 'over' || fallOn()) return;
+  FEAT.towerNext = FEAT.tower ? 1 : 0;
+  ret = 'title';
+  charGo();
+ 
+  ALP.t = 0.3;
+  alpPress();
+}
 function drawLose() {
   drawTitleScene();
   const hx = 166, X = 276, t = P.t;
@@ -35106,8 +35137,9 @@ function drawLose() {
   ribbon(452, 12, 'GAME OVER', 16, '#ffd0d0', '#6a1626');
   T(_('Defeated by ', 'Besiegt von: ') + whoN(cause), 452, 56, 8, '#ff9a4d', 'center');
   endBoard(X, hx);
-  btn(X, 291, 172, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
-  btn(X + 180, 291, 172, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
+  btn(X, 291, 136, 30, () => openTree(CHAR, 'camp'), _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), '#34d399', 'tree');
+  btn(X + 144, 291, 116, 30, runAgain, _('AGAIN (R)', 'NOCHMAL (R)'), hc(), 'stairs');
+  btn(X + 268, 291, 84, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
  
   const L = hLvl(CHAR), lk = CK_.find((k) => !CHARS[k].u()), a = [];
   if (FEAT.near) a.push(_('The boss had only ', 'Der Boss hatte noch ') + FEAT.near + _('% left', ' %'));
@@ -35698,7 +35730,8 @@ addEventListener('keydown', (e) => {
     if (k == 'p' || k == 'escape' || k == 'm') ((MAPV.on = 0), (st = 'play'));
   } else if (fallOn()) {
     if (k == 'enter' || k == ' ' || k == 'escape') fallSkip();
-  } else if ((st == 'over' || st == 'win') && k == 'enter') {
+  } else if (st == 'over' && k == 'r') runAgain();
+  else if ((st == 'over' || st == 'win') && k == 'enter') {
     st = 'camp';
     msel = 0;
   }
