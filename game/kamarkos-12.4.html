@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 12.2</title>
+<title>Kamarkos' Adventures 12.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -23439,6 +23439,18 @@ function towerPic(k, shadow) {
     x = c.getContext('2d'),
     w = (c.width = 46),
     h = (c.height = 42);
+  if (shadow) {
+ 
+    const f = Math.min(42 / im.width, 38 / im.height, 1),
+      a = Math.round(im.width * f),
+      b = Math.round(im.height * f);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(im, Math.round((w - a) / 2), h - 1 - b, a, b);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#4a3c78';
+    x.fillRect(0, 0, w, h);
+    return (TOWER_PIC[id] = c);
+  }
  
   const tmp = document.createElement('canvas');
   tmp.width = im.width;
@@ -23450,11 +23462,6 @@ function towerPic(k, shadow) {
     n = 0;
   for (let i = 3; i < q.length; i += 4) if (q[i] > 99) ((sx += ((i - 3) / 4) % im.width), n++);
   x.drawImage(im, Math.round(w / 2 - (n ? sx / n : im.width / 2)), 3);
-  if (shadow) {
-    x.globalCompositeOperation = 'source-in';
-    x.fillStyle = '#3d3160';
-    x.fillRect(0, 0, w, h);
-  }
   return (TOWER_PIC[id] = c);
 }
 function drawTowerPanel() {
@@ -34619,6 +34626,28 @@ function lieBox(im) {
   LIE_.set(im, q);
   return q;
 }
+ 
+const DOWN_KEY = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,-/:;<=>?@[]^_{|}~",
+  DOWN = {
+    kam: { w: 48, a: 15, c: "0d0a1a 14080e 1c1e28 1f1e27 24222c 2f3240 35343f 3a2418 3b3846 460a14 47121f 520e1a 575468 5a0c16 5a3a26 5f6478 7a5238 7c2230 7e1826 8f8aa8 96191f 961c22 9aa0ae a5303d a92122 b43442 b67c22 c89030 c9ced8 cc5a56 d9491c dc3c2a dc3f2e e4e8f0 eef1f6 f4705a ff9a3c ffcf5a ffd35a", d: ".....AAAA...........................................ATTMIAA........................................ATMEMMMEA.......A.AAAA........................AATMEAEMEMA......AEAIMTTA......................ATAMEMAAIMEIAAAAAAIMMMMEMTA.....................AMAMMEA.AIMMKRXRKKMEEMEAEMTA.....................AEMIEA.AKIEKXRXRKEMMIAAMEMAA....................AIMEADAAKXKXKXdKKRIIA.AEMMATA....................AAA.A.ARXRKRXXRKRXRKAAEIMEMA.........................ARXXRRXddXRRRKA.AEMIAA..........................AXXRRRXXXRRXXKA..AAA............................AXRRKRXXRKRXXKKA................................ARKKgRXRKgRRRRKA................................AgjjNRKggNNRKRA.................................AgjgffggffggYKAAA...............................AjgUffjgffUgYKgjNA..............................AYgUBBjYBBUgYYmggjA............................AAAYgggNYYggYYKYmYgjA..........................AfAYggfJJffYYYKAAAAAA...........................AffAggJggJgYYARAACFA...........................AffVAAAYggYNAAARAACFFA..........................AfVAAAAAAAAALAAAA.ACFA..........................AffAQOOASSLLAOOQA.AhWA..........................AfAQOOOASSLmAOOOQAAWhA...........................AlOOHASSLSLSAHOOlAWhA................A.........AffVHHAZSLLmLAHHffVAA................APA........APFFCAUUmaUUicACFFPA..AAAAAAAAAAAAAAAAFA........APFFFCAAAAAAAACFFFPA.AKkeekkeekkeeekkeFAAAA.....APFFFCA......ACFFFPAAkeDDDDDDeDDDDDeDDFHHHbA.....AFFCCA......ACCFFAAkAAGGGGGGGGGGGGGGGFHOHbA......AAAA........AAAA..AkkDDDeDDDDDeDDDDDFOQOlA.........................AAkkeeekkeekkeeekFAAAA............................AAAAAAAAAAAAAAAFA.............................................APA..............................................A....." },
+    qt: { w: 26, a: 13, c: "0c0e18 0d0a1a 182024 27333a 2c3358 35406a 3a4a52 3f4a78 454860 46555e 4a4630 50424f 5a5f7c 5a68a0 5c6076 5d707a 6c7498 7a7a62 7f8dc4 868cab 8a4048 8a8456 8c5fa2 9a74c0 a8a27c b8a860 c094dc c2a45a d3b4f0 d4d9ee f0dc78 f4d8ff fbf4ff fff3b8", d: ".....BBB......................BQQQB....................BQBBBQB........BBB.......BQB..BQB.......BQQQB......BQB..BQB......BQBBBQB....BQB..BBQB.....BQB..BQB...BfQB.BNNSBBBBBBQQB..BQB...BaaWBBYNdSNNNHHHBBB.BQB....BaWBBRDGNNHHHHdHHEBBQB....BWWBBRDADDDDDDDHHEBBQB.....BBBhYDZAAAAAAAGDTdfaWB....BBBeRDAAZAAAZAADMTaaWB...BTfaTRGZZAAAAAZZDHEebWB...BTaaMRDAAZAAAZAADdEebB...BfaaWRDAAAAAAAAZDHEebB.....BTMBYCDAAUUUAAADcEbbB......BBeBBBDGDDDDGADHEBB.......BNeHEOBBBBBBBDDEEBLB......BNHFETehNHHHHBBBBBOIB......BTMMTbeeNHdHEDDGBLIB.....BPDGPBRbeeHEEEDDBPDDPB....BPGDPJBDGTOILBBBBGNHEB.....BTMJBDDGDBBJJBDDGSeEB.....BMLCBGMMDBKCBDGDDNHEB......BYPBMdTMBYPBDMMMDTMJB.....BVJBMTTMBVJBMddTMTMMB.....BVJBMTMMBVJBMTTTTdMMMB....BKCBMMMMBKCBMTTMgcccXB....BYPBDMMGBYPBGMMMDBCJB......BJJBDGDBVJBDDDGDBBB........BB.BBB.BJJBDGDB...................BB.BBB......" },
+    juno: { w: 47, a: 14, c: "0d0a1a 18301a 1c0f12 1e100e 2a1b15 2f652b 38241b 3c181c 432a1e 45873e 4a3022 51372a 5c331b 62a556 6a4028 6a4431 6b3b1f 6e4b39 7a4a2a 7a4e33 86c274 875b3e 876049 8a5c3c 8b6047 97332f a97a52 b06a5c b07c50 c69a6c c99437 cfe0a8 d6917f d8907e e07a35 f2da5e", d: "............AA............................................AVQAA.A.AAA................................AAA.ATQVTAaAMVQAA.............................AVVVAAVQVaVMVaVQSVA..........................AAASSSAVaaVVZZVVTVVjAAA.......................AVVVQQQAVaVVZiiZVVVVAQVVA.....................AVSSSVVTATVVXXVVTghhVTAQQVAA..................AVQQQQAeIAVaVDDVaggHHgTASSQVVA................AaQQVVTAAA.ATdaCCaVgbgbgAVVQQQA................AVVVAAA...AATdCaaCaVgbgTAjAVSQVA................AAA.....AFJAdaaaaaVgbTA.AAjVVQaA.......................AJNUAAAAAAAATAFA..AAAVVA.......................AFJJJNUNJJJFANJFA....AA........................AVFNJJJJJNFTFJJJBA.............................AaMFfJJJFFVaMFJUJA.............................AVMVaFfJMaVTVFNJJBA............................AMMTVadaVVTVVFJUJA............................AAAMVTadaaAAATFJfJBA..........................AKKKAIEEjjAKKKAVFJJBA.........................AXKKKAjeEIEAKKKXAJNJJA........................AXXXKALeLRLGLAKXXXAJfFBA.......................AcXXOALieRLGLAOXXcAJfJBAAAAAAAAAAAAAAAAA.......AchXOALeiRLGLAOXhcAAFAFAeIIjIIeIeZVTZIIZA......AchhXOAAAAAAAOXhhcAjAjAPjIPjPIjPiiVViPIiIA.....AcXXXOA.....AOXXXcAjPPYWjYWYYWjYeZdaZWYZA.......AXXOA.......AOXXAWYWYYAAAAAAAAAAAAAAAAA.........AAA.........AAAAAAAAA..................." },
+    lux: { w: 44, a: 14, c: "0d0a1a 274a30 2c1e18 2c2632 2c2832 37623a 443a48 46404e 4a261e 523622 563722 5a3a24 5b9150 5d5164 64191e 661820 7a4630 7c5434 7e1c20 80211f 80583a 83b86c 8a5c38 962840 9c2626 9c2c2a a04848 a0664a a5794f a9d48c b0804e b98350 c44434 c4443a c8643e c9bfc4 d9405a d9a184 df6a56 e2dadb e88a6c eda983 f4d0b0 f6f2ec f8d2b4 ff93a0 ffd35a", d: "......A..........................................AbA..A......................................AQbAAbA.............A........................AQbAQA.........A..AbA......................A.AQbQA........AbAAbQA.....................AbA.AQQA........AQAbQA......................AQbAAIQA.AAAAAA.AQbQA.A......................AQQbQIFAFFMMFFAAQQA.AbA......................AAIIbQFMVdMVMFFQIAAbQA.......................AFMQMVdMMVdMQIQbQQAA........................AVMIQMVMBMVQQbIIAA...........................AdMIMMBMMMIIMFA.............................AMFMBFssFBMMMVFA...........................AMBsssssssFsBVdMFAA.........................ABFssqqssqqssFVMsoiA........................AVMspqqooqqpsBMlsoiA........................AdMFoCCsuCCpsFMpoiA.........................AVMBsssqqqssFMVlFA.........................AVMBFlsaaslFBMdMBAA........................AAMdMFlsssslFBMVMFAA........................AmAAAOOlsslOOMMVMFAA........................AhZMOAAAAAAAAAdMTOAA........................AmZFOrrnrrnjOMAAAAOA........................AlAAArnrrnAAAFZTslOA......................AAAAHHEAKKuAEHHATZZZOA.....................AggAHHHEAfWGAEHHHAhZTOAA...................AgYYAHHEAWKGNDAEHHAmZTOASA.................AgYYAeRRLAWKGNALRReAThZOASPA................AgYYAeRRRLAAGGALRRReAhTZOAPAAAAAAAAAAAAAAAA..AAAAeRRRLAAAAALRRReAAAAAAAJJKJJJKJLLJKJJJKA.....ARLLA.....ALLRAttkkVcUUcUUcUUcRRUcUUcJA......AAA.......AAAAktXkFAAAAAAVFAAAAAAAAAA.....................AkkAA......AA................................AA....................." },
+  },
+  DOWN_ = {};
+function downPic(ch) {
+  if (DOWN_[ch]) return DOWN_[ch];
+  const q = DOWN[ch] || DOWN.kam, c = q.c.split(' ');
+  return (DOWN_[ch] = mk(q.w, q.d.length / q.w, (x) => {
+    for (let i = 0; i < q.d.length; i++) if (q.d[i] != '.') (x.fillStyle = '#' + c[DOWN_KEY.indexOf(q.d[i])]), x.fillRect(i % q.w, (i / q.w) | 0, 1, 1);
+  }));
+}
+const SILD_ = new WeakMap(),
+  silD = (im) => {
+    let q = SILD_.get(im);
+    if (!q) SILD_.set(im, (q = tint(im, '#12060f')));
+    return q;
+  };
 function drawLose() {
   drawTitleScene();
   const hx = 166, X = 276, t = P.t;
@@ -34631,27 +34660,34 @@ function drawLose() {
   g.globalAlpha = 0.5 + 0.06 * Math.sin(t * 1.3);
   g.drawImage(foeGlow, hx - 130, 70, 260, 230);
   g.restore();
+ 
   const m = MONK[cause] && monPick(cause, false, 'idle', t, 0);
   if (m) {
-    const s = Math.max(1, Math.min(3, Math.floor(Math.min(150 / m.height, 210 / m.width)))), w = m.width * s, h = m.height * s, x = Math.round(hx - w / 2), y = 242 - h;
-    shadow(hx, 240, Math.min(70, w * 0.4), 9, 0.6);
+ 
+    const q = lieBox(monFrame(cause, 0, false) || m), s = Math.max(1, Math.min(3, Math.floor(Math.min(184 / (q[3] - q[1]), 172 / (q[2] - q[0]))))), w = m.width * s, h = m.height * s, bw = (q[2] - q[0]) * s, fx = Math.min(212, 272 - (bw >> 1)), x = Math.round(fx - ((q[0] + q[2]) * s) / 2), y = 262 - q[3] * s;
+    shadow(fx, 260, Math.min(62, bw * 0.4), 8, 0.6);
     g.drawImage(m, x, y, w, h);
+    g.save();
+    g.globalAlpha = 0.28;
+    g.drawImage(silD(m), x, y, w, h);
+    g.restore();
   }
  
-  const im = heroFrameFor(false), S = 2, w = im.width * S, h = im.height * S, gy = 297, q = lieBox(im);
-  ring(hx, gy - 5, 62, 11, fogRGB(1.1));
-  shadow(hx, gy - 3, 42, 6, 0.55);
+  const im = downPic(CHAR), S = 3, gy = 290, ax = 92, x0 = ax - DOWN[CHAR].a * S, bl = Math.sin(t * 1.6) > 0.3 ? 1 : 0, cutY = 17;
   g.save();
-  g.translate(hx + h - Math.round(((q[1] + q[3]) * S) / 2), gy + q[0] * S);
-  g.rotate(-Math.PI / 2);
-  g.drawImage(im, 0, -h, w, h);
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.5;
+  g.drawImage(LT, ax - 90, gy - 120, 180, 150);
   g.restore();
+  shadow(ax, gy - 4, 52, 8, 0.6);
+  g.drawImage(im, 0, cutY, im.width, im.height - cutY, x0, gy - (im.height - cutY) * S, im.width * S, (im.height - cutY) * S);
+  g.drawImage(im, 0, 0, im.width, cutY, x0, gy - im.height * S + bl * 2, im.width * S, cutY * S);
  
   for (let i = 0; i < (opt.calm ? 8 : 20); i++) {
     const u = (t * 0.16 + bedRnd(i, 3, 91)) % 1;
     g.globalAlpha = Math.min(1, u * 6) * (1 - u) * 0.9;
     g.fillStyle = i % 4 ? hc(i & 1 ? 1 : 2) : '#ffffff';
-    g.fillRect(Math.round((hx - 60 + bedRnd(i, 5, 91) * 120 + Math.sin(u * 7 + i) * 6) / 2) * 2, Math.round((gy - 8 - u * 110) / 2) * 2, 2, 2);
+    g.fillRect(Math.round((ax - 60 + bedRnd(i, 5, 91) * 120 + Math.sin(u * 7 + i) * 6) / 2) * 2, Math.round((gy - 8 - u * 110) / 2) * 2, 2, 2);
   }
   g.globalAlpha = 1;
   titleVeil();
