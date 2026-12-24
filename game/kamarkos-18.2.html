@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 18.0</title>
+<title>Kamarkos' Adventures 18.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -18761,9 +18761,9 @@ const MOSA = {
   abyss: ['.......b', '.......a', '......ba', '......aa', '.....baa', '...aaaba', '.aabbbaa', 'abbbbacc', 'abbbbacc', '.aabbbaa', '...aaaba', '.....baa', '......aa', '......ba', '.......a', '.......b'],
 };
  
-function mosaSpot(J) {
+function mosaSpot(J, ty, pr) {
   const { rm, tile, pal } = J;
-  if (!DG || rm.type != 'arena' || h01(J.gx * 7 + DG.fl * 13, J.gy * 11 + (DG.start ? DG.start.seed | 0 : 0) * 0.013, 611) > 0.42) return null;
+  if (!DG || rm.type != (ty || 'arena') || h01(J.gx * 7 + DG.fl * 13, J.gy * 11 + (DG.start ? DG.start.seed | 0 : 0) * 0.013, 611) > (pr || 0.42)) return null;
   const S = [];
   for (let dy = -3; dy <= 3; dy++) for (let dx = -8; dx <= 8; dx++) S.push([Math.abs(dx) + Math.abs(dy) * 1.5 + (dx < 0 ? 0.1 : 0), 14 + dx, 7 + dy]);
   S.sort((a, b) => a[0] - b[0]);
@@ -18812,6 +18812,125 @@ function mosaBake(J) {
       q.fillStyle = bmdShade(s, 1.16);
       q.fillRect(x, y, 2, 1);
     }
+}
+ 
+ 
+const TRC = {
+ 
+  rug(q, r, C) {
+    const w = 74, h = 46, x0 = 3, y0 = 17, [a, b, c] = C;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const e = Math.min(x, y, w - 1 - x, h - 1 - y), tear = (r(x >> 2, y >> 2, 1) * 0.6 + r(x >> 1, y >> 1, 2) * 0.4) + (e < 3 ? 0.12 : 0);
+        if (tear > 0.84 || (x + y < 13 && e < 9) || (x > w - 9 && y > h - 7 && r(x >> 1, y >> 1, 3) > 0.35)) continue;
+        const u = Math.abs(x - w / 2 + 0.5), v = Math.abs(y - h / 2 + 0.5), d = u / 30 + v / 15;
+        let k = e < 1 ? '#0d0a1a' : e < 3 ? c : e < 4 ? b : d < 0.22 ? b : d < 0.5 ? c : d < 0.62 ? b : ((x >> 1) + (y >> 1)) % 5 == 0 && d > 0.8 ? c : a;
+        k = bmdShade(k, (x + y) & 1 ? 0.94 : 1.03);
+        q.globalAlpha = 0.86;
+        q.fillStyle = k, q.fillRect(x0 + x, y0 + y, 1, 1);
+      }
+ 
+    for (let y = 2; y < h - 6; y += 3) if (y > 12) q.fillStyle = '#0d0a1a', q.fillRect(x0 - 4, y0 + y - 1, 4, 3), q.fillStyle = b, q.fillRect(x0 - 3, y0 + y, 3, 1);
+    for (let y = 2; y < h - 8; y += 3) q.fillStyle = '#0d0a1a', q.fillRect(x0 + w, y0 + y - 1, 4, 3), q.fillStyle = b, q.fillRect(x0 + w, y0 + y, 3, 1);
+ 
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9 - y; x++) q.fillStyle = x + y > 7 || !x || !y ? '#0d0a1a' : bmdShade(b, 0.8), q.fillRect(x0 + 5 + 8 - x, y0 + 5 + 8 - y, 1, 1);
+  },
+ 
+  scorch(q, r) {
+    for (let y = 0; y < 60; y++)
+      for (let x = 0; x < 76; x++) {
+        const u = (x - 38) / 36, v = (y - 30) / 26, d = Math.hypot(u, v) + (r(x >> 3, y >> 3, 4) - 0.5) * 0.34 + (r(x >> 1, y >> 1, 5) - 0.5) * 0.16;
+        if (d > 1) continue;
+        const a = d < 0.42 ? 0.62 : d < 0.68 ? 0.46 : d < 0.86 ? 0.3 : 0.15;
+        q.globalAlpha = a, q.fillStyle = '#0a0608', q.fillRect(2 + x, 10 + y, 1, 1);
+        const f = r(x, y, 6);
+        if (d < 0.6 && f > 0.965) q.globalAlpha = 0.8, q.fillStyle = f > 0.985 ? '#8a8088' : '#5a5058', q.fillRect(2 + x, 10 + y, f > 0.99 ? 2 : 1, 1);
+      }
+ 
+    for (const [x, y, l, s] of [[30, 34, 18, 1], [34, 44, 15, -1], [42, 32, 12, 1]])
+      for (let i = 0; i < l; i++) {
+        const X = x + i, Y = y + Math.round((i * s) / 2.4);
+        q.globalAlpha = 1, q.fillStyle = '#0d0a1a', q.fillRect(X, Y - 1, 1, 5), q.fillStyle = r(X, Y, 7) > 0.7 ? '#5a4a48' : '#33282c', q.fillRect(X, Y, 1, 3), q.fillStyle = '#6a5a58', i % 5 && q.fillRect(X, Y, 1, 1);
+      }
+  },
+ 
+  chalk(q, r) {
+    const D = ['010110010010111', '111001111100111', '111001011001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111'],
+      B = [[0, 15], [13, 15], [26, 8], [26, 22], [39, 15], [52, 8], [52, 22], [65, 15]];
+    q.fillStyle = '#e8e4f0';
+    const dot = (x, y, a) => r(x, y, 8) > 0.14 && ((q.globalAlpha = a * (0.6 + r(x >> 1, y >> 1, 9) * 0.4)), q.fillRect(1 + x, 18 + y, 1, 1));
+    B.forEach(([x, y], n) => {
+      for (let i = 0; i < 14; i++) for (const t of [0, 1]) dot(x + i, y + t, t ? 0.26 : 0.5), dot(x + i, y + 13 + t, t ? 0.26 : 0.5), dot(x + t, y + i, t ? 0.26 : 0.5), dot(x + 13 + t, y + i, t ? 0.26 : 0.5);
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (D[n][j * 3 + i] == '1') dot(x + 6 + i, y + 5 + j, 0.62);
+    });
+ 
+    const [x, y] = B[(r(1, 1, 10) * 8) | 0];
+    q.globalAlpha = 1, q.fillStyle = '#0d0a1a', q.fillRect(x + 3, y + 26, 7, 5), q.fillStyle = '#7a7690', q.fillRect(x + 4, y + 27, 5, 3), q.fillStyle = '#a8a4bc', q.fillRect(x + 4, y + 27, 3, 1);
+  },
+ 
+  steps(q, r) {
+    const s = r(2, 2, 11) > 0.5 ? 1 : -1, Y = (x) => 40 + Math.sin(x / 17) * 6 * s;
+    for (let x = 0; x < 80; x++) for (const o of [16, 18, 25]) if (r(x >> 1, o, 12) > 0.22) q.globalAlpha = o == 18 ? 0.26 : 0.5, q.fillStyle = '#0a0608', q.fillRect(x, Math.round(Y(x)) + o - 10 + (r(x >> 3, o, 13) > 0.5 ? 1 : 0), 1, o == 18 ? 5 : 1);
+    for (let i = 0; i < 7; i++) {
+      const x = 2 + i * 11, y = Math.round(Y(x)) - 14 + (i & 1 ? 8 : 0);
+ 
+      q.fillStyle = '#c8c0d0', q.globalAlpha = 0.16, q.fillRect(x + 3, y - 2, 7, 1), q.fillRect(x + 10, y - 1, 1, 5);
+      q.fillStyle = '#0a0608';
+      q.globalAlpha = 0.62, q.fillRect(x + 4, y - 1, 5, 6), q.fillRect(x + 9, y, 1, 4), q.fillRect(x + 3, y, 1, 4), q.fillRect(x, y, 2, 4);
+      q.globalAlpha = 0.3, q.fillRect(x + 5, y, 1, 4), q.fillRect(x + 7, y, 1, 4);
+    }
+  },
+ 
+  root(q, r) {
+    const line = (x, y, a, l, w, n) => {
+      const L = [];
+      for (let i = 0; i < l; i++) {
+        a += (r(i + n * 31, n, 14) - 0.5) * 0.55, (x += Math.cos(a)), (y += Math.sin(a) * 0.8);
+        if (x < 3 || y < 5 || x > 76 || y > 75) break;
+        L.push([Math.round(x), Math.round(y), Math.max(1, Math.round(w * (1 - i / l)))]);
+        if (n < 40 && i > 5 && i % 11 == 7) L.push(...line(x, y, a + (r(i, n, 15) > 0.5 ? 1 : -1) * 0.9, l * 0.42, w * 0.6, n + 40 + i));
+      }
+      return L;
+    };
+    const L = [0, 1, 2, 3, 4].flatMap((n) => line(40, 40, n * 1.256 + r(n, 3, 16), 38, 4, n));
+    q.globalAlpha = 0.55, q.fillStyle = '#0a0608';
+    for (const [x, y, w] of L) q.fillRect(x - 1, y - 1, w + 2, w + 3);
+    q.globalAlpha = 1;
+    for (const [x, y, w] of L) q.fillStyle = r(x >> 1, y >> 1, 17) > 0.6 ? '#4a3524' : '#5e452e', q.fillRect(x, y, w, w), w > 1 && ((q.fillStyle = '#7c5e3e'), q.fillRect(x, y, w - 1, 1));
+    L.forEach(([x, y], i) => {
+      if (i % 23 != 4) return;
+      const s = r(x, y, 18) > 0.5 ? 1 : -1;
+      q.fillStyle = '#0d0a1a', q.fillRect(x - 1, y - 4 * s - 1, 5, 4), q.fillStyle = '#3f7a3a', q.fillRect(x, y - 4 * s, 3, 2), q.fillStyle = '#6aa84e', q.fillRect(x, y - 4 * s, 2, 1);
+    });
+  },
+ 
+  cards(q, r) {
+    const card = (x, y, f, red) => {
+      q.globalAlpha = 0.4, q.fillStyle = '#0a0608', q.fillRect(x + 1, y + 2, 9, 12);
+      q.globalAlpha = 1, q.fillStyle = '#0d0a1a', q.fillRect(x - 1, y, 11, 12), q.fillRect(x, y - 1, 9, 14);
+      q.fillStyle = f ? '#b4a88e' : '#5a2436', q.fillRect(x, y, 9, 12);
+      if (!f) for (let j = 1; j < 11; j += 2) for (let i = 1 + ((j >> 1) & 1); i < 8; i += 2) q.fillStyle = '#8a4a5a', q.fillRect(x + i, y + j, 1, 1);
+      else q.fillStyle = red ? '#a83040' : '#2a2438', q.fillRect(x + 1, y + 1, 2, 2), q.fillRect(x + 3, y + 4, 3, 4), q.fillRect(x + 4, y + 3, 1, 6), q.fillRect(x + 2, y + 5, 5, 2), q.fillRect(x + 6, y + 9, 2, 2);
+    };
+    [[30, 27, 0], [32, 25, 0], [46, 32, 1, 1], [40, 44, 1, 0], [8, 22, 1, 0], [18, 18, 1, 1], [62, 50, 0], [12, 52, 0], [22, 56, 1, 1], [64, 20, 1, 0]].forEach(([x, y, f, d], i) => r(i, 4, 19) > 0.18 && card(x + ((r(i, 5, 19) * 4) | 0), y + ((r(i, 6, 19) * 4) | 0), f, d));
+ 
+    for (const [x, y] of [[56, 40], [28, 44]]) q.fillStyle = '#0d0a1a', q.fillRect(x, y, 8, 8), q.fillStyle = '#d8d0c0', q.fillRect(x + 1, y + 1, 6, 6), q.fillStyle = '#a89c88', q.fillRect(x + 1, y + 6, 6, 1), q.fillStyle = '#2a2438', q.fillRect(x + 2, y + 2, 1, 1), q.fillRect(x + 5, y + 4, 1, 1), x > 40 && q.fillRect(x + 3, y + 3, 1, 1);
+    q.fillStyle = '#0d0a1a', q.fillRect(40, 13, 9, 7), q.fillStyle = '#b8a888', q.fillRect(41, 17, 7, 2), q.fillStyle = '#d8ccb0', q.fillRect(43, 14, 4, 4), q.fillStyle = '#2a2024', q.fillRect(44, 13, 1, 2);
+  },
+};
+function traceBake(J) {
+  const at = mosaSpot(J, 'path', 0.7);
+  if (!at) return;
+  const [X, Y, fp] = at, soft = ['moss', 'mud', 'dirt', 'sand', 'gravel', 'ash', 'cave'].includes(fp),
+    L = Object.keys(TRC).filter((k) => !(soft && k == 'chalk')),
+ 
+    n = DG.rooms.filter((r) => r.type == 'path').indexOf(J.rm) + (h01(DG.fl * 17, (DG.start ? DG.start.seed | 0 : 0) * 0.017, 621) * 60 | 0),
+    k = L[n % L.length], c = TOY_COL[bioOf().k] || TOY_COL.crypt, q = J.g2;
+  q.save();
+  q.translate(X * RT, Y * RT);
+  TRC[k](q, (a, b, s) => h01(J.x0 + X + a * 1.7, J.y0 + Y + b * 1.3, 630 + s), [mixC(c[0], '#2a1a22', 0.45), mixC(c[2], '#5a4a3a', 0.5), mixC(c[1], '#2a1a22', 0.4)]);
+  q.restore();
+  return k;
 }
 function cellJob(ci) {
   const rm = DG.rooms[CELL[ci]],
@@ -18881,7 +19000,7 @@ function cellStep(ci, budget) {
   }
   if (performance.now() - t0 > budget) return false;
   const { rm, gx, gy, x0, y0, TW, TH, c, g2, tile } = J;
-  if (!J.e) (J.e = 1), mosaBake(J), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
+  if (!J.e) (J.e = 1), mosaBake(J), traceBake(J), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
   const liqAt = (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq);
   if (J.e == 1) (J.e = 2), ironGrates(g2, tile, TW, TH, J.pal, liqAt, Q[0], Q[1]), floorDepth(g2, tile, TW, TH), liqHoles(g2, tile, TW, TH);
   if (performance.now() - t0 > budget) return false;
@@ -21138,7 +21257,7 @@ function encRow() {
     g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
     g.fillRect(x, y, 15, 26);
     if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 25, 15, 1);
-    const w = im.width * 1.5, h = im.height * 1.5;
+    const q_ = Math.min(1.5, 14 / im.width), w = im.width * q_, h = im.height * q_; 
     g.drawImage(on ? im : silOf(im), Math.round(x + 7.5 - w / 2), Math.round(y + 13 - h / 2), Math.round(w), Math.round(h));
     if (pointed(x, y, 15, 26)) s = on ? tl(ENC_N[k].n) : '???';
   });
@@ -37500,7 +37619,10 @@ function drawPlans() {
   const k = PLK.sel, y = 80 + n * h + 5;
   g.fillStyle = k ? PLANS[k].c : '#3a3450';
   g.fillRect(18, y, 340, 1);
-  linesOf(k ? tl(PLAN_D[k] || PLANS[k].d) : _('Win a special fight, and it is written down here.', 'Gewinne einen besonderen Kampf, dann steht er hier.'), 338).slice(0, 2).forEach((l, i) => T(l, 20, y + 13 + i * 11, 8, k ? '#fff' : '#8a83aa'));
+ 
+  const won = L.filter((q) => V[q] > 0);
+  if (won.length > 1) BTN.push({ x: 18, y: y + 1, w: 340, h: 26, fn: () => (PLK.sel = won[(won.indexOf(k) + 1) % won.length]) }), T('>', 356, y + 13, 8, '#6f6890', 'right');
+  linesOf(k ? tl(PLAN_D[k] || PLANS[k].d) : _('Win a special fight, and it is written down here.', 'Gewinne einen besonderen Kampf, dann steht er hier.'), 326).slice(0, 2).forEach((l, i) => T(l, 20, y + 13 + i * 11, 8, k ? '#fff' : '#8a83aa'));
 }
 const HSUM = { on: false };
  
@@ -37535,7 +37657,8 @@ function histTabs() {
     T(l, x + w / 2, 70, 8, a ? '#ffe14d' : '#a29bc4', 'center');
     BTN.push({ x, y: 55, w, h: 23, fn: () => (HSUM.on = on) });
   });
-  if (!touch && !padOn) T('Tab', 304, 70, 8, '#6f6890');
+  if (padOn) padTag(316, 66, 'X');
+  else if (!touch) T('Tab', 304, 70, 8, '#6f6890');
 }
 function sumRows() {
   const s = sv.st, r = s.runs | 0, w = s.wins | 0;
