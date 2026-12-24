@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 16.2</title>
+<title>Kamarkos' Adventures 16.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -11441,6 +11441,94 @@ function beatFloor(rm, ox, oy) {
 }
 SD.beatA = [['s', 120, 46, 0.2, 0.3, 0, 0.002, 0.2], ['n', 500, 120, 0.06, 0.12, 0, 0.002, 0.3, 'lowpass']];
 SD.beatB = [['s', 96, 44, 0.16, 0.2, 0, 0.002, 0.16]];
+ 
+ 
+Object.assign(PLANS, { souls: { n: ['LOST SOULS', 'VERLORENE SEELEN'], c: '#a8f0e0', fl: 1, d: ['Catch the souls before a friend does', 'Fang die Seelen, bevor ein Freund sie holt'] } });
+const SOULQ = [], 
+  SOUL_W = 1.3; 
+const SOUL_PIC = [0, 1, 2].map((f) => bedPic([
+  [['...l....', '..ll....', '..lwl...', '.lwwl...'], ['....l...', '...ll...', '..lwl...', '.lwwl...'], ['...l....', '...ll...', '...lwl..', '.lwwwl..']][f],
+  ['.lwwwwl.', 'lwwwwwwl', 'lwkwwkwl', 'lwkwwkwl', 'lwwwwwwl', '.lwwwwl.', '..llll..'],
+].flat(), { l: '#6ad8c8', w: '#e8fff8', k: '#17324a' }));
+function soulLeave(e) {
+  if (!FIGHT || FIGHT.plan != 'souls' || SOULQ.length > 24) return;
+  SOULQ.push({ x: e.x, y: e.y, t: 0, v: 0, h: R() * 6, rm: FIGHT, dg: DG, o: null });
+}
+const soulFor = (s) => {
+  let b = null, bd = 1e9;
+  for (const o of E) {
+    if (!o.a || o.dy || o.boss || o.mini || o.under || o.sum > 0 || (o.rv | 0) > 3) continue;
+    const d = (o.x - s.x) ** 2 + (o.y - s.y) ** 2;
+    if (d < bd) (bd = d), (b = o);
+  }
+  return b;
+};
+function soulUpd(dt) {
+  for (let i = SOULQ.length - 1; i >= 0; i--) {
+    const s = SOULQ[i];
+    if (s.dg !== DG || s.rm !== CUR) {
+      SOULQ.splice(i, 1);
+      continue;
+    }
+    s.t += dt;
+    const px = P.x - s.x, py = P.y - s.y, pd = Math.hypot(px, py), over = !FIGHT;
+    if (pd < 13) {
+      SOULQ.splice(i, 1);
+      smashCharge(smashNeed() * 0.05);
+      spark(P.x, P.y, '#a8f0e0', 8);
+      snd('soulGet', P.x, P.y);
+      continue;
+    }
+ 
+    if (over || (pd < 40 && s.t > 0.25)) {
+      s.o = null;
+      s.v = Math.min(over ? 260 : 170, s.v + 420 * dt);
+      (s.x += (px / pd) * s.v * dt), (s.y += (py / pd) * s.v * dt);
+      continue;
+    }
+    if (s.t < SOUL_W) {
+      s.v = 0;
+      continue;
+    }
+    const o = (s.o = soulFor(s));
+    if (!o) continue;
+    const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy) || 1;
+    s.v = Math.min(78, Math.max(30, s.v) + 22 * dt);
+    if (d < 9) {
+      SOULQ.splice(i, 1);
+      o.rv = (o.rv | 0) + 2;
+      o.mhp *= 1.2;
+      o.hp = Math.min(o.mhp, o.hp + o.mhp * 0.35);
+      o.sp *= 1.07;
+      spark(o.x, o.y - 4, '#6ad8c8', 10);
+      num(o.x, o.y - o.h / 2 - 8, _('STRONGER', 'STÄRKER'), '#a8f0e0');
+      snd('soulBad', o.x, o.y);
+      continue;
+    }
+    (s.x += (dx / d) * s.v * dt), (s.y += (dy / d) * s.v * dt);
+  }
+}
+function soulDraw(ox, oy) {
+  for (const s of SOULQ) {
+    if (s.dg !== DG || s.rm !== CUR) continue;
+    const X = Math.round(s.x - ox + W / 2), Y = Math.round(s.y - oy + H / 2 + Math.sin(P.t * 3 + s.h) * 2);
+ 
+    if (s.o && s.o.a && !s.o.dy) {
+      const dx = s.o.x - s.x, dy = s.o.y - s.y, d = Math.hypot(dx, dy);
+      g.fillStyle = 'rgba(168,240,224,.55)';
+      for (let q = 12 + ((P.t * 24) % 8); q < d - 6; q += 8) g.fillRect(Math.round(X + (dx / d) * q), Math.round(Y + (dy / d) * q), 2, 2);
+    }
+    const im = SOUL_PIC[((P.t * 8 + s.h) | 0) % 3];
+    g.globalAlpha = Math.min(1, s.t * 4) * 0.92;
+    g.drawImage(im, X - (im.width >> 1), Y - (im.height >> 1) - 2);
+    g.globalAlpha = 1;
+  }
+}
+function soulLight(CS, X0, Y0) {
+  for (const s of SOULQ) if (s.rm === CUR && s.dg === DG) CS.push(['130,240,220', X0 + s.x, Y0 + s.y, 30, 0.42]);
+}
+SD.soulGet = [['s', 520, 1040, 0.16, 0.09, 0, 0.004, 0.2], ['s', 780, 1560, 0.2, 0.05, 0.05, 0.004, 0.25]];
+SD.soulBad = [['s', 300, 150, 0.3, 0.09, 0, 0.01, 0.2], ['t', 226, 112, 0.34, 0.04, 0.03, 0.01, 0.2]];
 const LIME_K = 2, 
   LIME_DM = 1.35;
 let shkNo = 0,
@@ -12048,6 +12136,7 @@ function envOver(ox, oy) {
   }
 }
 function planUpd(dt) {
+  soulUpd(dt);
   const rm = FIGHT;
   if (!rm) return;
   trialUpd(rm, dt);
@@ -12117,6 +12206,7 @@ function lordHit(e, d) {
 function planKill(e) {
   if (!FIGHT) return;
   planFallen(e);
+  soulLeave(e);
   shkFell(e);
   if (e.gd) {
     e.gd = 0;
@@ -12139,6 +12229,7 @@ function planKill(e) {
 function planFloor(ox, oy) {
   const rm = FIGHT;
   if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy));
+  soulDraw(ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
     if (r.n <= 0 && r.x >= 1) continue;
@@ -12199,7 +12290,7 @@ function planAir(ox, oy) {
     const Y = y - Math.round(l.h / 2) - 24;
     for (const [c, a, b, w, h] of [['#07050e', -6, -1, 13, 9], ['#07050e', -4, 8, 9, 3], ['#07050e', -2, 11, 5, 2], ['#6a80c0', -5, 0, 11, 7], ['#6a80c0', -3, 7, 7, 3], ['#6a80c0', -1, 10, 3, 2], ['#dce6ff', -4, 1, 4, 5], ['#dce6ff', -2, 6, 2, 3]]) (g.fillStyle = c), g.fillRect(x + a, Y + b, w, h);
   }
-  if (FIGHT.plan == 'revenge' || FIGHT.plan == 'duel')
+  if (FIGHT.plan == 'revenge' || FIGHT.plan == 'duel' || FIGHT.plan == 'souls')
     for (const o of E)
       if (o.a && !o.dy && o.rv > 1) {
  
@@ -23030,6 +23121,45 @@ function pricePlate(s, x, y, col) {
   g.fillRect(Math.round(x - w / 2) + 1, y - 8, w - 2, 1);
   T(s, x, y + 1, 8, col, 'center');
 }
+ 
+ 
+function reflAt(x, y, w, h) {
+  const a = Math.floor((x - w) / RT), b = Math.floor((x + w) / RT), c = Math.floor((y + 2) / RT), d = Math.floor((y + h) / RT);
+  for (let j = Math.max(0, c); j <= d && j < WH; j++)
+    for (let i = Math.max(0, a); i <= b && i < RW; i++) if (ZL[j * RW + i] && !liqOf(palOfTile(i, j), (roomAt(i, j) || 0).liq).hot) return true;
+  return false;
+}
+ 
+function reflOne(im, x, y, ix, foot, sc, flip, al) {
+  const n = Math.min(26, foot >> 1);
+  g.save();
+  g.translate(Math.round(x), Math.round(y) + 4);
+  if (flip) g.scale(-1, 1);
+  for (let i = 0; i < n; i++) {
+    const sy = foot - (i + 1) * 2, k = i / n;
+    g.globalAlpha = al * (1 - k * 0.6);
+    g.save();
+    g.translate(Math.round(Math.sin(P.t * 2.6 + i * 0.55) * (0.6 + k * 1.6)), i * 2 * sc);
+    g.scale(1, -1);
+    g.drawImage(im, 0, sy, im.width, 2, ix, -2 * sc, im.width * sc, 2 * sc);
+    g.restore();
+  }
+  g.restore();
+}
+function reflDraw(ox, oy) {
+  const X = -ox + W / 2, Y = -oy + H / 2;
+  for (const e of E) {
+    if (!e.a || e.dy > 0 || e.under || e.sum > 0) continue;
+    const x = e.x + X, y = e.y + e.foot + 3 + Y;
+    if (x < -40 || x > W + 40 || y < -40 || y > H + 20 || !reflAt(e.x, e.y + e.foot, 8, 36)) continue;
+    const im = mxImg(e);
+    if (im) reflOne(im, x, y + (e.fly ? 5 : 0) + (e.hop || 0), Math.round((-im.width * e.sc) / 2), im.height, e.sc, e.fx > 0, (e.t == 'ghost' || e.clone ? 0.25 : 0.5) * (e.fade > 0 ? Math.max(0, 1 - e.fade) : 1));
+  }
+  if (st == 'over' || TRANS || ARR.t < 0.5 || ultAway() || !reflAt(P.x, P.y + 9, 8, 36)) return;
+  const [im, fl] = bwFrame();
+  if (im.ox) reflOne(im, P.x + X, P.y + 10 + Y, -im.ox, im.height, 1, fl < 0, P.cloak > 0 ? 0.2 : 0.55);
+  else reflOne(im, P.x + X, P.y + 10 + Y, -29, Math.min(im.height, 45), 1, fl < 0, P.cloak > 0 ? 0.2 : 0.55);
+}
 function drawRoom(ox, oy) {
   const X0 = Math.round(-ox + W / 2),
     Y0 = Math.round(-oy + H / 2),
@@ -23038,6 +23168,7 @@ function drawRoom(ox, oy) {
     VC = visCells(X0, Y0);
   for (const ci of VC) cellImg(ci);
   for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (ZL[y * RW + x]) liqTile(liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq), X0 + x * RT, Y0 + y * RT, x, y);
+  reflDraw(ox, oy);
   for (const ci of VC) g.drawImage(cellImg(ci), RT, RT, RPW0, RPH, X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
   for (const ci of VC) for (const T0 of CTOR[ci]) if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) drawTorch3(X0 + T0[0], Y0 + T0[1], T0[2], T0[3]);
   for (const tr of ROOM.traps) if (tr[0] >= c0 && tr[0] <= c1 && tr[1] >= r0 && tr[1] <= r1) drawSpikes(X0 + tr[0] * RT, Y0 + tr[1] * RT, tr);
@@ -23383,6 +23514,7 @@ function drawLights(ox, oy) {
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
     if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
+    if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
