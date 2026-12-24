@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 12.1</title>
+<title>Kamarkos' Adventures 12.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -23439,6 +23439,18 @@ function towerPic(k, shadow) {
     x = c.getContext('2d'),
     w = (c.width = 46),
     h = (c.height = 42);
+  if (shadow) {
+ 
+    const f = Math.min(42 / im.width, 38 / im.height, 1),
+      a = Math.round(im.width * f),
+      b = Math.round(im.height * f);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(im, Math.round((w - a) / 2), h - 1 - b, a, b);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#4a3c78';
+    x.fillRect(0, 0, w, h);
+    return (TOWER_PIC[id] = c);
+  }
  
   const tmp = document.createElement('canvas');
   tmp.width = im.width;
@@ -23450,11 +23462,6 @@ function towerPic(k, shadow) {
     n = 0;
   for (let i = 3; i < q.length; i += 4) if (q[i] > 99) ((sx += ((i - 3) / 4) % im.width), n++);
   x.drawImage(im, Math.round(w / 2 - (n ? sx / n : im.width / 2)), 3);
-  if (shadow) {
-    x.globalCompositeOperation = 'source-in';
-    x.fillStyle = '#3d3160';
-    x.fillRect(0, 0, w, h);
-  }
   return (TOWER_PIC[id] = c);
 }
 function drawTowerPanel() {
@@ -34031,6 +34038,53 @@ function mapSign(ic, x, y, col) {
     for (let i = 0; i < row.length; i++) if (row[i] == '#') g.fillRect(x + i, y + j, 1, 1);
   });
 }
+ 
+const HEADCUT = {
+    kam: [[0, 0, 29, 6], [9, 6, 20, 14]],
+    qt: [[0, 0, 24, 16]],
+    juno: [[5, 0, 18, 19]],
+    lux: [[0, 0, 25, 8], [6, 8, 19, 12]],
+  },
+  HEADM = {};
+function mapHead() {
+  if (HEADM[CHAR]) return HEADM[CHAR];
+  const im = heroStand();
+  if (!im || !im.width) return null;
+  const a = document.createElement('canvas');
+  a.width = im.width;
+  a.height = im.height;
+  const A = a.getContext('2d', { willReadFrequently: true });
+  A.drawImage(im, 0, 0);
+  const D = A.getImageData(0, 0, a.width, a.height).data;
+  let x0 = 1e9,
+    y0 = 1e9;
+  for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (D[(y * a.width + x) * 4 + 3] > 99) ((x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)));
+  if (x0 > 1e8) return null;
+  const R = HEADCUT[CHAR],
+    w = Math.max(...R.map((q) => q[0] + q[2])) + 4,
+    h = Math.max(...R.map((q) => q[1] + q[3])) + 4,
+    c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const G = c.getContext('2d', { willReadFrequently: true });
+  for (const [x, y, b, e] of R) G.drawImage(im, x0 + x, y0 + y, b, e, x + 2, y + 2, b, e);
+  for (const col of ['#0d0a1a', hc(0)]) {
+    const d = G.getImageData(0, 0, w, h).data,
+      on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 99;
+    G.fillStyle = col;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) G.fillRect(x, y, 1, 1);
+  }
+  return (HEADM[CHAR] = c);
+}
+function heroStand() {
+  const t = P.t,
+    k = [P.castT, P.swT, P.mv];
+  P.t = P.castT = P.swT = P.mv = 0;
+  const im = heroFrame()[0];
+  P.t = t;
+  [P.castT, P.swT, P.mv] = k;
+  return im;
+}
 function drawKarte() {
   if (!MAPV.cv) {
     mapPaint();
@@ -34102,12 +34156,8 @@ function drawKarte() {
   const px = X(P.x / RT),
     py = Y((P.y + 7) / RT),
     up = Math.sin(performance.now() / 180) > 0 ? 1 : 0;
-  g.fillStyle = '#07050e';
-  g.fillRect(px - 4, py - 5 - up, 8, 8);
-  g.fillStyle = hc(0);
-  g.fillRect(px - 3, py - 4 - up, 6, 6);
-  g.fillStyle = '#fff6c8';
-  g.fillRect(px - 1, py - 2 - up, 2, 2);
+  const mh = mapHead();
+  if (mh) g.drawImage(mh, px - (mh.width >> 1), py - (mh.height >> 1) - up);
  
   box(14, 300, W - 28, 24, '#5a4a8a', 'rgba(13,10,26,.95)');
   if (hot) {
