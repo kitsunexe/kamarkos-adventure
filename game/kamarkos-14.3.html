@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.1</title>
+<title>Kamarkos' Adventures 14.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4961,6 +4961,9 @@ function update(dt) {
       }
     } else if (e.atk) [vx, vy] = behave(e, dt, dx, dy, d, sp, ux, uy);
     if (e.fd && !(e.fz > 0 || e.toll > 0)) [vx, vy] = feudGo(e, vx, vy, d, sp);
+    const bg = beatGo(e);
+    vx *= bg;
+    vy *= bg;
     const hw = bodyW(e),
       mmode = e.fly ? 'f' : 'w',
       px0 = e.x,
@@ -8859,6 +8862,7 @@ function planNew(k, rm, all) {
   }
   if (k == 'quake') rm.quakeT = 2;
   if (k == 'limelight') rm.lime = null;
+  if (k == 'beat') rm.beat = null;
   if (k == 'shackle') {
     const h = Math.ceil(all.length * 0.55);
     return [all.slice(0, h), all.slice(h)].filter((w) => w.length).map((w) => {
@@ -11145,6 +11149,45 @@ Object.assign(PLANS, {
   shackle: { n: ['SHACKLED', 'VERKETTET'], c: '#c8d0e8', fl: 2, d: ['Two share a chain: hurt one, hurt both', 'Zwei an einer Kette: Schaden trifft beide'] },
   limelight: { n: ['LIMELIGHT', 'RAMPENLICHT'], c: '#ffe9a0', fl: 2, d: ['Fight in the light to strike harder', 'Kämpf im Licht, dort schlägst du härter zu'] },
 });
+ 
+Object.assign(PLANS, { beat: { n: ['IN TIME', 'IM TAKT'], c: '#7ae0d8', fl: 1, d: ['They only move on the beat', 'Sie bewegen sich nur auf den Schlag'] } });
+const BEAT_T = 0.86, 
+  BEAT_G = 0.42; 
+const beatOn = () => !!FIGHT && FIGHT.plan == 'beat' && !(FIGHT.beat < 0);
+ 
+function beatGo(e) {
+  e.bh = 0;
+  if (!beatOn() || e.boss || e.mini || e.mode || e.fz > 0) return 1;
+  const u = (FIGHT.beat || 0) / BEAT_G;
+  if (u >= 1) return 0;
+  if (!e.fly) e.bh = Math.sin(u * Math.PI) * 5;
+  return Math.sin(u * Math.PI) * 3.1;
+}
+function beatUpd(rm, dt) {
+  if (rm.plan != 'beat') return;
+  if (rm.beat == null) ((rm.beat = -1.2), (rm.beatN = 0)); 
+  const o = rm.beat;
+  rm.beat += dt;
+  if (rm.beat >= BEAT_T || (o < 0 && rm.beat >= 0)) {
+    rm.beat = Math.max(0, rm.beat % BEAT_T);
+    rm.beatN++;
+    snd(rm.beatN % 4 == 1 ? 'beatA' : 'beatB', P.x, P.y);
+  }
+}
+ 
+function beatFloor(rm, ox, oy) {
+  if (rm.plan != 'beat' || !(rm.beat >= 0)) return;
+  const a = Math.max(0, 1 - rm.beat / 0.55) * (opt.calm ? 0.22 : rm.beatN % 4 == 1 ? 0.8 : 0.6);
+  if (a < 0.01) return;
+  const X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2),
+    xa = Math.max(0, Math.floor(-X0 / RT)), xb = Math.min(RW - 1, Math.floor((W - X0) / RT)),
+    ya = Math.max(0, Math.floor(-Y0 / RT)), yb = Math.min(WH - 1, Math.floor((H - Y0) / RT));
+  g.fillStyle = 'rgba(122,224,216,' + a.toFixed(3) + ')';
+  for (let y = ya; y <= yb; y++)
+    for (let x = xa + ((xa + y + rm.beatN) & 1); x <= xb; x += 2) if (!ZW[y * RW + x] && roomAt(x, y) === rm) g.fillRect(X0 + x * RT + 1, Y0 + y * RT + 1, RT - 2, RT - 2);
+}
+SD.beatA = [['s', 120, 46, 0.2, 0.3, 0, 0.002, 0.2], ['n', 500, 120, 0.06, 0.12, 0, 0.002, 0.3, 'lowpass']];
+SD.beatB = [['s', 96, 44, 0.16, 0.2, 0, 0.002, 0.16]];
 const LIME_K = 2, 
   LIME_DM = 1.35;
 let shkNo = 0,
@@ -11756,6 +11799,7 @@ function planUpd(dt) {
   if (!rm) return;
   trialUpd(rm, dt);
   plan13Upd(rm, dt);
+  beatUpd(rm, dt);
   if (rm.plan == 'quake' && (rm.quakeT -= dt) <= 0) {
     rm.quakeT = 2.7;
     const [px, py] = tileOf(P.x, P.y + 7),
@@ -11841,7 +11885,7 @@ function planKill(e) {
 }
 function planFloor(ox, oy) {
   const rm = FIGHT;
-  if (rm) limeFloor(rm, ox, oy);
+  if (rm) (limeFloor(rm, ox, oy), beatFloor(rm, ox, oy));
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
     if (r.n <= 0 && r.x >= 1) continue;
@@ -25622,7 +25666,7 @@ function afterSpawn(e) {
   e.shd = e.shm = e.shT = 0;
   e.aT = 1 + R() * 2;
   e.kid = 0;
-  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = 0;
+  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = e.bh = 0;
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = 0;
@@ -29571,7 +29615,7 @@ function drawRims(ox, oy) {
       h = im.height * e.sc,
       fl = e.fly ? Math.round(Math.sin(P.t * 4 + e.ph) * 2) - 3 : 0;
     g.save();
-    g.translate(Math.round(x), Math.round(y + e.foot + 3 + fl - (e.hop || 0)));
+    g.translate(Math.round(x), Math.round(y + e.foot + 3 + fl - (e.hop || 0) - (e.bh || 0)));
     if (e.fx > 0) g.scale(-1, 1);
     if (far > 0) {
       g.globalAlpha = 0.5 * far;
@@ -31086,7 +31130,7 @@ function drawEnemy(e, ox, oy) {
   shadow(x, by - 1, Math.max(5, Math.round(e.w * 0.32)), 2, e.hop > 0 ? 0.18 : 0.3);
   if (e.sum > 0) summonRing(x, by, 1 - e.sum / 0.75, e.boss || e.mini ? 'ruby' : 'luvil');
   g.save();
-  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0)));
+  g.translate(Math.round(x), Math.round(by + fl - (e.hop || 0) - (e.bh || 0)));
   if (e.fx > 0) g.scale(-1, 1); 
   if (e.sum > 0) {
     const s = Math.max(0.05, Math.min(1, (0.75 - e.sum) / 0.55));
@@ -34793,7 +34837,12 @@ function drawKarte() {
     } else if (!r.visited) T('?', cx, cy + 4, 8, '#6a6488', 'center');
     leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
     const go = can && r !== CUR && (r.visited || !!mapDoor(r));
-    if (go || padOn) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
+    if (go || padOn) {
+ 
+      const cs = r.cells, xs = cs.map((c) => c[0]), ys = cs.map((c) => c[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1,
+        one = padOn && bw * bh == cs.length;
+      for (const [a, b] of one ? [[bx, by]] : cs) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s * (one ? bw : 1)) - 1, h: Math.round(RH * s * (one ? bh : 1)) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
+    }
   }
  
   const px = X(P.x / RT),
@@ -35036,7 +35085,7 @@ function padMenu(hit, L) {
     PF.st = st;
     PF.t = performance.now();
  
-    const b = st == 'win' ? L.filter((q) => q.y == 291).pop() : L[0];
+    const b = st == 'win' ? L.filter((q) => q.y == 291).pop() : st == 'over' && !trFree(CHAR) ? L.find((q) => q.fn === runAgain) || L[0] : L[0];
     if (!L.length || (st == 'win' && !b)) return void (PF.st = '');
     [PF.x, PF.y] = padMid(b);
     return;
