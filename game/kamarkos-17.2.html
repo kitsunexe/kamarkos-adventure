@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 17.0</title>
+<title>Kamarkos' Adventures 17.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -16935,7 +16935,7 @@ const MID_T = 7.2,
   ],
  
   MID_OF = { ka_minotaur: 0, ka_cycking: 3, ka_dragon: 5, ka_lich: 2, nb_candle: 4, nb_hydra: 0, nb_mold: 1, nb_abbot: 3, nb_digger: 2, nb_spider: 1, nb_golem: 5, nb_witch: 4, bm_asmodi: 1, bm_belial: 5, bm_astaroth: 3, bm_beelzebub: 4, bm_diabolus: 2, bm_samael: 0, bm_baal: 3, bm_leviathan: 0, bm_behemoth: 1, bm_mephisto: 5 };
-const midOf = (e) => MIDS[MID_OF[e.k] != null ? MID_OF[e.k] : (e.bi | 0) % MIDS.length];
+const midOf = (e) => MIDS[e.midK != null ? e.midK : midOwn(e)];
  
 function midGo(e, col) {
   const z = FIGHT,
@@ -17038,6 +17038,7 @@ function bossMid(e, dt, col) {
   }
   if (e.midD || e.phase == 2 || e.hp > e.mhp * 0.55 || !FIGHT || e.mode || e.under || e.hop || e.b3s > 0) return false;
   e.midD = 1;
+  midPick(e);
   e.mid = DG.fl ? MID_T : 5.6;
   e.kx = e.ky = 0;
   sfx.roar(e.x, e.y, 0.6);
@@ -18484,6 +18485,73 @@ const DOOR_COL = { boss: '#d02a2a', shop: '#a8743e', mini: '#b06aff', altar: '#8
  
  
 const CJOB = new Map();
+ 
+ 
+ 
+const MOSA = {
+  crypt: ['........', '....aaaa', '...abbbb', '..abbbbb', '..abbbbb', '..abbbbb', '..abcccb', '..abcccb', '..abbccb', '...abbbc', '....abbb', '....aaaa', '....abab', '....abab', '.....aaa', '........'],
+  pride: ['........', '........', '.......b', '.b.....a', '.a....ba', '.ab...aa', '.aab.baa', '.aaabaaa', '.abaaaab', '..aaaaaa', '..abbbbb', '..acacac', '..aaaaaa', '...ccccc', '........', '........'],
+  greed: ['........', '........', '....cccc', '..ccaaaa', '..cabbbb', '.cabaaaa', '.cabaacc', '.cabacbb', '.cabaacc', '.cabaaab', '.cabaccb', '..cabbbb', '..ccaaaa', '....cccc', '........', '........'],
+  wrath: ['.......a', '......aa', '......aa', '.a...aaa', '.a...aaa', '.aa.aaab', '.aaaaabb', '.aaaabbb', '.aaabbbb', '..aabbbb', '..aabbbb', '...aabbb', '...aaabb', '....aaaa', '.....ccc', '........'],
+  gluttony: ['........', '........', '..aaaaaa', '..abbbbb', '..accccc', '..aacccc', '...aaaaa', '...aabaa', '....aaaa', '.....aaa', '......aa', '......ab', '......ab', '....aaaa', '...abbbb', '........'],
+  lust: ['........', '........', '..aaa...', '.aabaa..', '.abbaaa.', '.abaaaaa', '.aaaaaaa', '.aaaaaaa', '..aaaaaa', '..caaaaa', '...caaaa', '....caaa', '.....caa', '......ca', '........', '........'],
+  envy: ['........', '........', '........', '.....aaa', '...aabbb', '..abbbaa', '.abbbaac', '.abbbaac', '.abbbaac', '..abbbaa', '...aabbb', '.....aaa', '..c....c', '...c...c', '........', '........'],
+  sloth: ['.......b', '.....b.a', '......ba', '.b.....a', '.ab....a', '...a...a', '.b..a..a', '..aaaaba', '..aaaaba', '.b..a..a', '...a...a', '.ab....a', '.b.....a', '......ba', '.....b.a', '.......b'],
+  abyss: ['.......b', '.......a', '......ba', '......aa', '.....baa', '...aaaba', '.aabbbaa', 'abbbbacc', 'abbbbacc', '.aabbbaa', '...aaaba', '.....baa', '......aa', '......ba', '.......a', '.......b'],
+};
+ 
+function mosaSpot(J) {
+  const { rm, tile, pal } = J;
+  if (!DG || rm.type != 'arena' || h01(J.gx * 7 + DG.fl * 13, J.gy * 11 + (DG.start ? DG.start.seed | 0 : 0) * 0.013, 611) > 0.42) return null;
+  const S = [];
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -8; dx <= 8; dx++) S.push([Math.abs(dx) + Math.abs(dy) * 1.5 + (dx < 0 ? 0.1 : 0), 14 + dx, 7 + dy]);
+  S.sort((a, b) => a[0] - b[0]);
+  const bad = new Set((ROOM.traps || []).map((t) => t[0] + ',' + t[1]));
+  for (const [, X, Y] of S) {
+    let fp, ok = true;
+    for (let j = 0; j < 5 && ok; j++)
+      for (let i = 0; i < 5 && ok; i++) {
+        const a = X + i, b = Y + j, wx = J.x0 + a, wy = J.y0 + b;
+        if (tile(a, b) != '.' || ZP[wy * RW + wx] || ZL[wy * RW + wx] || bad.has(wx + ',' + wy) || roomAt(wx, wy) !== rm) ok = false;
+        else {
+          const f = pal(a, b).fp || '';
+          if (fp == null) fp = f;
+          if (f != fp || f == 'carpet' || f == 'grate' || f == 'planks' || f == 'checker') ok = false;
+        }
+      }
+    if (ok) return [X, Y, fp];
+  }
+  return null;
+}
+function mosaBake(J) {
+  const at = mosaSpot(J);
+  if (!at) return;
+  const [X, Y, fp] = at, q = J.g2, k = bioOf().k, L = MOSA[k] || MOSA.crypt, F = J.pal(X + 2, Y + 2).floor, b0 = mixC(F[1], F[2], 0.5),
+    col = TOY_COL[k] || TOY_COL.crypt,
+    soft = ['moss', 'mud', 'dirt', 'sand', 'gravel', 'ash', 'cave'].includes(fp),
+ 
+    C = { '.': bmdShade(b0, 0.8), a: mixC(b0, col[1], 0.62), b: mixC(b0, col[2], 0.62), c: bmdShade(mixC(b0, col[0], 0.6), 0.7), f: bmdShade(mixC(b0, col[1], 0.3), 1.12), g: bmdShade(b0, 0.6) },
+    x0 = X * RT, y0 = Y * RT;
+ 
+  const gone = (i, j) => {
+    const e = Math.max(Math.abs(i - 9.5), Math.abs(j - 9.5)) / 9.5,
+      n = h01(J.x0 + (i >> 1), J.y0 + (j >> 1), 612) * 0.55 + h01(J.x0 + ((i + 2) >> 2), J.y0 + ((j + 1) >> 2), 613) * 0.45;
+    return n + e * e * 0.22 > (soft ? 0.86 : 0.96) || h01(J.x0 + i, J.y0 + j, 614) > 0.975;
+  };
+  for (let j = 0; j < 20; j++)
+    for (let i = 0; i < 20; i++) {
+      if (gone(i, j)) continue;
+      const e = Math.min(i, j, 19 - i, 19 - j), m = i - 2, n = j - 2,
+        c = e == 0 ? ((i + j) & 1 ? 'f' : 'c') : e == 1 ? 'g' : L[n][m < 8 ? m : 15 - m],
+        s = bmdShade(C[c] || C['.'], 0.9 + h01(J.x0 + i, J.y0 + j, 615) * 0.2), x = x0 + i * 4, y = y0 + j * 4;
+      q.fillStyle = bmdShade(b0, 0.42);
+      q.fillRect(x, y, 4, 4);
+      q.fillStyle = s;
+      q.fillRect(x, y, 3, 3);
+      q.fillStyle = bmdShade(s, 1.16);
+      q.fillRect(x, y, 2, 1);
+    }
+}
 function cellJob(ci) {
   const rm = DG.rooms[CELL[ci]],
     gx = ci % GW,
@@ -18552,7 +18620,7 @@ function cellStep(ci, budget) {
   }
   if (performance.now() - t0 > budget) return false;
   const { rm, gx, gy, x0, y0, TW, TH, c, g2, tile } = J;
-  if (!J.e) (J.e = 1), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
+  if (!J.e) (J.e = 1), mosaBake(J), floorBits(g2, tile, TW, TH, J.pal, Q[0], Q[1]);
   const liqAt = (x, y) => liqOf(palOfTile(x0 + x, y0 + y), (roomAt(x0 + x, y0 + y) || rm).liq);
   if (J.e == 1) (J.e = 2), ironGrates(g2, tile, TW, TH, J.pal, liqAt, Q[0], Q[1]), floorDepth(g2, tile, TW, TH), liqHoles(g2, tile, TW, TH);
   if (performance.now() - t0 > budget) return false;
@@ -25057,6 +25125,102 @@ function heavyStep(e, o) {
   spark(e.x + (R() - 0.5) * 8, e.y + e.foot + 2, '#8f8494', 2);
 }
  
+ 
+function midSnake(go, w, h, z) {
+  const N = 17,
+    S = [0, 1].map((i) => ({ x: i ? w - 4 : 3, y: 3 + ((R() * (h - 6)) | 0), dx: i ? -1 : 1, dy: 0 }));
+  for (let k = 0; k < N; k++) {
+    let at = null;
+    go(k * 0.36, (x, y) => {
+      if (!at)
+        at = S.map((s) => {
+          const px = Math.floor(P.x / RT) - z.x0 - s.x,
+            py = Math.floor((P.y + 7) / RT) - z.y0 - s.y,
+            c = [s.x, s.y];
+ 
+          if (k % 2 == 0) {
+            if (s.dx && Math.abs(py) > 2 && (px * s.dx < 3 || Math.abs(py) > Math.abs(px))) ((s.dy = Math.sign(py)), (s.dx = 0));
+            else if (s.dy && Math.abs(px) > 2 && (py * s.dy < 3 || Math.abs(px) > Math.abs(py))) ((s.dx = Math.sign(px)), (s.dy = 0));
+          }
+          s.x += s.dx * 2;
+          s.y += s.dy * 2;
+          if (s.x < 2 || s.x > w - 3) ((s.x = Math.max(2, Math.min(w - 3, s.x))), (s.dy = s.y > h / 2 ? -1 : 1), (s.dx = 0));
+          if (s.y < 2 || s.y > h - 3) ((s.y = Math.max(2, Math.min(h - 3, s.y))), (s.dx = s.x > w / 2 ? -1 : 1), (s.dy = 0));
+          return c;
+        });
+      return at.some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1);
+    }, 0.75);
+  }
+}
+ 
+function midSlant(go, w, h) {
+  const s = R() < 0.5 ? 1 : -1;
+  for (let k = 0; k < 4; k++) {
+    const q = k & 1 ? -s : s,
+      o = (R() * 7) | 0;
+    go(k * 1.5, (x, y) => (x + q * y + o + 70) % 7 < 4, 0.5);
+  }
+}
+ 
+function midMaw(go, w, h) {
+  const m = Math.min(w, h) >> 1,
+    d = (x, y) => Math.min(x, y, w - 1 - x, h - 1 - y);
+  for (let k = 0; k < 2; k++) {
+    const t = k * 3.5;
+    go(t, (x, y) => d(x, y) < 3, 0.45);
+    go(t + 0.6, (x, y) => d(x, y) >= 3 && d(x, y) < Math.max(4, m - 3), 0.4);
+    go(t + 2.2, (x, y) => d(x, y) >= Math.max(3, m - 3), 0.5);
+  }
+}
+MIDS.push({ n: ['CRAWLING SNAKES', 'KRIECHENDE SCHLANGEN'], f: midSnake }, { n: ['SLANTED BLADES', 'SCHRÄGE KLINGEN'], f: midSlant }, { n: ['THE MAW', 'DER SCHLUND'], f: midMaw });
+ 
+const MID_2 = {
+  ka_minotaur: 7, ka_cycking: 8, ka_dragon: 6, ka_lich: 7, nb_candle: 8, nb_hydra: 6, nb_mold: 8, nb_abbot: 7, nb_digger: 6, nb_spider: 7, nb_golem: 8, nb_witch: 6,
+  bm_asmodi: 6, bm_belial: 7, bm_astaroth: 8, bm_beelzebub: 6, bm_diabolus: 8, bm_samael: 7, bm_baal: 7, bm_leviathan: 8, bm_behemoth: 6, bm_mephisto: 8,
+};
+const midOwn = (e) => (MID_OF[e.k] != null ? MID_OF[e.k] : (e.bi | 0) % 6);
+function midPick(e) {
+  const m = sv.md || (sv.md = {}),
+    n = (m[e.k] = ((m[e.k] | 0) + 1) & 1);
+  e.midK = n || MID_2[e.k] == null ? midOwn(e) : MID_2[e.k];
+}
+Object.assign(SD, {
+  m6: [['n', 5200, 3400, 0.22, 0.05, 0, 0.05, 0.1, 'highpass']],
+  b6: [['n', 3800, 1200, 0.16, 0.12, 0, 0.004, 0.1], ['s', 180, 90, 0.12, 0.14]],
+  m7: [['n', 900, 2600, 0.26, 0.11, 0, 0.12], ['t', 1180, 1560, 0.2, 0.025, 0.05]],
+  b7: [['n', 3000, 700, 0.18, 0.2, 0, 0.01, 0.1], ['w', 196, 98, 0.16, 0.05]],
+  m8: [['s', 58, 96, 0.7, 0.2, 0, 0.3, 0.2]],
+  b8: [['s', 120, 36, 0.3, 0.34], ['n', 900, 160, 0.3, 0.24, 0, 0.01, 0.2, 'lowpass']],
+});
+Object.assign(SGAP, { b6: 0.1, m6: 0.2 });
+ 
+function midTile2(z, i, X, Y, b) {
+  const a = i % RW,
+    c = (i / RW) | 0;
+  if (z.mk == 6) {
+    const o = ((P.t * 10) | 0) & 1;
+    for (let r = 0; r < 3; r++)
+      for (let k = 0; k < 2; k++) {
+        const u = 1 + k * 7 + ((r + o) & 1) * 3, v = 1 + r * 5;
+        b(u, v, 5, 3);
+        b(u + 1, v + 3, 3, 1);
+        b(u + 1, v, 2, 1, 1);
+      }
+  } else if (z.mk == 7) {
+    const f = 1 - z.d / z.d0, s = f < 0.3 ? 4 : f < 0.65 ? 3 : 1;
+    for (let k = 0; k < 8; k++) b(k * 2, 14 - k * 2 - ((s - 1) >> 1), 2, s + 1, k > 1 && k < 6);
+    if (s > 1) for (let k = 0; k < 4; k++) b(k * 2 + 8, 15 - k * 2, 2, 1);
+  } else {
+ 
+    const up = (a + c) & 1, t = Math.min(6, 2 + (((1 - z.d / z.d0) * 14) | 0));
+    for (let r = 0; r < t * 2; r++) {
+      const w = Math.max(2, 12 - r), v = up ? 2 + r : 13 - r;
+      b(8 - (w >> 1), v, w, 1);
+      b(8 - (w >> 1), v, 2, 1, 1);
+    }
+  }
+}
+ 
 function midTile(z, i, X, Y, end) {
   const t = P.t,
     c = z.col,
@@ -25104,7 +25268,8 @@ function midTile(z, i, X, Y, end) {
       b(u, 14 - k * 2, 2, 2, k == 3 || k == 4);
       b((u + 8) % 16, 14 - k * 2, 2, 2);
     }
-  } else return false;
+  } else if (z.mk > 5) midTile2(z, i, X, Y, b);
+  else return false;
   g.fillStyle = c;
   return true;
 }
