@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 11.3</title>
+<title>Kamarkos' Adventures 11.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6012,7 +6012,7 @@ function golemLight(Ls, CS, X0, Y0) {
 const GQ_REACH = 4; 
 const GQ = {
   kam: [
-    { n: 1, w: 'smash', d: ['Ultimate beside the mound of earth', 'Ultimate neben dem Erdhügel'] },
+    { n: 1, w: 'smash', d: ['Use your ultimate beside the mound of earth', 'Setz deine Ultimate neben dem Erdhügel ein'] },
     { n: 5, w: 'kill', d: ['Fell 5 monsters beside the mound', 'Besiege 5 Monster neben dem Erdhügel'] },
     { n: 10, w: 'stay', d: ['Stay by the mound for 10 seconds of fighting', 'Bleib im Kampf 10 Sekunden beim Erdhügel'] },
   ],
@@ -19355,6 +19355,19 @@ function numDraw(ox, oy, top) {
     a.Y = y;
     if (a.y - a.n.up < 14) a.n.up = a.y - 14;
   }
+ 
+  if (Math.abs(P.t - BBAR.at) < 0.2) {
+    const Z = ZOOM();
+    for (const a of L) {
+      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2;
+      if (Y > 28 && Y - a.z * Z < 63 && Math.abs(X - W / 2 - 14) < 90 + (a.w * Z) / 2) a.n.up = a.y - ((65 + a.z * Z - H / 2) / Z + H / 2);
+    }
+  }
+ 
+  for (const a of L) {
+    const Z = ZOOM(), Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2;
+    if (Y > 0 && Y - a.z * Z < 24 && Math.abs(X - W / 2) < 36 + (a.w * Z) / 2) a.n.up = a.y - ((26 + a.z * Z - H / 2) / Z + H / 2);
+  }
   for (let i = L.length - 1; i >= 0; i--) if (L[i].n.v === 0) g.drawImage(BLOCK_IC, Math.round(L[i].x - BLOCK_IC.width / 2), Math.round(L[i].y - L[i].n.up - 11)); else T('' + L[i].n.v, L[i].x, L[i].y - L[i].n.up, L[i].z, L[i].n.c, 'center');
 }
  
@@ -23148,7 +23161,7 @@ function drawIntro() {
   g.scale(-1, 1);
   g.drawImage(im, Math.round((-im.width * 2) / 2), -im.height * 2, im.width * 2, im.height * 2);
   g.restore();
-  if (t > 0.9 && t < INTRO_T - 0.5) T(_('any key / tap: skip', 'Taste / Tippen: überspringen'), W - 8, H - 12, 8, '#6b6585', 'right');
+  if (t > 0.9 && t < INTRO_T - 0.5) T(_('any key / tap: skip', 'Taste / Tippen: überspringen'), W - 8, H - 12, 8, '#a29bc4', 'right');
 }
 
  
@@ -24157,7 +24170,7 @@ function drawPact() {
       s = i == vsel;
     box(40, y, 560, 21, s ? '#ffe14d' : L ? '#ff4d4d' : '#3a3450', s ? 'rgba(52,34,90,.96)' : 'rgba(16,12,32,.92)');
     T(tl(v.n), 52, y + 14, 8, L ? '#ff9a4d' : '#c9bfe0');
-    T(tl(v.d(Math.max(1, L))), 214, y + 14, 8, L ? '#fff' : '#6b6585');
+    T(tl(v.d(Math.max(1, L))), 214, y + 14, 8, L ? '#fff' : '#a29bc4');
     for (let j = 0; j < v.max; j++) {
       g.fillStyle = '#07050e';
       g.fillRect(500 + j * 14, y + 5, 11, 11);
@@ -24333,8 +24346,8 @@ function drawNpc() {
     g.clip();
     npcPic(k, k == 'hilde' || !on ? npcIdle(P.t + i) : npcFrame(k, P.t + i), 52, y + 69, 2, false, !on);
     g.restore();
-    T(on ? n.n : '???', 86, y + (on ? 15 : 22), 8, on ? '#fff' : '#6b6585');
-    T(on ? tl(n.t) : _('missing', 'verschollen'), 86, y + (on ? 28 : 36), 8, on ? n.col : '#6b6585');
+    T(on ? n.n : '???', 86, y + (on ? 15 : 22), 8, on ? '#fff' : '#a29bc4');
+    T(on ? tl(n.t) : _('missing', 'verschollen'), 86, y + (on ? 28 : 36), 8, on ? n.col : '#a29bc4');
     if (on) wishCard(k, y);
     BTN.push({ x: 18, y, w: 250, h: 56, fn: () => ((nsel = i), (FEAT.msg = '')), hv: () => (nsel = i) });
   });
@@ -24343,7 +24356,7 @@ function drawNpc() {
     on = !!sv.npc[k];
   box(282, 52, 340, 242, on ? n.col : '#3a3450', 'rgba(13,10,26,.94)');
   if (!on) {
-    T(_('MISSING', 'VERSCHOLLEN'), 452, 84, 16, '#6b6585', 'center');
+    T(_('MISSING', 'VERSCHOLLEN'), 452, 84, 16, '#a29bc4', 'center');
     wrapCC(_('Locked in a cell somewhere in the dungeon, from floor ', 'Irgendwo im Dungeon in eine Zelle gesperrt, ab Etage ') + (n.fl + 1) + _('. Win the fight in the room with the cell, then walk to it.', '. Gewinne den Kampf im Raum mit der Zelle und geh zu ihr.'), 452, 120, 300, '#c9bfe0');
   } else {
     T(n.n + ' ' + tl(n.t), 296, 74, 8, n.col);
@@ -25299,7 +25312,7 @@ function drawActSlot() {
     g.fillStyle = i < ACTS.ch ? (full ? '#7dff8a' : '#ffe14d') : '#2a2140';
     g.fillRect(x + 3 + i * (pw + 1), y + s - 5, pw, 3);
   }
-  if (!touch) T('[' + kl('item') + ']', x + s / 2, y - 3, 8, full ? '#7dff8a' : '#6b6585', 'center');
+  if (!touch) T('[' + kl('item') + ']', x + s / 2, y - 3, 8, full ? '#7dff8a' : '#a29bc4', 'center');
   BTN.push({ x: x - 4, y: y - 4, w: s + 8, h: s + 8, fn: useActive });
 }
 function featHUD() {
@@ -27359,6 +27372,11 @@ function fitDraw(im, x, y, w, h, sil) {
 function headDraw(im, k, x, y, w, sil) {
   if (!im) return;
   if (im.width <= w && im.height <= w) return fitDraw(im, x, y, w, w, sil);
+  if (sil) {
+ 
+    const q = Math.min(w / im.width, w / im.height), a = Math.round(im.width * q), b = Math.round(im.height * q);
+    return void g.drawImage(silOf(im), Math.round(x + (w - a) / 2), y + w - b, a, b);
+  }
   const z = HZ[k],
     a = z && z.a && z.a.length ? z.a : null,
     mx = a ? Math.round(a.reduce((n, q) => n + q[0], 0) / a.length) : 0,
@@ -27395,7 +27413,7 @@ function drawBes() {
     if (h.y + oy < BES_VY - 20 || h.y + oy > BES_VY + BES_VH) return;
     const got = BES.filter((b) => b.g == h.gid && besKnown(b)).length;
     T(tl(h.nm), L.x0, h.y + oy + 9, 8, h.col);
-    T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#6b6585', 'right');
+    T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#a29bc4', 'right');
   });
   BES.forEach((b, j) => {
     const it = L.items[j],
@@ -27486,11 +27504,11 @@ function drawBes() {
       btn(cx + cw - 112, BES_VY + BES_VH - 24, 104, 24, besHear, MU.hear == pc ? _('STOP', 'STOPP') : _('LISTEN', 'ANHÖREN'), MU.hear == pc ? '#ff9a4d' : gc, 'note');
     }
   } else {
-    T('???', cx + cw / 2, y, 16, '#5a4a8a', 'center');
+    T('???', cx + cw / 2, y, 16, '#8a78c8', 'center');
     y += 18;
-    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#5a4a8a', 'center');
+    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#a08ede', 'center');
     y += 18;
-    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#6b6585');
+    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet. Somewhere deeper in the dungeon.', 'Noch nicht getroffen. Irgendwo tiefer im Dungeon.'), cx + 12, y, cw - 24, '#a29bc4');
   }
   btn(220, 322, 200, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d');
   if (padOn && !touch) {
@@ -27669,7 +27687,7 @@ function drawToasts(dt) {
 const SIL_ = new Map();
 function silOf(im) {
   let s = SIL_.get(im);
-  if (!s) SIL_.set(im, (s = tint(im, '#1d1636')));
+  if (!s) SIL_.set(im, (s = tint(im, '#3b3066')));
   return s;
 }
  
@@ -32163,6 +32181,7 @@ function bbarBehind(e, n) {
   return hit(e.x, e.y, T_ ? T_.hh * 0.75 : 30, 14) || hit(P.x, P.y, 18, 9);
 }
 function drawBossBar(e) {
+  BBAR.at = P.t;
   const f = Math.max(0, e.hp / e.mhp), w = 176, hit = BBAR.v > f + 0.004 && BBAR.e === e && !opt.calm, sh = hit ? ((P.t * 40) | 0) & 1 : 0, x = W / 2 - 74, y = 36 + sh;
   if (BBAR.e !== e || BBAR.v < f) (BBAR.e = e), (BBAR.v = f);
   if (st == 'play') BBAR.v = Math.max(f, BBAR.v - FDT * Math.max(0.12, (BBAR.v - f) * 2.5));
@@ -32467,7 +32486,7 @@ function drawShop() {
       box(x, 78, 28, 28, it ? '#ffe14d' : '#5a4a8a');
       if (it) icon(it.ic, x + 3, 81, 2);
     }
-    T(_('Tap: buy / put on / take off', 'Tippen: kaufen / anlegen / ablegen'), W - 24, 92, 8, '#6b6585', 'right');
+    T(_('Tap: buy / put on / take off', 'Tippen: kaufen / anlegen / ablegen'), W - 24, 92, 8, '#a29bc4', 'right');
     ITEMS.forEach((it, i) => {
       const x = 24 + (i % 4) * 150,
         y = 112 + ((i / 4) | 0) * 64,
@@ -32863,7 +32882,7 @@ function statStrip(y) {
     T(v, x + 17, y + 16, 8, c);
     x += 30 + v.length * 8 + 20;
   }
-  if (x < W - 24 - VERS.length * 8) T(VERS, W - 24, y + 16, 8, '#6b6585', 'right');
+  if (x < W - 24 - VERS.length * 8) T(VERS, W - 24, y + 16, 8, '#a29bc4', 'right');
 }
  
  
@@ -34527,8 +34546,8 @@ function drawHist() {
     const q = sv.br[b.k],
       y = 92 + i * 19,
       n = (sv.bes[b.k] && sv.bes[b.k].k) | 0;
-    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#4a4468');
-    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#6b6585', 'right');
+    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#8a83aa');
+    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
   });
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
   T(histPg + 1 + '/' + hp_, 501, 302, 8, '#8d99ae', 'center');
