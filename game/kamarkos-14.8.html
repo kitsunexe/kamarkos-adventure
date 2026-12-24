@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 14.6</title>
+<title>Kamarkos' Adventures 14.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -12537,7 +12537,7 @@ function updateRoom(dt) {
 const RIFT = { at: null, t: 0, out: false, i: -1, k: 0 },
   RIFT_OPEN = 1.2,
   RIFT_HOLD = 1,
-  RIFT_R = 14;
+  RIFT_R = 18; 
 Object.assign(SD, Object.fromEntries([0, 1, 2, 3].map((n) => ['rift_' + n, [['s', 260 + n * 90, 300 + n * 100, 0.16, 0.06, 0, 0.02, 0.1]]])));
 const riftDist = (p) => (p ? Math.hypot(P.x - p[0], P.y + 6 - p[1]) : 1e9);
 const riftOn = () => RIFT.t >= RIFT_OPEN && RIFT.out;
@@ -12572,7 +12572,11 @@ function drawRiftHold(X0, Y0) {
     c = ROOM.route ? BIOMES[ROOM.route[i]].col : '#c084fc';
   if (!RIFT.out) return T(_('STEP OUT FIRST', 'ERST HERAUSTRETEN'), x, y + 8, 8, '#c9bfe0', 'center');
   if (!on) return;
-  T(_('STAND STILL', 'STEHEN BLEIBEN'), x, y + 18, 8, '#fff6c8', 'center');
+ 
+  const inR = d < RIFT_R;
+  T(inR ? _('STAND STILL', 'STEHEN BLEIBEN') : _('STEP INTO THE RIFT', 'IN DEN RISS TRETEN'), x, y + 18, 8, inR ? '#fff6c8' : '#c9bfe0', 'center');
+ 
+  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - 66, 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
   g.fillStyle = '#07050e';
   g.fillRect(x - 25, y, 50, 8);
   for (let n = 0; n < 8; n++) {
@@ -33340,7 +33344,7 @@ let ret = 'title',
 const META = [
     { k: 'hp', ic: 'hp', n: ['Heart', 'Herz'], max: 5, c0: 80, d: ['+1 heart per level', '+1 Herz je Stufe'] },
     { k: 'dmg', ic: 'dmg', n: ['Fire Power', 'Feuerkraft'], max: 5, c0: 80, d: ['+10% damage per lv', '+10% Schaden je Stufe'] },
-    { k: 'luck', ic: 'luck', n: ['Luck', 'Glück'], max: 5, c0: 80, d: ['Stronger level-ups', 'Stärkere Aufstiege'] },
+    { k: 'luck', ic: 'luck', n: ['Luck', 'Glück'], max: 5, c0: 80, d: ['Odds of big level-ups', 'Für starke Aufstiege'] },
     { k: 'mag', ic: 'mag', n: ['Magnet', 'Magnet'], max: 5, c0: 60, d: ['Pulls loot from further', 'Zieht Beute weiter an'] },
     { k: 'dash', ic: 'spd', n: ['Quick Feet', 'Flinke Füße'], max: 4, c0: 90, d: ['Dash 8% sooner', 'Dash 8% früher bereit'] },
     { k: 'gold', ic: 'greed', n: ['Purse', 'Geldbeutel'], max: 5, c0: 50, d: ['Start with +6 gold', 'Start mit +6 Gold'] },
@@ -33353,7 +33357,7 @@ const META = [
     return Math.round(m.c0 * Math.pow(m.gr || 1.55, sv.up[k] || 0));
   };
 const ITEMS = [
-  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['Stronger level-ups', 'Stärkere Aufstiege'], p: 60 },
+  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6% Chance: starker Aufstieg'], p: 60 },
   { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3% der Kills heilen ½ Herz'], p: 100 },
   { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12% der Treffer'], p: 100 },
   { k: 'mag', ic: 'mag', n: ['Magnet Ring', 'Magnetring'], d: ['Gems and coins from further', 'Kristalle, Gold von weiter weg'], p: 70 },
@@ -33433,6 +33437,18 @@ function pips(x, y, lv, max, col) {
     g.fillRect(x + p * 12, y, 9, 5);
   }
 }
+ 
+const META_V = {
+  hp: (l) => '+' + l,
+  dmg: (l) => '+' + l * 10 + '%',
+  luck: (l) => 20 + l * 6 + '%',
+  mag: (l) => ((CONFIG.magBase + l * 18) / RT).toFixed(1).replace('.', _('.', ',')),
+  dash: (l) => '-' + l * 8 + '%',
+  gold: (l) => '' + l * 6,
+  whet: (l) => '+' + l,
+  band: (l) => ['0', '\u00bd', '1'][l],
+  slot: (l) => '' + (2 + l),
+};
 function drawShop() {
   titleBG();
   hdr('SHOP');
@@ -33459,7 +33475,9 @@ function drawShop() {
       pips(x + 34, y + 22, lv, m.max, mx ? '#7dff8a' : '#4de3ff');
       T(tl(m.d), x + 6, y + 46, 8, '#c9bfe0');
       T(mx ? 'MAX' : c + ' MP', x + 6, y + 63, 8, mx ? '#7dff8a' : can ? '#ffe14d' : '#8d99ae');
-      T(lv + '/' + m.max, x + w - 6, y + 63, 8, '#8d99ae', 'right');
+      const nx = mx ? '' : META_V[m.k](lv + 1);
+      T(META_V[m.k](lv) + (mx ? '' : ' > '), x + w - 6 - nx.length * 8, y + 63, 8, mx ? '#7dff8a' : '#8d99ae', 'right');
+      if (nx) T(nx, x + w - 6, y + 63, 8, can ? '#7dff8a' : '#c9bfe0', 'right');
       BTN.push({
         x,
         y,
@@ -33519,7 +33537,13 @@ function drawShop() {
             } else shopMsg = _('Not enough MP', 'Zu wenig MP');
           } else if (eq) sv.eq.splice(sv.eq.indexOf(it.k), 1);
           else if (sv.eq.length < eqMax()) sv.eq.push(it.k);
-          else shopMsg = _('All slots full: take something off', 'Alle Plätze voll: erst etwas ablegen');
+          else {
+ 
+            const o = ITEMS.find((q) => q.k == sv.eq[0]);
+            sv.eq.splice(0, 1);
+            sv.eq.push(it.k);
+            shopMsg = tl(it.n) + _(' instead of ', ' statt ') + (o ? tl(o.n) : '');
+          }
           save();
         },
       });
