@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 13.7</title>
+<title>Kamarkos' Adventures 13.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3473,6 +3473,7 @@ function hitE(e, d, src, kx, ky, elem) {
   d *= dmgMul() * tkDmg(e, src) * evoPow(src);
   if (crit) d *= pl('crit') >= 3 ? 2 : CONFIG.critMul;
   if (elem == 'chain' && e.fz > 0) d *= 1.5; 
+  if (limeOn()) d *= LIME_DM;
   d = bmHit(e, d, src);
   if (e.lord) d = lordHit(e, d);
   if (flagUp() && !e.boss) d *= 0.55;
@@ -3502,6 +3503,7 @@ function hitE(e, d, src, kx, ky, elem) {
   sumW[src] = (sumW[src] || 0) + d;
   if (held) return blockHit(e, src);
   hitNum(e, d, crit);
+  if (e.shk) shkHit(e, d);
   spark(e.x, e.y, crit ? '#ffa030' : '#fff', crit ? 5 : 2);
   impact(e.x, e.y, crit);
   if (crit || e.boss) {
@@ -8603,15 +8605,15 @@ function enterCell(rm) {
   for (const dd of rm.dl) dd.n.seen = true;
 }
  
-function enterRoom(rm) {
+function enterRoom(rm, at) {
   if (!rm || rm.x0 == null) return;
-  let x = rm.cx,
-    y = rm.cy + RT;
+  let x = at ? at[0] : rm.cx,
+    y = at ? at[1] : rm.cy + RT;
   search: for (let r = 0; r <= 120; r += 6)
     for (let a = 0; a < 16; a++) {
       const px = x + Math.cos((a * PI2) / 16) * r,
         py = y + Math.sin((a * PI2) / 16) * r;
-      if (boxFree(px, py + 7, 5, 3, 'h')) {
+      if (boxFree(px, py + 7, 5, 3, 'h') && (!at || roomAt(Math.floor(px / RT), Math.floor((py + 7) / RT)) === rm)) {
         x = px;
         y = py;
         break search;
@@ -8856,6 +8858,15 @@ function planNew(k, rm, all) {
     rm.plan = null;
   }
   if (k == 'quake') rm.quakeT = 2;
+  if (k == 'limelight') rm.lime = null;
+  if (k == 'shackle') {
+    const h = Math.ceil(all.length * 0.55);
+    return [all.slice(0, h), all.slice(h)].filter((w) => w.length).map((w) => {
+      const n0 = shkNo;
+      shkNo += w.length;
+      return w.map((s, i) => (w.length - i == 1 && !(i & 1) ? s : { ...s, shk: n0 + (i >> 1) + 1, hpk: (s.hpk || 1) * 1.25 }));
+    });
+  }
   const a = Math.ceil(all.length * 0.55);
   return [all.slice(0, a), all.slice(a)].filter((w) => w.length);
 }
@@ -11128,6 +11139,104 @@ Object.assign(PLANS, {
   feud: { n: ['FEUD', 'FEHDE'], c: '#ff9ad0', fl: 1, d: ['Two troops that hate each other too', 'Zwei Trupps, die auch einander hassen'] },
   banner: { n: ['WAR BANNER', 'KRIEGSBANNER'], c: '#ff5a5a', fl: 1, d: ['Roll through the banner, it makes them tough', 'Roll durch das Banner, es macht sie zäh'] },
 });
+ 
+ 
+Object.assign(PLANS, {
+  shackle: { n: ['SHACKLED', 'VERKETTET'], c: '#c8d0e8', fl: 2, d: ['Two share a chain: hurt one, hurt both', 'Zwei an einer Kette: Schaden trifft beide'] },
+  limelight: { n: ['LIMELIGHT', 'RAMPENLICHT'], c: '#ffe9a0', fl: 2, d: ['Fight in the light to strike harder', 'Kämpf im Licht, dort schlägst du härter zu'] },
+});
+const LIME_K = 2, 
+  LIME_DM = 1.35;
+let shkNo = 0,
+  shkIn = false;
+const shkMate = (e) => (e.shk ? E.find((o) => o.a && !o.dy && o !== e && o.shk === e.shk && !(o.sum > 0)) : null);
+const limeOn = () => !!FIGHT && FIGHT.plan == 'limelight' && !!FIGHT.lime && inTiles(P.x, P.y + 7, FIGHT.lime.x, FIGHT.lime.y, LIME_K);
+function shkHit(e, d) {
+  if (shkIn || !e.shk || !FIGHT) return;
+  const o = shkMate(e);
+  if (!o || o.under) return;
+  shkIn = true;
+  o.hp -= d * 0.5;
+  o.fl = 0.08;
+  hitNum(o, d * 0.5, false);
+  if (o.hp <= 0) killE(o);
+  shkIn = false;
+}
+function shkFell(e) {
+  if (!e.shk) return;
+  const o = shkMate(e);
+  e.shk = 0;
+  if (!o) return;
+ 
+  o.shk = 0;
+  o.sl = Math.max(o.sl || 0, 1.5);
+  for (let i = 0; i < 8; i++) spark(e.x + ((o.x - e.x) * i) / 8, e.y + ((o.y - e.y) * i) / 8, i & 1 ? '#c8d0e8' : '#7a84a8', 1);
+  snd('gateOpen', o.x, o.y, 0.5);
+}
+ 
+function limeSpot(rm) {
+  let b = null, bd = 1e9;
+  for (let i = 0; i < 5; i++) {
+    const q = freeSpot('w', 60, 10, rm), d = Math.hypot(q[0] - P.x, q[1] - P.y);
+    if (d < bd) ((bd = d), (b = q));
+  }
+  return b;
+}
+function plan13Upd(rm, dt) {
+  if (rm.plan == 'shackle')
+    for (const e of E) {
+      if (!e.a || e.dy || !e.shk || e.sum > 0) continue;
+      const o = shkMate(e);
+      if (!o) continue;
+ 
+      const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 84) ((e.kx += (dx / d) * 420 * dt), (e.ky += (dy / d) * 420 * dt));
+    }
+  if (rm.plan != 'limelight') return;
+  const L = rm.lime;
+  if (!L) {
+    const q = limeSpot(rm);
+    rm.lime = { x: q[0], y: q[1], tx: q[0], ty: q[1], w: 2, on: 0 };
+    return;
+  }
+  const dx = L.tx - L.x, dy = L.ty - L.y, d = Math.hypot(dx, dy);
+  if (d > 2) ((L.x += (dx / d) * 30 * dt), (L.y += (dy / d) * 30 * dt));
+  else if ((L.w -= dt) <= 0) {
+    const q = limeSpot(rm);
+    L.tx = q[0];
+    L.ty = q[1];
+    L.w = 2.5;
+  }
+  const on = limeOn();
+  if (on && !L.on) snd('coin', P.x, P.y, 0.5);
+  L.on = on ? 1 : 0;
+  if (on && P.t * 12 % 1 < dt * 12) spark(P.x + (R() - 0.5) * 14, P.y + 4, '#ffe9a0', 1);
+}
+function limeFloor(rm, ox, oy) {
+  if (rm.plan != 'limelight' || !rm.lime) return;
+  const [a, b] = tileOf(rm.lime.x, rm.lime.y);
+  tileSq(a, b, 0, LIME_K, ox, oy, '#ffd35a', rm.lime.on ? 0.34 : 0.2, 0.95);
+}
+function shkDraw(ox, oy) {
+  if (FIGHT.plan != 'shackle') return;
+  for (const e of E) {
+    if (!e.a || e.dy || !e.shk || e.sum > 0) continue;
+    const o = shkMate(e);
+    if (!o || E.indexOf(o) < E.indexOf(e)) continue;
+    const x0 = e.x - ox + W / 2, y0 = e.y + e.foot - 7 - oy + H / 2, x1 = o.x - ox + W / 2, y1 = o.y + o.foot - 7 - oy + H / 2,
+      l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(l / 5)), sag = Math.max(0, 9 - l / 10);
+ 
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag), w = i & 1 ? 2 : 4;
+      g.fillStyle = '#0d0a1a';
+      g.fillRect(x - (w >> 1) - 1, y - 2, w + 2, 5);
+      g.fillStyle = '#8a94b8';
+      g.fillRect(x - (w >> 1), y - 1, w, 3);
+      g.fillStyle = i & 1 ? '#dfe6fa' : '#3a405c';
+      g.fillRect(x - (w >> 1) + (i & 1 ? 0 : 1), i & 1 ? y - 1 : y, i & 1 ? 1 : 2, 1);
+    }
+  }
+}
 const FEUD_C = ['', '#ff6a5a', '#5ab4ff'];
 function feudWaves(all) {
   const a = all[0].k,
@@ -11646,6 +11755,7 @@ function planUpd(dt) {
   const rm = FIGHT;
   if (!rm) return;
   trialUpd(rm, dt);
+  plan13Upd(rm, dt);
   if (rm.plan == 'quake' && (rm.quakeT -= dt) <= 0) {
     rm.quakeT = 2.7;
     const [px, py] = tileOf(P.x, P.y + 7),
@@ -11710,6 +11820,7 @@ function lordHit(e, d) {
 function planKill(e) {
   if (!FIGHT) return;
   planFallen(e);
+  shkFell(e);
   if (e.gd) {
     e.gd = 0;
     const l = E.find((o) => o.a && !o.dy && o.lord);
@@ -11730,6 +11841,7 @@ function planKill(e) {
 }
 function planFloor(ox, oy) {
   const rm = FIGHT;
+  if (rm) limeFloor(rm, ox, oy);
   if (!rm || !rm.rifts) return;
   for (const r of rm.rifts) {
     if (r.n <= 0 && r.x >= 1) continue;
@@ -11770,6 +11882,7 @@ const ROCK_PIC = (() => {
 })();
 function planAir(ox, oy) {
   if (!FIGHT) return;
+  shkDraw(ox, oy);
   for (const s of BMS)
     if (s.rock) {
       const X = Math.round(s.rock[0] * RT - ox + W / 2) + 8,
@@ -11897,6 +12010,16 @@ function planSpot(at, mode, rm) {
 function planMade(e, s) {
   if (s.gd) e.gd = 1;
   if (s.duel) e.duel = 1;
+  if (s.shk) {
+ 
+    const o = E.find((o) => o.a && !o.dy && o !== e && o.shk === s.shk);
+    e.shk = s.shk;
+    if (o) {
+      const q = spotWave(o.x + 22, o.y + o.foot, e.fly ? 'f' : 'w', 7, FIGHT || CUR);
+      e.x = q[0];
+      e.y = q[1] - e.foot;
+    }
+  }
   if (s.fd) e.fd = s.fd;
   if (s.lord) e.lord = 1;
   if (s.hpk) e.mhp = e.hp = e.mhp * s.hpk;
@@ -22767,6 +22890,7 @@ function drawLights(ox, oy) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
+    if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
     echLight(z, Ls, X0, Y0);
     rastLight(z, Ls, X0, Y0);
     if (z.wisp && !z.wisp.used) Ls.push([X0 + z.wisp.x, Y0 + z.wisp.y, 80]);
@@ -25413,7 +25537,7 @@ function afterSpawn(e) {
   e.shd = e.shm = e.shT = 0;
   e.aT = 1 + R() * 2;
   e.kid = 0;
-  e.gd = e.lord = e.rv = e.lordT = e.duel = 0;
+  e.gd = e.lord = e.rv = e.lordT = e.duel = e.shk = 0;
   e.ftx = -1;
   e.sparkW = 0;
   e.toll = e.fd = e.fdT = e.ballT = 0;
@@ -25654,6 +25778,7 @@ const TIP_TX = {
   move: () => (touch ? thWalk() + _(': walk', ': laufen') : klWalk() + (padOn ? _(': walk', ': laufen') : _(' or arrow keys: walk', ' oder Pfeiltasten: laufen'))),
   door: () => (onOldRift() ? _('This rift is closed. ', 'Dieser Riss ist zu. ') : '') + _('Walk through a door', 'Geh durch eine Tür'),
   goal: () => _('Your goal: the boss behind the red door. ', 'Dein Ziel: der Boss hinter der roten Tür. ') + (touch ? _('Tap the map at the top', 'Karte: oben antippen') : (padOn ? pn('BACK') : 'M') + _(': map', ': Karte')),
+  quick: () => (touch ? _('Tap the map', 'Karte antippen') : (padOn ? pn('BACK') : 'M') + _(': map', ': Karte')) + _(', then choose a room to go there at once', ', dann einen Raum wählen: Du bist sofort dort'),
   cage: () => (FIGHT ? _('Defeat them all and the cage opens', 'Besiege alle, dann geht der Käfig auf') : _('The cage is open: walk up to it', 'Der Käfig ist offen: Geh hin')),
   rift: () => _('Pick one of the two rifts and stand in it', 'Wähle einen der beiden Risse und stell dich hinein'),
   star: () => _('Star at the top: beat the boss in time for more gold', 'Stern oben: Besieg den Boss rechtzeitig für mehr Gold'),
@@ -25716,6 +25841,11 @@ function updTips(dt) {
   if (PRAC) return; 
   const s = sv.tips;
   firstDone(s);
+  if (!s.quick && CUR && CUR !== TIP.q0) {
+    if (TIP.qd !== DG) ((TIP.qd = DG), (TIP.qs = new Set()), (TIP.qn = 0));
+    TIP.qn = TIP.qs.has(CUR) ? TIP.qn + 1 : 0;
+    TIP.qs.add((TIP.q0 = CUR));
+  }
   if (P.mv) (TIP.idle = 0), time > 1 && tipDone('move');
   else TIP.idle += dt;
   if (P.dash > 0) tipDone('dash');
@@ -25738,6 +25868,7 @@ function updTips(dt) {
   else if (!s.pool && s.smash && FIGHT && (P.sm || 0) >= 1 && poolNear()) show('pool', 8);
   else if (!s.near && s.dash && s.smash && FIGHT && DG && DG.lost > 1) show('near', 8);
   else if (!s.item && ACTS.k && ACTS.ch >= actC(ACTS.k) && FIGHT) show('item', 8);
+  else if (!s.quick && TIP.qn > 1 && TIP.qd === DG && !FIGHT && mapCan()) show('quick', 9);
   else firstTips(s, show);
 }
 function drawTip() {
@@ -34430,10 +34561,24 @@ function mapPaint() {
 const liqMap = (p, r) => (r.liq && BMD_LIQUIDS[r.liq] ? BMD_LIQUIDS[r.liq][1] : p.water)[2];
 const mapName = (r) => (r.type == 'boss' ? _('BOSS', 'BOSS') : ROOM_NAME[r.type] ? tl(ROOM_NAME[r.type]) : r.type == 'start' ? _('ENTRANCE', 'EINGANG') : r.type == 'arena' ? _('FIGHT ROOM', 'KAMPFRAUM') : _('PASSAGE', 'GANG'));
  
+ 
+function mapDoor(rm) {
+  if (rm.visited || !rm.seen) return null;
+  let b = null, bd = 1e9;
+  for (const z of DG.rooms) if (z.visited && z.x0 != null) for (const dd of z.dl) if (dd.n === rm) {
+    const D = DOORT[dd.d], m = D[D.length >> 1], v = DIRV[dd.d],
+      x = (z.x0 + dd.u * RW0 + m[0] + 0.5 - v[0] * 3) * RT, y = (z.y0 + dd.v * RH + m[1] + (dd.d == 'l' || dd.d == 'r' ? 0 : 0.5) - v[1] * 3.5) * RT - 7,
+      d = Math.hypot(x - P.x, y - P.y) - (z === CUR ? 1e5 : 0);
+    if (d < bd) ((bd = d), (b = { z, at: [x, y] }));
+  }
+  return b;
+}
 function mapGo(rm) {
-  if (!mapCan() || !rm.visited || rm === CUR) return;
+  const door = mapDoor(rm);
+  if (!mapCan() || !(rm.visited || door) || rm === CUR) return;
+  tipDone('quick');
   spark(P.x, P.y, hc(0), 14);
-  enterRoom(rm);
+  door ? enterRoom(door.z, door.at) : enterRoom(rm);
   P.dvx = P.dvy = 0;
   P.inv = Math.max(P.inv || 0, 0.6);
   fadeT = 0.45;
@@ -34533,7 +34678,7 @@ function drawKarte() {
     if (!r.seen) continue;
  
     if (r === hot || r === CUR) {
-      g.fillStyle = r === CUR ? hc(0) : can && r.visited ? '#ffe14d' : '#6a6488';
+      g.fillStyle = r === CUR ? hc(0) : can && (r.visited || mapDoor(r)) ? '#ffe14d' : '#6a6488';
       for (const [gx, gy] of r.cells) {
         const x = X(gx * RW0),
           y = Y(gy * RH),
@@ -34561,7 +34706,7 @@ function drawKarte() {
       if (RH * s > 34 && RW0 * s >= w.length * 8 + 4) T(w, cx, cy + 16, 8, ic[0], 'center');
     } else if (!r.visited) T('?', cx, cy + 4, 8, '#6a6488', 'center');
     leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
-    const go = can && r.visited && r !== CUR;
+    const go = can && r !== CUR && (r.visited || !!mapDoor(r));
     if (go || padOn) for (const [a, b] of r.cells) BTN.push({ x: X(a * RW0), y: Y(b * RH), w: Math.round(RW0 * s) - 1, h: Math.round(RH * s) - 1, fn: () => (go ? mapGo(r) : r === CUR && ((MAPV.on = 0), (st = 'play'))) });
   }
  
@@ -34576,13 +34721,13 @@ function drawKarte() {
     T(hot === CUR || hot.visited || MM_IC[hot.type] ? mapName(hot) : _('UNKNOWN', 'UNBEKANNT'), 24, 316, 8, (hot.seen && ROOM_COL[hot.type]) || '#e4dcf4');
     let x = 200;
     for (const q of leftIn(hot)) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
-    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited ? _('Not explored', 'Nicht erkundet') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
-    T(t, W - 24, 316, 8, can && hot.visited && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
+    const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited && !mapDoor(hot) ? _('Not explored', 'Nicht erkundet') : can && !hot.visited ? (padOn ? pn('A') : touch ? _('Tap', 'Tippen') : _('Click', 'Klick')) + _(': go to its door', ': bis vor die Tür') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
+    T(t, W - 24, 316, 8, can && (hot.visited || mapDoor(hot)) && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
   } else if (all.length) {
     T(_('LEFT BEHIND', 'LIEGT NOCH DA'), 24, 316, 8, '#8d99ae');
     let x = 150;
     for (const q of all) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
-  } else T(can ? _('Choose a room you know to go there', 'Wähle einen erkundeten Raum, um hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
+  } else T(can ? _('Choose a room to go there at once', 'Wähle einen Raum, um sofort hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
   btn(W / 2 - 90, 330, 180, 24, () => ((MAPV.on = 0), (st = 'play')), touch || padOn ? _('BACK', 'ZURÜCK') : _('BACK (M)', 'ZURÜCK (M)'), '#ffe14d', 'play');
 }
 function drawPause() {
