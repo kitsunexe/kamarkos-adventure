@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.2</title>
+<title>Kamarkos' Adventures 20.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4915,6 +4915,7 @@ function update(dt) {
   feelUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
+  lzUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
  
   HG.fill(-1);
@@ -20428,7 +20429,84 @@ function prPic(kind, v, pal) {
   return c;
 }
  
+ 
+const LZG = { m: new Map(), dg: null, sh: 0 };
+const LZ_K = { candles: 1, candelabra: 1, brazier: 2, brazier_violet: 2, violetfire: 2, banner: 3, banner_blue: 3, banner_green: 3, banner_purple: 3, wrathbanner: 3, chains: 3 };
+let LZF = 1; 
+ 
+function lzGust(x, y, r, a, d) {
+  const x0 = Math.max(0, Math.floor((x - r) / RT)), x1 = Math.min(RW - 1, Math.floor((x + r) / RT)), y0 = Math.max(0, Math.floor((y - r) / RT)), y1 = Math.min(WH - 1, Math.floor((y + r) / RT));
+  for (let j = y0; j <= y1; j++)
+    for (let i = x0; i <= x1; i++) {
+      const n = j * RW + i, k = !ZB[n] && LZ_K[ZP[n]];
+      if (!k || Math.hypot(i * RT + 8 - x, j * RT + 8 - y) > r) continue;
+      const q = LZG.m.get(n);
+      if (k == 1) {
+ 
+        if (a < 0.8) {
+          if (!q) LZG.m.set(n, { k, t: 0, a, d });
+        } else if (!q || q.a < 0.8 || q.t > 1.4) {
+          LZG.m.set(n, { k, t: 0, a, d });
+          if (!q || q.a < 0.8 || q.t > 1.9) for (let s = 0; s < 3; s++) bwSmoke(i * RT + 3 + s * 5, j * RT + 2, d);
+        }
+      } else if (!q || q.t > 0.35 || q.a < a) LZG.m.set(n, { k, t: q && k == 3 && q.a * Math.exp(-1.5 * q.t) > a ? q.t : 0, a: q && k == 3 ? Math.max(a, q.a * Math.exp(-1.5 * q.t)) : a, d });
+    }
+}
+const LZS = []; 
+function bwSmoke(x, y, d) {
+  if (LZS.length < 24) LZS.push({ x, y, t: -Math.random() * 0.25, d });
+}
+function lzUpd(dt) {
+  if (LZG.dg !== DG) (LZG.dg = DG), LZG.m.clear(), (LZS.length = 0);
+  if (!DG || !P) return;
+  for (const [n, q] of LZG.m) if ((q.t += dt) > (q.k == 1 ? (q.a < 0.8 ? 0.5 : 2.5) : q.k == 2 ? 0.8 : 3) || ZB[n]) LZG.m.delete(n);
+  for (let i = LZS.length - 1; i >= 0; i--) if ((LZS[i].t += dt) > 0.9) LZS.splice(i, 1);
+  const d = Math.sign(P.dvx || P.fx || 1);
+  if (P.dash > 0) lzGust(P.x, P.y + 7, CHAR == 'brutus' ? 42 : 34, 1, d);
+  else if (Math.hypot(P.x - (LZG.x || 0), P.y - (LZG.y || 0)) > 6) (LZG.x = P.x), (LZG.y = P.y), lzGust(P.x, P.y + 7, 21, 0.4, P.fx || 1);
+ 
+  if (shake > 5 && LZG.sh <= 5) lzGust(P.x, P.y, 170, 0.7, d);
+  LZG.sh = shake;
+}
+ 
+function lzFire(n) {
+  const q = LZG.m.get(n);
+  if (!q) return 1;
+  if (q.k == 2) return 1 + 0.7 * q.a * Math.sin(Math.min(1, q.t / 0.8) * Math.PI);
+  if (q.k != 1) return 1;
+  if (q.a < 0.8) return 1 - 0.55 * Math.sin((q.t / 0.5) * Math.PI);
+  return q.t < 0.12 ? 1 - q.t / 0.12 : q.t < 1.7 ? 0 : Math.min(1, (q.t - 1.7) / 0.5) * (1 + 0.25 * Math.sin(Math.min(1, (q.t - 1.7) / 0.8) * Math.PI));
+}
+ 
+function lzSwing(c, x, y, n, hang) {
+  const q = LZG.m.get(n);
+  if (!q || q.k != 3 || lowLv() > 1) return false;
+  const A = q.a * Math.exp(-1.5 * q.t) * 4.2, top = hang ? 3 : 8, end = hang ? c.height : 35;
+  if (A < 0.4) return false;
+  g.drawImage(c, 0, 0, c.width, top, x, y, c.width, top);
+  if (end < c.height) g.drawImage(c, 0, end, c.width, c.height - end, x, y + end, c.width, c.height - end);
+  for (let j = top; j < end; j += 2) {
+    const h = Math.min(2, end - j), u = (j - top) / (end - top);
+    g.drawImage(c, 0, j, c.width, h, x + Math.round(Math.sin(q.t * 7.5 - u * 1.6 + 0.5) * A * u * q.d), y + j, c.width, h);
+  }
+  return true;
+}
+function lzSmoke(ox, oy) {
+  for (const s of LZS) {
+    if (s.t < 0) continue;
+    const X = Math.round(s.x - ox + W / 2 + Math.sin(s.t * 6) * 2 + s.d * s.t * 5), Y = Math.round(s.y - oy + H / 2 - s.t * 17);
+    g.globalAlpha = 0.5 * (1 - s.t / 0.9);
+    g.fillStyle = '#b8b4c4';
+    g.fillRect(X, Y, s.t > 0.4 ? 2 : 1, 2);
+  }
+  g.globalAlpha = 1;
+}
+ 
 function prFire(x, y, h, w, i, C) {
+  if (LZF != 1) {
+    if (LZF < 0.2) return;
+    h = Math.max(2, Math.round(h * LZF));
+  }
   const f = ((P.t * 9 + i * 2.7) | 0) % 4,
     H = h + [0, 2, 1, 3][f],
     s = [0, 1, 0, -1][f];
@@ -20474,9 +20552,14 @@ function drawBigProp(X, Y, kind, x, y, pal) {
   const up = PR_HANG[kind];
   if (up == null) g.fillRect(X + 8 - (w >> 1) - 1, Y + 13, w + 3, 4);
   g.globalAlpha = A[1] > 28 ? propFade(x, y, w, A[1]) : 1;
-  g.drawImage(c, X + 8 - (w >> 1) - 1, Y + 16 - A[1] - 1 - (up || 0));
+  const n = y * RW + x, cx = X + 8 - (w >> 1) - 1, cy = Y + 16 - A[1] - 1 - (up || 0);
+  if (!lzSwing(c, cx, cy, n, up != null)) g.drawImage(c, cx, cy);
   g.globalAlpha = 1;
-  if (PR_LIVE[kind]) PR_LIVE[kind](X + 8, Y + 16);
+  if (PR_LIVE[kind]) {
+    LZF = lzFire(n);
+    PR_LIVE[kind](X + 8, Y + 16);
+    LZF = 1;
+  }
   return true;
 }
  
@@ -22891,7 +22974,7 @@ const ULT_IN = 0.95,
     qt: { n: ['MOONFALL', 'MONDSTURZ'], d: ['A moonbeam draws your foes in, then the moon falls on them', 'Ein Mondstrahl zieht Gegner an, dann stürzt der Mond auf sie'], t: 5.4 },
     juno: { n: ['ARROW STORM', 'PFEILSTURM'], d: ['She leaps up, arrows hit everyone. Steer to where she lands', 'Sie springt hoch, Pfeile treffen alle. Du lenkst, wo sie landet'], t: 4.2 },
     lux: { n: ['WILD HUNT', 'WILDE JAGD'], d: ['A herd of forest spirits tramples through the room', 'Eine Herde Waldgeister trampelt durch den Raum'], t: 4.6 },
-    brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Eats the dragon heart and turns into a dragon that swallows small foes', 'Isst das Drachenherz und wird zum Drachen, der Kleine verschlingt'], t: 5.6 },
+    brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Eats the dragon heart, becomes a dragon that swallows small foes', 'Isst das Drachenherz und wird zum Drachen, der Kleine verschlingt'], t: 5.6 },
   };
 const smashNeed = () => 900 * (DG ? fm() : 1);
 const ultOn = () => !!(ULT && ULT.P === P && ULT.t >= ULT_IN);
@@ -25470,8 +25553,9 @@ function drawLights(ox, oy) {
       const i = y * RW + x,
         L = ZP[i] && !ZB[i] && PROP_LIGHT[ZP[i]];
       if (L) {
-        Ls.push([X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.4]);
-        CS.push([BRL.k ? bossTorch(L[1]) : L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15, 0.36 * gut]);
+        const lz = lzFire(i);
+        Ls.push([X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.4 * (0.35 + 0.65 * lz)]);
+        if (lz > 0.05) CS.push([BRL.k ? bossTorch(L[1]) : L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15 * (0.6 + 0.4 * lz), 0.36 * gut * Math.min(1.3, lz)]);
       }
       if (ZL[i] && x % 3 == 1 && y % 2 == 0) {
         const F = liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq);
@@ -36993,6 +37077,7 @@ function draw() {
   if (GO) list.push([GO.y + 9, () => golemDraw(ox, oy)]);
   if (TI.dg === DG) for (const q of TI.l) list.push([q.y + (q.z > 20 ? 40 : 0), () => tiDraw(q, ox, oy)]);
   tiFood(list, ox, oy);
+  if (LZS.length) list.push([1e9, () => lzSmoke(ox, oy)]);
   if (MOUND && MOUND.p === P) list.push([MOUND.y, () => gqDraw(ox, oy)]);
   list.push([
     P.y + 9,
@@ -37799,7 +37884,7 @@ function drawShop() {
         own = sv.items[it.k],
         eq = sv.eq.indexOf(it.k) >= 0;
       box(x, y, w, h, eq ? '#ffe14d' : own ? '#7dff8a' : sv.pts >= it.p ? '#4de3ff' : '#5a4a8a', eq ? 'rgba(52,40,20,.95)' : null);
-      icon(it.ic, x + 5, y + 5, 2);
+      icon(it.ic, x + 3, y + 5, 2);
       T(tl(it.n), x + 31, y + 14, 8, '#fff');
       T(eq ? _('ON', 'AN') : own ? _('OWNED', 'GEKAUFT') : it.p + ' MP', x + 31, y + 25, 8, eq ? '#ffe14d' : own ? '#7dff8a' : sv.pts >= it.p ? '#ffe14d' : '#8d99ae');
       lines(tl(it.d), 16)
@@ -40142,8 +40227,8 @@ function drawPause() {
       ];
   if (psvOn()) psvDraw();
   else rows.forEach(([k, d], i) => {
-    const w = keycap(30, 88 + i * 19, k);
-    T(d, 30 + Math.max(w, 64) + 10, 98 + i * 19, 8, '#c9bfe0');
+    const w = keycap(30, 94 + i * 19, k);
+    T(d, 30 + Math.max(w, 64) + 10, 104 + i * 19, 8, '#c9bfe0');
   });
   {
     const L = VOWS.filter((v) => PACT[v.k] | 0).map((v) => tl(v.n) + ((PACT[v.k] | 0) > 1 ? ' ' + PACT[v.k] : ''));
