@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.9</title>
+<title>Kamarkos' Adventures 20.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4052,6 +4052,7 @@ function luxSeed(e) {
   if (CHAR != 'lux' || e.boss || !(e.fz > 0 || e.sl > 0)) return;
   if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
   BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
+  ownAdd('lux');
   sfx.bloom(e.x, e.y);
   if (tk('blHeal') && P.hp < P.max && ++P.blN % 12 == 0) {
     P.hp = Math.min(P.max, P.hp + 0.5);
@@ -4171,6 +4172,7 @@ function luxUpd(dt) {
       P.lxB = 2.1;
       if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
       BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
+      ownAdd('lux');
       sfx.bloom(e.x, e.y);
     }
   }
@@ -6200,7 +6202,16 @@ function gqUpd(dt) {
 }
 const gqRoot = (z) => inTiles(MOUND.x, MOUND.y, z.x, z.y, 1 + Math.max(1, Math.floor(z.r / RT)));
  
+function ownAdd(k, v = 1) {
+  if (CHAR != k || PRAC) return;
+  const o = (sv.st.own = sv.st.own || {});
+  o[k] = (o[k] | 0) + v;
+}
+const ownN = (k) => () => ((sv.st.own || {})[k] | 0);
+ 
 function gqKill(e) {
+  if (P.hp > 0 && P.hp <= 2) ownAdd('kam');
+  if (QMK.e === e) ownAdd('qt');
   if (golemOn(CHAR) || !MOUND || MOUND.ok || MOUND.out != null || !gqBy(e.x, e.y + e.foot)) return;
   const w = gqStep(CHAR).w;
   if (w == 'kill' || (w == 'marked' && QMK.e === e)) gqAdd(1);
@@ -29178,6 +29189,7 @@ function junoPipe(w) {
  
   w.amb = P.amb ? 2 + tk('ambush') : 1;
   if (P.amb) num(P.x, P.y - 34, _('AMBUSH', 'HINTERHALT'), HK.juno[2]);
+  if (P.amb) ownAdd('juno');
   P.amb = 0;
   P.castT = 0.32;
   P.af = Math.cos(w.la) >= 0 ? 1 : -1;
@@ -35915,6 +35927,7 @@ function brutEat() {
   if (P.hp < P.max) num(P.x, P.y - 24, v >= 1 ? '+1' : v >= 0.5 ? '+½' : '+¼', HK.brutus[2]);
   P.hp = Math.min(P.max, P.hp + v);
   P.satT = BRF.sat + tk('satLong');
+  ownAdd('brutus');
   P.eatT = 0.75;
   brutCrumb(5);
   if (tk('roastBoom')) brutQuake(P.x, P.y + 7, 2, 18 + 4 * lvl);
@@ -39332,15 +39345,63 @@ function saveSheet() {
       if (txt) e.textContent = txt;
       return e;
     },
-    back = mkE('div', 'position:fixed;inset:0;z-index:9;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;font:12px/1.7 "Press Start 2P",monospace;color:#c9bfe0;touch-action:auto'),
-    card = mkE('div', 'box-sizing:border-box;width:min(680px,94vw);max-height:94vh;overflow:auto;background:#0d0a1a;border:3px solid #5a4a8a;padding:min(16px,2.5vh) 16px'),
-    area = mkE('textarea', 'box-sizing:border-box;width:100%;height:min(84px,13vh);margin:min(10px,1.5vh) 0;background:#07050e;color:#7dff8a;border:2px solid #3a3058;font:12px monospace;resize:none;-webkit-user-select:text;user-select:text'),
+ 
+    look = UI.cur,
+    px = Math.max(1, cv.getBoundingClientRect().width / W),
+    fs = Math.max(12, Math.min(18, Math.round(8 * px))),
+    pic = (w, h, fn) => {
+      const c = document.createElement('canvas');
+      c.width = w = Math.max(24, Math.min(W, Math.round(w / px)));
+      c.height = h = Math.max(12, Math.min(H, Math.round(h / px)));
+      g.save();
+      g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      g.globalAlpha = 1;
+      g.fillStyle = '#0d0a14';
+      g.fillRect(0, 0, w, h);
+      fn(w, h);
+      g.restore();
+      const q = c.getContext('2d');
+      q.imageSmoothingEnabled = false;
+      q.drawImage(cv, 0, 0, (w * cv.width) / W, (h * cv.height) / H, 0, 0, w, h);
+      return 'url(' + c.toDataURL() + ') 0 0/100% 100%';
+    },
+ 
+    uml = (e, t) => {
+      e.textContent = '';
+      for (const q of t.split(/([ÄÖÜ])/)) {
+        if (!/^[ÄÖÜ]$/.test(q)) {
+          e.append(q);
+          continue;
+        }
+        const o = mkE('span', 'position:relative;display:inline-block;line-height:1', { Ä: 'A', Ö: 'O', Ü: 'U' }[q]);
+        o.append(mkE('i', 'position:absolute;left:12.5%;top:-.27em;width:.25em;height:.14em;background:currentColor;box-shadow:.375em 0 0 currentColor'));
+        e.append(o);
+      }
+      e.setAttribute('aria-label', t);
+    },
+    back = mkE('div', 'position:fixed;inset:0;z-index:9;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;font:' + fs + 'px/1.7 "Press Start 2P",monospace;color:#c9bfe0;touch-action:auto'),
+    card = mkE('div', 'box-sizing:border-box;width:min(' + fs * 57 + 'px,94vw);max-height:94vh;overflow:auto;background:#0d0a1a;border:3px solid #5a4a8a;padding:min(16px,2.5vh) 16px'),
+    area = mkE('textarea', 'box-sizing:border-box;width:100%;height:min(84px,13vh);margin:min(10px,1.5vh) 0;background:#07050e;color:#7dff8a;border:2px solid ' + (look ? '#3a3844' : '#3a3058') + ';font:' + fs + 'px monospace;resize:none;-webkit-user-select:text;user-select:text'),
     msg = mkE('div', 'min-height:min(42px,9vh);color:#ffe14d;margin:6px 0'),
     row = () => mkE('div', 'display:flex;flex-wrap:wrap;gap:min(8px,1.5vh) 8px;margin:min(6px,1vh) 0'),
     close = () => back.remove(),
     but = (l, c, f) => {
-      const e = mkE('button', 'flex:1 1 200px;min-height:min(44px,10vh);padding:4px 8px;background:#1a1430;color:' + c + ';border:2px solid ' + c + ';font:inherit;cursor:pointer', l);
+      const e = mkE('button', 'flex:1 1 200px;min-height:min(44px,10vh);padding:4px 8px;background:#1a1430;color:' + c + ';border:2px solid ' + c + ';font:inherit;cursor:pointer');
+      uml(e, l);
       e.addEventListener('click', f);
+      if (look) {
+        const st_ = { on: 0, w: 0 };
+        e.style.border = '0';
+        e.style.outline = 'none';
+        e.paint = () => {
+          const b = e.getBoundingClientRect();
+          if (!b.width) return;
+          e.style.background = pic(b.width, b.height, (w, h) => UI.button(0, 0, w, h, '', c, !!st_.on));
+          e.style.color = st_.on ? look.sel : look.txt;
+        };
+        for (const [k, v] of [['focus', 1], ['mouseenter', 1], ['blur', 0], ['mouseleave', 0]]) e.addEventListener(k, () => ((st_.on = v || document.activeElement == e ? 1 : 0), e.paint()));
+        return e;
+      }
       e.addEventListener('focus', () => (e.style.outline = '3px solid #fff'));
       e.addEventListener('blur', () => (e.style.outline = ''));
       return e;
@@ -39352,6 +39413,7 @@ function saveSheet() {
   const ask = (t) => {
       ready = svUnpack(t);
       go.style.display = ready ? '' : 'none';
+      if (go.paint) go.paint();
       msg.textContent = ready ? _('In the code: ', 'Im Code: ') + svLine(ready.sv) + '. ' + _('This replaces what you have here.', 'Das ersetzt den Stand hier.') : _('This code is not complete or not from this game.', 'Der Code ist unvollständig oder nicht aus diesem Spiel.');
     },
     pick = mkE('input', 'display:none');
@@ -39419,7 +39481,7 @@ function saveSheet() {
     );
   r3.append(but(_('CLOSE', 'SCHLIESSEN') + (touch || padOn ? '' : ' (Esc)'), '#8d99ae', close));
   card.append(
-    mkE('div', 'color:#ffe14d;font-size:16px;margin-bottom:8px', _('YOUR PROGRESS', 'SPIELSTAND')),
+    mkE('div', 'color:' + (look ? look.ink : '#ffe14d') + ';font-size:1.35em;margin-bottom:8px', _('YOUR PROGRESS', 'SPIELSTAND')),
     mkE('div', '', _('Here: ', 'Hier: ') + svLine(sv)),
     mkE('div', 'color:#8d99ae;margin-top:6px', _('Copy the code here and paste it where you want to go on playing.', 'Kopiere hier den Code und füge ihn dort ein, wo du weiterspielen willst.')),
     area,
@@ -39437,6 +39499,18 @@ function saveSheet() {
   });
   area.addEventListener('paste', () => setTimeout(() => ask(area.value), 0));
   document.body.append(back);
+  if (look) {
+    const paint = () => {
+      if (!back.isConnected) return removeEventListener('resize', paint);
+      const b = card.getBoundingClientRect();
+      card.style.background = pic(b.width, b.height, (w, h) => UI.box(0, 0, w, h, '#5a4a8a', 'w'));
+      for (const e of back.querySelectorAll('button')) e.paint();
+    };
+    card.style.border = '3px solid transparent';
+    card.style.backgroundOrigin = card.style.backgroundClip = 'border-box';
+    paint();
+    addEventListener('resize', paint);
+  }
   if (padOn) back.querySelector('button').focus();
   else if (!touch) area.focus();
 }
@@ -40465,6 +40539,12 @@ A_.push(
   { k: 'pure', n: ['Without a Scratch', 'Ohne Kratzer'], d: ['Beat a boss unhurt', 'Besiege einen Boss ohne Treffer'], goal: 1, rew: 60, cur: bossPure },
   { k: 'pure5', n: ['Five Crowns', 'Fünf Kronen'], d: ['Beat 5 different bosses unhurt', '5 Bosse ohne Treffer besiegen'], goal: 5, rew: 150, cur: bossPure },
   { k: 'plans', n: ['Every Kind of Fight', 'Alle Kampfarten'], d: ['Win every kind of fight once', 'Gewinne jede Kampfart einmal'], goal: Object.keys(PLANS).length, rew: 200, cur: plansWon },
+  { k: 'o_kam', n: ['The Last String', 'Die letzte Saite'], d: ['Kamarkos: 50 foes on 2 hearts', 'Kamarkos: 50 Gegner mit 2 Herzen'], goal: 50, rew: 100, cur: ownN('kam') },
+  { k: 'o_qt', n: ['Crosshair', 'Fadenkreuz'], d: ['QT-314: fell 500 marked foes', 'QT-314: erlege 500 Markierte'], goal: 500, rew: 100, cur: ownN('qt') },
+  { k: 'o_juno', n: ['Out of Nowhere', 'Aus dem Nichts'], d: ['Juno: 100 shots out of hiding', 'Juno: 100 Schüsse aus Tarnung'], goal: 100, rew: 100, cur: ownN('juno') },
+  { k: 'o_lux', n: ['Green Thumb', 'Grüner Daumen'], d: ['Lux: 1000 thorn blooms', 'Lux: 1000 Dornenblüten'], goal: 1000, rew: 100, cur: ownN('lux') },
+  { k: 'o_brutus', n: ['Second Helping', 'Nachschlag'], d: ['Brutus: eat 150 roasts', 'Brutus: iss 150 Braten'], goal: 150, rew: 100, cur: ownN('brutus') },
+  { k: 'golems', n: ['Down to Earth', 'Erdverbunden'], d: ['Wake all five mud golems', 'Wecke alle fünf Dreck-Golems'], goal: CK_.length, rew: 150, cur: () => CK_.filter(golemOn).length },
 );
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
@@ -40663,7 +40743,7 @@ function drawHist() {
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
-const ACH_IC = { plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
+const ACH_IC = { o_kam: 'a_saite', o_qt: 'moon', o_juno: 'pipe', o_lux: 'bloom', o_brutus: 'roast', golems: 'seed', plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
 function drawAch() {
   titleBG();
   const got = A_.filter((a) => sv.ach['a_' + a.k]).length;
@@ -40681,7 +40761,12 @@ function drawAch() {
     box(x, y, cw, ch, done ? '#e2b13c' : UC('#4a3a7a'), done ? 'rgba(40,32,12,.92)' : null);
     g.save();
     g.globalAlpha = done ? 1 : 0.45;
-    icon(ACH_IC[a.k] || 'trophy', x + 6, y + 5, 2);
+ 
+    const hd = a.k.startsWith('o_') && headOf(a.k.slice(2));
+    if (hd) {
+      const q = Math.min(1, 28 / hd.height, 26 / hd.width);
+      g.drawImage(hd, Math.round(x + 19 - (hd.width * q) / 2), Math.round(y + 17 - (hd.height * q) / 2), Math.round(hd.width * q), Math.round(hd.height * q));
+    } else icon(ACH_IC[a.k] || 'trophy', x + 6, y + 5, 2);
     g.restore();
     if (done) icon('trophy', x + 23, y + 20, 1);
     T(tl(a.n), x + 36, y + 13, 8, done ? '#ffe14d' : '#fff');
