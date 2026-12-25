@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 24.9</title>
+<title>Kamarkos' Adventures 25.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9524,9 +9524,11 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K0 = FEAT.gv >= 24 ? ['ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 23 ? ['shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 22 ? ['spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K0 = FEAT.gv >= 25 ? ['cake', 'ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 24 ? ['ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 23 ? ['shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 22 ? ['spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
     K = avPick(K0, 'e', (k) => k, 3);
-  for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
+ 
+  const N = FEAT.gv >= 26 ? (Math.floor(h01(h % 9973, DG.fl, 83) * 100) < 35 ? 1 : 0) : h % 10 < 3 ? 2 : 1;
+  for (let i = 0; i < Math.min(C.length, N); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
  
@@ -9558,8 +9560,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' || e.k == 'domino' || e.k == 'spin' || e.k == 'shy' || e.k == 'ship' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship', 'cake'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' || e.k == 'domino' || e.k == 'spin' || e.k == 'shy' || e.k == 'ship' || e.k == 'cake' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -13046,6 +13048,168 @@ VM_SHOW.ship = {
     return [{ x: e.sx - ux * 34, y: e.sy - uy * 30 }, { x: e.sx - ux * 20, y: e.sy - uy * 18, w: 0.1 }, { x: e.sx + ux * Math.max(4, d - 26), y: e.sy + uy * Math.max(3, d - 26), w: 0.7 }];
   },
 };
+ 
+ 
+ENC_N.cake = { n: ['THE BIRTHDAY CAKE', 'DIE GEBURTSTAGSTORTE'], d: ['Carry the cake to the mice on your head. No jerks, no dash!', 'Trag die Torte auf dem Kopf zu den Mäusen. Kein Ruckeln, kein Dash!'], c: '#ffb8d0' };
+const TOR_X = 74, TOR_W = [0.032, 0.037, 0.043]; 
+const TOR_PIC = {};
+const torPic = (id, w, h, f) => TOR_PIC[id] || (TOR_PIC[id] = ol(mk(w, h, f)));
+ 
+const torTier = (n) => torPic('t' + n, [24, 18, 12][n], [9, 9, 17][n], (x, r) => {
+  const w = [24, 18, 12][n], y = n == 2 ? 8 : 0, A = [['#f4b8cc', '#ffe0ea', '#d88aa6'], ['#fff2dc', '#ffffff', '#dcc4a4'], ['#a8dce8', '#dcf6fa', '#74b0c4']][n];
+  r('#b87a44', 1, y + 2, w - 2, 7), r('#d89a5c', 1, y + 2, w - 5, 5), r('#8a5630', w - 4, y + 4, 3, 5), r('#fff2dc', 1, y + 5, w - 2, 1);
+  for (let i = 1; i < w - 1; i += 3) r('#8a5630', i, y + 7, 1, 1), r('#e8b478', i + 1, y + 7, 1, 1);
+  r(A[0], 0, y, w, 3), r(A[1], 1, y, w - 5, 1), r(A[2], w - 4, y + 1, 4, 2);
+  for (let i = 0; i < w; i++) { const h = [1, 2, 2, 0, 0, 1, 3, 1, 0][(i + n * 2) % 9]; if (h) r(i > w - 5 ? A[2] : A[0], i, y + 3, 1, h); }
+  if (n < 2) for (let i = 2; i < w - 2; i += 5) r(['#c8404a', '#57a852'][n], i, y + 1, 2, 1);
+  else r('#fff6e0', 5, 1, 2, 8), r('#c8404a', 5, 2, 1, 1), r('#c8404a', 6, 4, 1, 1), r('#c8404a', 5, 6, 1, 1), r('#d9c8a8', 6, 6, 1, 2);
+});
+ 
+const torTable = (k) => torPic('d' + k, 38, 24, (x, r) => {
+  if (k) {
+    r('#5a3a22', 3, 12, 3, 12), r('#5a3a22', 32, 12, 3, 12), r('#dcd2e6', 0, 0, 38, 9), r('#f4eefa', 1, 0, 32, 5);
+    for (let i = 0; i < 38; i++) for (let j = 0; j < 14; j++) if (j >= 9 && j < 12 + [0, 1, 2, 2, 1, 0][i % 6]) r(((i >> 1) + (j >> 1)) & 1 ? '#c8506a' : '#f0dce4', i, j, 1, 1);
+    r('#a89ab8', 0, 9, 38, 1);
+  } else {
+    r('#4a2e1a', 2, 10, 4, 14), r('#4a2e1a', 32, 10, 4, 14), r('#6e4628', 2, 10, 2, 13), r('#6e4628', 32, 10, 2, 13);
+    r('#8a5a34', 0, 0, 38, 9), r('#a87244', 1, 0, 36, 3), r('#5a3a22', 0, 9, 38, 2);
+    for (let i = 3; i < 36; i += 7) r('#6e4628', i, 1 + (i % 3), 5, 1), r('#6e4628', i + 2, 6, 4, 1);
+  }
+});
+const TOR_M = ['....11.......', '...1ss1..11..', '...1ss1.1ss1.', '....1gggg1s1.', '...ggggggg1..', '..ggGgggGgg..', '.pgg1ggg1gg..', '..ggggggggg..', '....gwwwg....', '...ggwwwgg...', '...ggwwwgg...', '...p.p.p.p...'];
+const torMouse = (n) => torPic('m' + n, 13, 20, (x, r) => {
+  const F = [['#8d8698', '#b8b0c4'], ['#a07a5a', '#c8a07c'], ['#d8cfc4', '#f4eee4']][n], H = [['#c8404a', '#ffd35a'], ['#4a8cd0', '#fff6e0'], ['#57a852', '#ffd35a']][n];
+  TOR_M.forEach((l, j) => [...l].forEach((c, i) => c != '.' && r({ 1: c == '1' && j > 5 ? '#17101a' : F[0], s: '#e8a0a8', g: F[0], G: F[1], w: F[1], p: '#e8a0a8' }[c], i, j + 8, 1, 1)));
+ 
+  for (let j = 0; j < 8; j++) r(j & 2 ? H[1] : H[0], 6 - (j >> 1), 2 + j, 1 + (j >> 1) * 2, 1);
+  r(H[1], 5, 0, 3, 2);
+});
+ 
+const TOR_C = ['................1.1...', '...............1o1o1..', '....11111111..1ooooo1.', '..11oOooOooo11ooooooo1', '.1ooOooOooOooo1o11o111', '.1oOooOooOoooo1ooopo1.', '1oooooooooooooo1ooo1..', '1owwwwwwwwwwwooo111w1.', '1o11111111111111111o1.', '.1ooooooo1..1www1111..', '..1111111....111......'];
+const torCat = (n) => torPic('c' + n, 22, 12, (x, r) => TOR_C.forEach((l, j) => [...l].forEach((c, i) => c != '.' && r(n && j == 4 && (i == 16 || i == 19) ? '#c8f07a' : { 1: '#2a1a16', o: '#d88a44', O: '#a85c2a', w: '#ffe8cc', p: '#e8a0a8' }[c], i, j + 1, 1, 1))));
+const torTop = () => ({ juno: 40, lux: 38, qt: 31, brutus: 37 })[CHAR] || 36;
+ENCF.cake = {
+  go(e) {
+    const X = e.x * RT + 8, Y = e.y * RT + 8, s = P.x <= X ? 1 : -1;
+    Object.assign(e, { px: X, py: Y, need: 3, n: 0, s, ax: X - s * TOR_X, bx: X + s * TOR_X, ty: Y - 6, c: 0, q: [0, 0], w: [0, 0], v: null, S: [], hop: 0, pn: 0, go: 0, kt: 0,
+      M: [[-20, 20], [2, 25], [23, 18]].map(([x, y], i) => ({ x: X + s * TOR_X + x, y: Y + y - 4, i, t: R() * 4 })) });
+  },
+  upd(e, dt, z) {
+    const fy = P.y + 7, vx = (P.x - (e.ox == null ? P.x : e.ox)) / dt, vy = (fy - (e.oy == null ? fy : e.oy)) / dt;
+    (e.ox = P.x), (e.oy = fy);
+    const v = e.v || [vx, vy], d = [Math.max(-400, Math.min(400, vx - v[0])), Math.max(-400, Math.min(400, vy - v[1]))];
+    e.v = [vx, vy];
+    e.hop = Math.max(0, e.hop - dt);
+    e.kt = Math.max(0, e.kt - dt);
+    for (const m of e.M) m.t += dt;
+    for (let i = e.S.length - 1; i >= 0; i--) if ((e.S[i].t += dt) > 7) e.S.splice(i, 1);
+    const near = (x) => Math.abs(P.x - x) < 30 && Math.abs(fy - e.ty - 8) < 30;
+    if (!e.c) {
+      e.pn -= dt;
+      if (e.n < 3 && e.pn <= 0 && near(e.ax)) (e.c = 1), (e.q = [0, 0]), (e.w = [0, 0]), (e.v = null), encNote(64 + e.n * 3, 0.4, 0.5);
+      return;
+    }
+    e.go += dt;
+ 
+    const k = TOR_W[e.n];
+    for (const i of [0, 1]) {
+      e.w[i] -= d[i] * k * (i ? 0.75 : 1);
+      e.w[i] += (-46 * e.q[i] - 1.9 * e.w[i]) * dt;
+      e.q[i] += e.w[i] * dt;
+    }
+ 
+    if (!e.kt && Math.abs(P.x - e.px) < 16 && Math.abs(fy - e.ty - 20) < 9) (e.kt = 1.4), (e.w[0] += (e.q[0] < 0 ? -1 : 1) * 5), encNote(74, 0.15, 0.4), encNote(70, 0.2, 0.4);
+    const m = Math.hypot(e.q[0], e.q[1]);
+    if (m > 0.6 && !e.warn) (e.warn = 1), encNote(50, 0.12, 0.3);
+    if (m < 0.35) e.warn = 0;
+    if (m > 1) {
+ 
+      e.S.push({ x: P.x + Math.sign(e.q[0] || 1) * 16, y: fy + 4, t: 0, n: e.n, f: Math.sign(e.q[0] || 1), x0: P.x, h: torTop() });
+      (e.c = 0), (e.pn = 0.5), encNote(43, 0.3, 0.5), encNote(38, 0.4, 0.4);
+      return;
+    }
+    if (near(e.bx)) {
+      (e.c = 0), (e.pn = 0.2), e.n++, (e.hop = 1.6);
+      encNote([67, 71, 76][e.n - 1], 0.8), encNote([60, 64, 67][e.n - 1], 0.8, 0.5);
+      for (let i = 0; i < 8; i++) spark(e.bx + (R() - 0.5) * 24, e.ty - 12 - R() * 12, ['#ffd98a', '#ffb8d0', '#a8dce8'][i % 3], 2);
+      if (e.n == 3) [67, 67, 69, 67, 72, 71].forEach((n, i) => later(0.3 + i * 0.16, () => encNote(n + 5, 0.4))), later(1.5, () => !z.encDone && encEnd(e, z, true, e.px, e.py));
+    }
+  },
+};
+ENC_DRAW.cake = {
+  floor(e, ox, oy) {
+    const X0 = W / 2 - ox, Y0 = H / 2 - oy, q = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(Math.round(x + X0), Math.round(y + Y0), w, h));
+ 
+    for (let i = 0; i < 17; i++) {
+      const u = (i + 0.5) / 17, x = e.ax + (e.bx - e.ax) * u, y = e.ty + 16 + Math.sin(u * 9) * 5 + h01(i, 2, 31) * 4;
+      if (u > 0.12 && u < 0.88) q('#17101a', x, y + 1, 3, 1), q(i % 3 ? '#d89a5c' : '#ffb8d0', x, y, 2 + (i & 1), 1);
+    }
+ 
+    for (const s of e.S) {
+      const k = Math.min(1, s.t * 3.2);
+      if (k < 1) continue;
+      const l = 1 - Math.max(0, s.t - 2) / 5, c = ['#f4b8cc', '#fff2dc', '#a8dce8'][s.n];
+      for (let i = 0; i < 26; i++) if (h01(i, 4, 17) < l) {
+        const a = h01(i, 1, 17) * PI2, d = Math.sqrt(h01(i, 2, 17)) * 13;
+        q('#17101a', s.x + Math.cos(a) * d - 1, s.y + Math.sin(a) * d * 0.5, 4, 3), q(i % 3 == 0 ? '#d89a5c' : i % 3 == 1 ? c : '#b87a44', s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.5, 2 + (i & 1), 2);
+      }
+    }
+  },
+  sorted(e, list, ox, oy) {
+    const X0 = W / 2 - ox, Y0 = H / 2 - oy, put = (im, x, y) => g.drawImage(im, Math.round(x + X0 - im.width / 2), Math.round(y + Y0 - im.height));
+    const H_ = [6, 6, 6]; 
+    list.push([e.ty + 10, () => {
+      put(torTable(0), e.ax, e.ty + 12);
+ 
+      for (let i = 2; i >= e.n + (e.c ? 1 : 0); i--) put(torTier(i), e.ax + [0, -6, 9][i], e.ty - [2, 7, 3][i] + (i == 1 && e.n + e.c > 0 ? 3 : 0));
+    }]);
+    list.push([e.ty + 10, () => {
+      put(torTable(1), e.bx, e.ty + 12);
+      let y = e.ty - 6;
+      for (let i = 0; i < e.n; i++) put(torTier(i), e.bx, y), (y -= H_[i]);
+      if (e.n == 3) {
+        const f = opt.calm ? 0 : Math.floor(P.t * 9) % 3, x = Math.round(e.bx + X0), Y = Math.round(y + Y0) - 13, q = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(x + a, Y + b, w, h));
+        q('#0d0a1a', -2, -4, 4, 5), q('#ff9a3a', -1, -4, 2, 4), q('#ffe27a', f == 1 ? -1 : 0, -3, 1, 3), f == 2 && q('#ffe27a', 0, -6, 1, 1);
+      }
+    }]);
+    for (const m of e.M) list.push([m.y, () => {
+      const j = opt.calm ? 0 : e.hop > 0 || e.n == 3 ? Math.abs(Math.sin(m.t * 9 + m.i)) * 5 : Math.sin(m.t * 3 + m.i * 2) > 0.8 ? 1 : 0;
+      g.fillStyle = 'rgba(0,0,0,.35)', g.fillRect(Math.round(m.x + X0) - 6, Math.round(m.y + Y0) - 1, 12, 3);
+      const im = torMouse(m.i);
+      g.save(), g.translate(Math.round(m.x + X0), Math.round(m.y + Y0 - j));
+      if (P.x > m.x) g.scale(-1, 1);
+      g.drawImage(im, -(im.width >> 1), -im.height + 1), g.restore();
+    }]);
+    list.push([e.ty + 23, () => {
+      const im = torCat(e.kt > 0 ? 1 : 0), x = Math.round(e.px + X0), y = Math.round(e.ty + 25 + Y0), b = opt.calm || e.kt > 0 ? 0 : Math.sin(P.t * 1.7) > 0.3 ? 1 : 0;
+      g.fillStyle = 'rgba(0,0,0,.35)', g.fillRect(x - 11, y - 2, 23, 3);
+      g.drawImage(im, 0, 0, im.width, im.height, x - 12, y - im.height - b - (e.kt > 1.1 ? 3 : 0), im.width, im.height + b);
+    }]);
+ 
+    if (e.c) list.push([P.y + 7.6, () => {
+      const im = torTier(e.n), x = P.x + X0, y = P.y + 7 + Y0 - torTop() + 4, a = e.q[0], n = im.height;
+      const pl = (c, w, b) => ((g.fillStyle = c), g.fillRect(Math.round(x - w / 2), Math.round(y + b), w, 1));
+      pl('#0d0a1a', im.width + 6, 0), pl('#e8e4f0', im.width + 4, -1), pl('#0d0a1a', im.width + 6, -2);
+      for (let j = 0; j < n; j++) g.drawImage(im, 0, j, im.width, 1, Math.round(x - im.width / 2 + a * (n - j) * 0.9), Math.round(y - 1 - n + j + Math.abs(e.q[1]) * 2 * (1 - j / n)), im.width, 1);
+ 
+      if (Math.hypot(e.q[0], e.q[1]) > 0.6) for (const s of [-1, 1]) (g.fillStyle = '#8fd0ec'), g.fillRect(Math.round(x + s * 15), Math.round(y + 8), 2, 3);
+    }]);
+    for (const s of e.S) if (s.t * 3.2 < 1) list.push([s.y, () => {
+      const k = s.t * 3.2, im = torTier(s.n);
+      g.save(), g.translate(Math.round(s.x0 + (s.x - s.x0) * k + X0), Math.round(s.y - s.h * (1 - k * k) + Y0 - 6)), g.rotate(s.f * Math.round(k * 4) * 0.5);
+      g.drawImage(im, -im.width >> 1, -im.height >> 1), g.restore();
+    }]);
+  },
+  light(e, Ls, CS, X0, Y0) {
+    Ls.push([X0 + e.px, Y0 + e.py, 120]);
+    CS.push(['255,190,140', X0 + e.bx, Y0 + e.ty, 60, 0.18]);
+    if (e.n == 3) Ls.push([X0 + e.bx, Y0 + e.ty - 34, 60]), CS.push(['255,200,110', X0 + e.bx, Y0 + e.ty - 36, 40, 0.5]);
+  },
+};
+VM_SHOW.cake = {
+  sig: (e) => e.n * 99 + e.c * 9 + Math.floor(e.go), ok: () => true,
+  way: (e) => (e.n > 2 ? null : [{ x: e.ax, y: e.ty + 20, w: 0.4 }, { x: e.px - e.s * 24, y: e.ty + 34 }, { x: e.px + e.s * 24, y: e.ty + 34 }, { x: e.bx - e.s * 20, y: e.ty + 20, w: 0.8 }]),
+};
 const encDrw = (e) => e && e.on && e.need && ENC_DRAW[e.k];
  
 function encFloor(ox, oy) {
@@ -13265,10 +13429,10 @@ function toySpots(rm, n, gap, want) {
 }
 function toyStart(rm) {
   rm.toy = null;
-  if (rm.type != 'arena' || !DG || PRAC || rm.env || (rm.plan && !TOY_PLAN[rm.plan])) return;
+  if (rm.type != 'arena' || !DG || PRAC || rm.env || rm.plan) return; 
   if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
   const h = toyNum(rm, 100);
-  if (h >= (rm.plan ? 45 : 70)) return;
+  if (h >= 22) return;
   toyMake(rm, toyNum(rm, 97) % 3 == 0 ? 'prism' : (TOY_OF[bioOf().k] || TOY_OF.crypt)[h & 1]);
 }
 function toyMake(rm, k) {
@@ -14297,7 +14461,7 @@ function envStart(rm) {
   rm.env = null;
   if (rm.type != 'arena' || rm.plan || !DG) return;
   if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
-  if ((rm.sw || []).some((s) => s.k == 'lever' && !s.on) || R() > 0.5) return;
+  if ((rm.sw || []).some((s) => s.k == 'lever' && !s.on) || R() > 0.22) return;
   envMake(rm, ENV_OF[bioOf().k] || 'blade');
 }
 function envMake(rm, k) {
@@ -14725,7 +14889,7 @@ function fightPlan2(rm, waves) {
   if (rm.type != 'arena' || !DG) return waves;
  
   const done = DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2);
-  if ((DG.fl == 0 && !done) || R() > (DG.fl == 0 ? 0.45 : 0.72)) return waves;
+  if ((DG.fl == 0 && !done) || R() > (DG.fl == 0 ? 0.2 : 0.3)) return waves;
   const can = shuffle(Object.keys(PLANS).filter((q) => !PLANS[q].tr && q != lastPlan && (PLANS[q].fl | 0) <= DG.fl && !(rm.dark && (q == 'quake' || q == 'rift')))),
     k = can.find((q) => !lastPlans.includes(q)) || can[0], 
     all = waves.flat(),
@@ -24054,7 +24218,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship', 'cake', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -24064,6 +24228,7 @@ const ENC_ICO = {
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
   flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
+  cake: ['....oy....', '....kk....', '....wk....', '..kkwwkk..', '..kbbbBk..', '.kkwwwwkk.', '.kwwwwskk.', 'kkrrrrrrkk', 'krtrttrtrk', 'kTTTTTTttk'],
   ship: ['....kk....', '....kwk...', '...kwwk...', '...kwwsk..', '..kwwwsk..', 'kkkwwwskkk', 'kwwwwwsssk', '.kwwwsssk.', 'bbkkkkkkbb', '.BbbBBbbB.'],
   shy: ['..kkkkk...', '.kwwwwwk..', 'kwwwwwwwk.', 'kwkwwkwwk.', 'kwkwwkwsk.', 'kwwwwwwsk.', 'kwwkkwwsk.', 'kwwwwwssk.', 'kwskwskssk', '.k.kk.k.kk'],
   spin: ['....kk....', '....tT....', '.krrwwyyk.', 'krrrwwyyyk', 'krrrwwyyyk', 'kSSSSSSSSk', '.krrwwyyk.', '..krwwyk..', '...ksSk...', '....sS....'],
@@ -29511,7 +29676,7 @@ const NK_ = Object.keys(NPCS);
 const WISH = {
   mira: [
     ['gold', 80, 30, 'Collect gold', 'Gold sammeln'], ['act', 3, 30, 'Use items', 'Items benutzen'], ['chest', 4, 40, 'Open chests', 'Kisten öffnen'],
-    ['gold', 160, 45, 'Collect gold', 'Gold sammeln'], ['enc', 2, 45, 'Win encounters', 'Begegnungen'],
+    ['gold', 160, 45, 'Collect gold', 'Gold sammeln'], ['enc', 1, 45, 'Win encounters', 'Begegnungen'],
   ],
   hilde: [
     ['elite', 6, 30, 'Beat elites', 'Elite besiegen'], ['boss', 2, 45, 'Beat bosses', 'Bosse besiegen'], ['evo', 1, 35, 'Evolve a weapon', 'Waffe entwickeln'],
@@ -29645,7 +29810,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 24;
+  FEAT.gv = s ? s.gv | 0 : 26;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   FEAT.door = s ? s.dr | 0 : 0;
@@ -38965,7 +39130,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship', 'cake'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y, ch = CHAR) {
   const C = BW_NOTE[ch] || BW_NOTK[ch],
