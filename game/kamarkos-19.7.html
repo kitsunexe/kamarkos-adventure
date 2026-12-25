@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.5</title>
+<title>Kamarkos' Adventures 19.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6761,7 +6761,7 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
       P(X, Y, 16, 16, '#07080b'); if (hs(x, y, 292) < 0.3) P(X + 4, Y + 6, 6, 4, 'rgba(255,120,40,.15)'); for (let i = 0; i < 4; i++) { P(X + i * 4, Y, 1, 16, '#4a4e58'); P(X, Y + i * 4, 16, 1, '#5a5e68'); P(X + i * 4, Y + i * 4, 1, 1, '#8a909c'); }
     } else if (fp === 'carpet') { 
       const L = fpAt(x - 1, y) === 'carpet', Rr = fpAt(x + 1, y) === 'carpet', U = fpAt(x, y - 1) === 'carpet', Dn = fpAt(x, y + 1) === 'carpet';
-      P(X, Y, 16, 16, '#8a1a22'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x * 4 + i + y * 4 + j) % 4 === 0) P(X + i * 4 + 1, Y + j * 4 + 1, 2, 2, '#a82a32');
+      P(X, Y, 16, 16, pal.carpet ? pal.carpet[0] : '#8a1a22'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x * 4 + i + y * 4 + j) % 4 === 0) P(X + i * 4 + 1, Y + j * 4 + 1, 2, 2, pal.carpet ? pal.carpet[1] : '#a82a32');
       const G = '#d4a43a', G2 = '#8a6a1a'; if (!U) { P(X, Y, 16, 2, G); P(X, Y + 2, 16, 1, G2); } if (!Dn) { P(X, Y + 13, 16, 1, G2); P(X, Y + 14, 16, 2, G); } if (!L) { P(X, Y, 2, 16, G); P(X + 2, Y, 1, 16, G2); } if (!Rr) { P(X + 13, Y, 1, 16, G2); P(X + 14, Y, 2, 16, G); }
     } else
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { 
@@ -8079,6 +8079,7 @@ function placeRoom(rm) {
   spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
+  quietHome(rm);
   springGarden(rm);
   isles(rm);
   for (let y = 0; y < rm.h; y++) for (let x = 0; x < rm.w; x++) if (mine(x0 + x, y0 + y)) S.grid[y0 + y][x0 + x] = rm.grid[y][x];
@@ -10734,7 +10735,7 @@ function flameSorted(e, list, ox, oy) {
     g.drawImage(flmStand('stand'), x - 6, y - 22);
     if (c.on) g.drawImage(flmNow(P.t + k * 0.7), x - 4, y - 31);
   }]));
-  if (e.has) list.push([P.y + 8, () => g.drawImage(flmNow(P.t), SX(P.x) - 4, SY(P.y) - (CHAR == 'lux' || CHAR == 'kam' ? 41 : 35) + Math.round(Math.sin(P.t * 4)))]);
+  if (e.has) list.push([P.y + 8, () => g.drawImage(flmNow(P.t), SX(P.x) - 4, SY(P.y) - (CHAR == 'brutus' ? 49 : CHAR == 'lux' || CHAR == 'kam' ? 41 : 35) + Math.round(Math.sin(P.t * 4)))]);
   if (!done) for (const q of e.gu) list.push([q.y + 6, () => {
     if (q.w > 0) {
  
@@ -19442,9 +19443,9 @@ function drawStall(X, Y) {
   g.fillRect(cx - 33, by - 2, 66, 5);
   g.drawImage(STALL_BACK, cx - 33, by - 52);
   g.drawImage(TRADER[f], cx - 16, by - 46 + 1);
-  g.drawImage(STALL_DESK, cx - 30, by - 20);
+  g.drawImage(quietPic('desk', STALL_DESK), cx - 30, by - 20);
   g.drawImage(DESK_STUFF, cx - 25, by - 30);
-  g.drawImage(STALL_ROOF, cx - 36, by - 60);
+  g.drawImage(quietPic('roof', STALL_ROOF), cx - 36, by - 60);
  
   for (const i of [-29, 27]) {
     const s = Math.round(Math.sin(P.t * 1.6 + i));
@@ -19489,7 +19490,7 @@ function drawAltar(X, Y) {
     by = Y + 16;
   g.fillStyle = 'rgba(0,0,0,.4)';
   g.fillRect(cx - 28, by - 2, 56, 4);
-  g.drawImage(ALTAR_PIC, cx - 30, by - 41);
+  g.drawImage(quietPic('altar', ALTAR_PIC), cx - 30, by - 41);
   for (const i of [-15, 14]) {
     const f = ((P.t * 9 + i) | 0) & 1;
     g.fillStyle = '#d8391f';
@@ -24011,6 +24012,187 @@ function rastSorted(list, ox, oy) {
  
  
  
+ 
+const QUIET = {
+  crypt: {
+    cloth: ['#33354e', '#53587c', '#8a90b8'], sign: ['.####.', '######', '#.##.#', '######', '.####.', '.#..#.'],
+    shop: { p: 'burgsaal', w: ['shelf', 'coffin', 'urn', 'bookpile'], c: ['skulls', 'pots'], l: 'candelabra', b: 'bench', f: 'planks' },
+    altar: { p: 'kettenkerker', s: ['#2c1a24', '#46303c', '#6c4c58'], st: 'statue_demon' },
+  },
+  pride: {
+    cloth: ['#1a2a66', '#2e4698', '#5a7ad0'], sign: ['#.##.#', '#.##.#', '######', '######', '......', '######'],
+    shop: { p: 'ordenshalle', w: ['statue_gold', 'shelf', 'shield', 'rack'], c: ['urn', 'pots'], l: 'candelabra', b: 'bench', f: 'marble' },
+    altar: { p: 'marmorhoehle', s: ['#6a6474', '#a09aa8', '#d8d4e0'], st: 'statue_knight_gold', cf: 'throne', ca: 'candelabra', gr: 'statue_broken_marble' },
+  },
+  greed: {
+    cloth: ['#7a3c08', '#b8641a', '#e8963a'], sign: ['.####.', '######', '##..##', '##..##', '######', '.####.'],
+    shop: { p: 'wuestentempel', w: ['gems', 'crates', 'jar', 'cart'], c: ['sacks', 'jar'], l: 'lantern', b: 'cactus', f: 'planks' },
+    altar: { p: 'ordenshalle', s: ['#5a380c', '#9a6a1c', '#d8a83a'], st: 'statue_demon_gold', cf: 'gems', gr: 'gems' },
+  },
+  wrath: {
+    cloth: ['#7a1626', '#a8263a', '#d8485a'], sign: ['..#...', '.##...', '.###.#', '####.#', '######', '.####.'],
+    shop: { p: 'glutschmiede', w: ['anvil', 'rack', 'helmet', 'crates'], c: ['crate', 'barrel'], l: 'brazier', b: 'redcrystal', f: 'grate' },
+    altar: { p: 'wrathkeep', s: ['#2a1210', '#4e221c', '#8a3c26'], st: 'statue_demon_crimson', cf: 'anvil', ca: 'redcrystal', gr: 'rack' },
+  },
+  lust: {
+    cloth: ['#7a1a5a', '#b03084', '#e060b0'], sign: ['##..##', '######', '######', '.####.', '..##..', '......'],
+    shop: { p: 'lustpal', w: ['shelf', 'cauldron_violet', 'jar', 'bed'], c: ['jar', 'urn'], l: 'brazier_violet', b: 'mushrooms', f: 'checker' },
+    altar: { p: 'purpurfleisch', s: ['#3a1434', '#662856', '#a04a88'], st: 'statue_demon_marble', cf: 'bed', ca: 'cauldron_violet', gr: 'mushrooms', br: 'brazier_violet' },
+  },
+  gluttony: {
+    cloth: ['#3c5a14', '#5c8a24', '#90bc48'], sign: ['.###..', '#####.', '#####.', '.####.', '...###', '....##'],
+    shop: { p: 'glutfort', w: ['meathooks', 'barrels', 'butcherblock', 'pots'], c: ['barrel', 'sacks'], l: 'lantern', b: 'table_feast', f: 'checker' },
+    altar: { p: 'glutcave', s: ['#2c2a14', '#504a24', '#86804a'], st: 'glutton', cf: 'butcherblock', gr: 'meathooks' },
+  },
+  envy: {
+    cloth: ['#14503a', '#24805a', '#50b888'], sign: ['..##..', '..##..', '.####.', '######', '######', '.####.'],
+    shop: { p: 'ahnengruft', w: ['shelf', 'coffin', 'crate_broken', 'bookpile'], c: ['skulls', 'urn'], l: 'candles', b: 'bench', f: 'planks' },
+    altar: { p: 'styxtower', s: ['#10281e', '#22483a', '#44806a'], st: 'statue_demon_jade', ca: 'candles' },
+  },
+  sloth: {
+    cloth: ['#24507a', '#3c7cb0', '#78b8e8'], sign: ['#.##.#', '.####.', '##..##', '##..##', '.####.', '#.##.#'],
+    shop: { p: 'glutlarder', w: ['shelf', 'crystal', 'crates', 'barrels'], c: ['crate', 'sacks'], l: 'lantern', b: 'crystal', f: 'planks' },
+    altar: { p: 'kristallhoehle', s: ['#203448', '#3c607c', '#84b4d0'], st: 'statue_broken_marble', ca: 'crystal', gr: 'stalagmite', br: 'lantern' },
+  },
+  abyss: {
+    cloth: ['#2a1450', '#4a2888', '#8458d0'], sign: ['......', '.####.', '##..##', '#.##.#', '##..##', '.####.'],
+    shop: { p: 'verderbnis', w: ['shelf', 'statue_demon_obsidian', 'bookpile', 'crystal'], c: ['skulls', 'bones'], l: 'violetfire', b: 'bookpile', f: 'marble' },
+    altar: { p: 'obsidianturm', s: ['#1a1028', '#32204e', '#5e3e90'], st: 'statue_demon_obsidian', ca: 'cauldron_violet', gr: 'violetfire', br: 'brazier_violet' },
+  },
+};
+ 
+for (const k in QUIET)
+  for (const t of ['shop', 'altar'])
+    BMD_PALS['ruhe_' + t + '_' + k] = Object.assign({}, BMD_PALS[QUIET[k][t].p], { carpet: [mixQ(QUIET[k].cloth[0], 0.12), mixQ(QUIET[k].cloth[1], 0.18)] });
+function mixQ(c, t) {
+  return '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
+}
+function quietHome(rm) {
+  if (FEAT.tower || (rm.type != 'shop' && rm.type != 'altar')) return;
+  const k = (BIOMES[FEAT.bio] || BIOMES.crypt).k, Q = QUIET[k] && QUIET[k][rm.type];
+  if (!Q) return;
+  rm.pal = 'ruhe_' + rm.type + '_' + k;
+  for (const key in rm.props) {
+    const o = rm.props[key], [x, y] = key.split(',').map(Number);
+    if (rm.type == 'altar') {
+      const n = o.startsWith('statue_demon') ? Q.st : { coffin: Q.cf, cauldron: Q.ca, tombstone: Q.gr, brazier: Q.br }[o];
+      if (n) rm.props[key] = n;
+    } else if (y < 2 || o == 'table' || o == 'standside') continue; 
+    else if (o == 'lantern' || o == 'candelabra') rm.props[key] = Q.l;
+    else if (o == 'bench') rm.props[key] = Q.b;
+    else if (y == 2) rm.props[key] = Q.w[((x < 15 ? x - 4 : 26 - x + 4) >> 1) & 3];
+    else rm.props[key] = Q.c[x + y & 1];
+  }
+  if (rm.type == 'shop' && Q.f != 'planks') for (const key in rm.fpat) if (rm.fpat[key] == 'planks') rm.fpat[key] = Q.f;
+}
+ 
+const QPIC = {};
+const quietOf = () => (FEAT.tower ? null : QUIET[bioOf().k]);
+function quietPic(name, im) {
+  const Q = quietOf();
+  if (!Q) return im;
+  const id = name + bioOf().k;
+  if (QPIC[id]) return QPIC[id];
+  const c = document.createElement('canvas');
+  c.width = im.width;
+  c.height = im.height;
+  const q = c.getContext('2d');
+  q.drawImage(im, 0, 0);
+  const D = q.getImageData(0, 0, c.width, c.height), a = D.data,
+    rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+    from = (name == 'altar' || name == 'plinth' ? BLOODST : ['#7a1626', '#a8263a', '#d8485a']).map(rgb),
+    to = (name == 'altar' || name == 'plinth' ? QUIET[bioOf().k].altar.s : Q.cloth).map(rgb);
+ 
+  for (let i = 0; i < a.length; i += 4) {
+    if (!a[i + 3]) continue;
+    let b = -1, bd = 34;
+    from.forEach((f, j) => {
+      const s = (a[i] + a[i + 1] + a[i + 2]) / (f[0] + f[1] + f[2]), d = Math.abs(a[i] - f[0] * s) + Math.abs(a[i + 1] - f[1] * s) + Math.abs(a[i + 2] - f[2] * s) + Math.abs(s - 1) * 90;
+      if (d < bd) (bd = d), (b = j);
+    });
+    if (b < 0) continue;
+    const s = (a[i] + a[i + 1] + a[i + 2]) / (from[b][0] + from[b][1] + from[b][2]);
+    for (let n = 0; n < 3; n++) a[i + n] = Math.min(255, to[b][n] * s);
+  }
+  q.putImageData(D, 0, 0);
+  if (name == 'desk') {
+ 
+    const x0 = 27, y0 = 4;
+    for (let y = 0; y < 8; y++) for (let x = -1; x < 7; x++) (q.fillStyle = Q.cloth[1]), q.fillRect(x0 + x, y0 + y - 1, 1, 1);
+    Q.sign.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch != '#') return;
+      q.fillStyle = y < 2 ? '#fff6c0' : y < 4 ? '#ffd35a' : '#c98a2a';
+      q.fillRect(x0 + x, y0 + y, 1, 1);
+    }));
+  }
+  return (QPIC[id] = c);
+}
+ 
+const RAST_BED = {};
+function rastBed(k) {
+  if (RAST_BED[k]) return RAST_BED[k];
+  const [c, d, l] = HK[k] || HK.kam, m = mixC(c, d, 0.55);
+  return (RAST_BED[k] = ol(mk(34, 17, (x, r) => {
+    r(m, 1, 2, 31, 13), r(d, 1, 13, 31, 2);
+    for (const i of [11, 18, 25]) r(d, i, 2, 2, 13), r(mixC(c, l, 0.3), i + 2, 2, 1, 11);
+    for (let j = 0; j < 13; j++) for (let i = 9; i < 32; i++) if (bedRnd(i, j, 71) > 0.86) r(d, i, 2 + j, 1, 1);
+    for (let j = 2; j < 15; j += 2) r(l, 32, j, 1, 1);
+ 
+    r('#b8ac94', 1, 2, 7, 13), r('#e2d8c0', 2, 3, 4, 10), r('#fff6e0', 2, 3, 2, 4), r('#8a7e68', 7, 3, 1, 11);
+  })));
+}
+const RAST_OWN = {
+ 
+  kam: (r) => {
+    r('#1c1820', 8, 9, 6, 19), r('#38323e', 8, 9, 2, 19), r('#c22036', 11, 10, 1, 5), r('#ff8a3a', 12, 14, 1, 5), r('#c22036', 11, 18, 1, 6), r('#ffd35a', 12, 15, 1, 2);
+    r('#6a4426', 10, 1, 2, 6), r('#a8784a', 10, 1, 1, 6), r('#8a8494', 4, 7, 14, 2), r('#c9c3d2', 4, 7, 14, 1), r('#c22036', 9, 0, 4, 2), r('#5a4632', 5, 26, 12, 3), r('#7c6246', 6, 26, 8, 1);
+  },
+ 
+  qt: (r) => {
+    r('#4a4e62', 2, 16, 18, 12), r('#7a8098', 2, 16, 18, 2), r('#343848', 2, 26, 18, 2), r('#a56bf0', 2, 20, 18, 2), r('#dcc4ff', 3, 20, 4, 1), r('#d8b04a', 9, 19, 4, 5), r('#fff6c0', 9, 19, 2, 1);
+    r('#8a8ea2', 7, 12, 8, 2), r('#8a8ea2', 6, 13, 2, 3), r('#8a8ea2', 14, 13, 2, 3), r('#b8bccc', 17, 6, 1, 10), r('#ff5a6a', 16, 3, 3, 3), r('#ffc0c8', 16, 3, 1, 1);
+  },
+ 
+  juno: (r) => {
+    for (const [x, y] of [[4, 9], [9, 7], [14, 10]]) r('#3f9a4a', x, y - 5, 1, 5), r('#6fd06a', x + 2, y - 6, 1, 6), r('#3f9a4a', x + 4, y - 4, 1, 4), r('#e8762a', x, y, 5, 9), r('#ffa85a', x, y, 2, 7), r('#b0501a', x + 3, y + 3, 2, 1);
+    r('#74482a', 1, 16, 20, 12), r('#a06b3e', 1, 16, 20, 2);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) r(i + j & 1 ? '#c08a54' : '#5a3620', 1 + i * 4, 18 + j * 2, 4, 2);
+    r('#4a2b18', 2, 26, 18, 2);
+  },
+ 
+  lux: (r) => {
+    r('#5a4632', 3, 24, 16, 4), r('#7c6246', 4, 24, 12, 1), r('#4a3320', 10, 12, 2, 13), r('#2f7a3c', 5, 14, 5, 3), r('#5fbe58', 5, 14, 4, 1), r('#2f7a3c', 12, 17, 6, 3), r('#5fbe58', 13, 17, 4, 1), r('#2f7a3c', 6, 20, 4, 2);
+    for (const [x, y, c] of [[8, 5, '#ff6a7a'], [2, 10, '#ffd35a'], [15, 11, '#f0a8ff']]) r(c, x, y + 2, 6, 2), r(c, x + 2, y, 2, 6), r('#fff6e0', x + 2, y + 2, 2, 2);
+  },
+ 
+  brutus: (r) => {
+    r('#8a7e68', 2, 24, 18, 4), r('#c8bca0', 2, 24, 18, 1), r('#7a3a1c', 4, 13, 12, 11), r('#a8562a', 5, 13, 9, 9), r('#d8884a', 6, 14, 4, 3), r('#5a2810', 5, 22, 10, 2);
+    r('#e8e0c8', 15, 10, 3, 5), r('#fff6e0', 16, 7, 4, 4), r('#e8e0c8', 14, 8, 3, 2), r('#e8e0c8', 1, 21, 6, 2), r('#fff6e0', 0, 20, 2, 4);
+  },
+};
+const RAST_PIC = {};
+const rastOwn = (k) => RAST_PIC[k] || (RAST_PIC[k] = ol(mk(22, 29, (x, r) => (RAST_OWN[k] || RAST_OWN.kam)(r))));
+function rastFloor(ox, oy) {
+  if (!rastHere()) return;
+  const o = DG.rast;
+  g.globalAlpha = Math.min(1, o.t / 0.5);
+  g.drawImage(rastBed(o.c), Math.round(o.x - ox + W / 2) - 76, Math.round(o.y - oy + H / 2) - 10);
+  g.globalAlpha = 1;
+}
+function rastThing(list, ox, oy) {
+  if (!rastHere()) return;
+  const o = DG.rast, x = Math.round(o.x - ox + W / 2) + 30, y = Math.round(o.y - oy + H / 2) - 13;
+  list.push([o.y - 13, () => {
+    const im = rastOwn(o.c);
+    shadow(x, y, 11, 3, 0.34 * Math.min(1, o.t / 0.5));
+    g.globalAlpha = Math.min(1, o.t / 0.5);
+    g.drawImage(im, x - (im.width >> 1), y - im.height + 2);
+    g.globalAlpha = 1;
+  }]);
+}
+ 
+ 
+ 
 const SLP_R = 48, 
   SLP = { dg: null, L: [] }; 
 Object.assign(BM_SIGN, { wake: ['..#..', '..#..', '..#..', '.....', '..#..'] });
@@ -24588,7 +24770,7 @@ function drawRoom(ox, oy) {
   drawDoors(X0, Y0);
   for (const z of VR) {
     if (z.rift) drawRift(X0 + z.rift[0], Y0 + z.rift[1], 0.45, BMD_PALS[z.pal]);
-    if (z.wisp) drawShrine(X0 + z.wisp.x, Y0 + z.wisp.y - (z.enc ? 24 : 0), z.wisp);
+    if (z.wisp) drawShrine(X0 + z.wisp.x, Y0 + z.wisp.y - (z.enc ? (z.enc.k == 'plates' ? 36 : 24) : 0), z.wisp);
     if (z.wisp && z.wisp.t < 1.5) drawAngel(X0 + z.wisp.x, Y0 + z.wisp.y - z.wisp.t * z.wisp.t * 60, P.t, 1 - z.wisp.t / 1.5);
     if (z.spring && !z.used) {
       g.save();
@@ -24606,7 +24788,7 @@ function drawRoom(ox, oy) {
           y = Y0 + s2.y;
         g.fillStyle = 'rgba(0,0,0,.35)';
         g.fillRect(x - 10, y + 5, 20, 4);
-        g.drawImage(PLINTH, Math.round(x) - 13, Math.round(y) - 2);
+        g.drawImage(quietPic('plinth', PLINTH), Math.round(x) - 13, Math.round(y) - 2);
         if (s2.taken) continue;
         const I = offerInfo(s2.o),
           b = Math.round(Math.sin(P.t * 3 + s2.x) * 1.5);
@@ -24634,7 +24816,7 @@ function drawRoom(ox, oy) {
           y = Y0 + s2.y;
         g.fillStyle = 'rgba(0,0,0,.35)';
         g.fillRect(x - 9, y + 5, 18, 4);
-        g.drawImage(CRATE, Math.round(x) - 13, Math.round(y) - 1);
+        g.drawImage(quietPic('crate', CRATE), Math.round(x) - 13, Math.round(y) - 1);
         if (s2.sold) continue;
         const im = s2.k == 'act' ? actIcon(s2.ak) : s2.k == 'heal' || s2.k == 'heart' ? LOOT.heart : s2.k == 'level' ? LOOT.chest : s2.k == 'swap' ? null : LOOT[s2.k] || PKS[s2.k],
           near = s2 === tipOf,
@@ -24998,16 +25180,86 @@ function drawWaves(ox, oy) {
     if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a);
   }
 }
+ 
 const MM_IC = {
-  boss: ['#ff3a3a', ['#..#', '.##.', '####', '.##.']],
-  shop: ['#7dff8a', ['.##.', '#...', '..##', '.##.']],
-  mini: ['#c084fc', ['#.#.', '####', '####', '.##.']],
-  altar: ['#ff4d4d', ['#..#', '.##.', '.##.', '####']],
-  fountain: ['#4ab0ff', ['..#.', '.##.', '####', '.##.']],
-  elite: ['#ff9a4d', ['#..#', '.##.', '.##.', '#..#']],
-  check: ['#fff6c8', ['.##.', '#..#', '.##.', '.##.']],
-  cage: ['#7dd3fc', ['####', '#.#.', '#.#.', '####']],
+  boss: ['#ff3a3a', ['#...#', '#####', '#.#.#', '#####', '.#.#.']],
+  shop: ['#7dff8a', ['.###.', '..#..', '.###.', '#####', '.###.']],
+  mini: ['#c084fc', ['#####', '##.##', '#...#', '.#.#.', '..#..']],
+  altar: ['#ff4d4d', ['#####', '#####', '.###.', '..#..', '.###.']],
+  fountain: ['#4ab0ff', ['..#..', '.###.', '#####', '#####', '.###.']],
+  elite: ['#ff9a4d', ['#...#', '.#.#.', '..#..', '.#.#.', '#...#']],
+  check: ['#fff6c8', ['..#..', '.###.', '..#..', '.###.', '.###.']],
+  cage: ['#7dd3fc', ['.###.', '#.#.#', '#.#.#', '#.#.#', '#####']],
 };
+ 
+const MAPIC = {};
+(() => {
+ 
+  const P0 = { W: '#ffffff', Y: '#ffe14d', g: '#c8922c', K: '#1a0e1e', N: '#565668', S: '#a8b0c0', w: '#e4eaf4', b: '#7a4a2a', B: '#a86a3a' };
+  const SRC = {
+    boss: [
+      { o: '#ff8a7a', m: '#f03a3a', d: '#a01a2a', h: '#e8d8b8', i: '#a08a68' },
+      ['h.........h', 'hh.......hh', 'ihommmmmdhi', '.iommmmmdi.', '..ommmmmd..', '..mKKmKKd..', '..mKYmYKd..', '..mmmKmmd..', '...mmmmd...', '...mKmKd...', '...m.m.d...'],
+      ['h.............h', 'hh...........hh', 'hh...........hh', 'ihh.ooommmm.hhi', '.ihoommmmmmmhi.', '..iommmmmmmdi..', '..ommmmmmmmmd..', '..omKKKmKKKmd..', '..mmKYKmKYKmd..', '..mmKKKmKKKmd..', '..dmmmmKmmmdd..', '...dmmKKKmdd...', '....mmmmmmd....', '....mKmKmKd....', '....d.m.m.d....'],
+    ],
+    shop: [
+      { o: '#a8ffb0', m: '#4cc862', d: '#2a8444' },
+      ['...o.m.d...', '...omomd...', '....YYg....', '...omomd...', '..oommmmd..', '.oommmmmmd.', '.ommYYgmmd.', '.ommYWgmmd.', '.ommYggmmd.', '.mmmmmmmdd.', '..ddddddd..'],
+      ['....oo.mm.d....', '....oommmmd....', '.....ommmd.....', '....YYYYggg....', '.....ommmd.....', '...ooommmmmd...', '..oommmmmmmmd..', '.oommmYYYmmmmd.', '.ommmYWYYgmmmd.', '.ommmYYgYgmmmd.', '.ommmYYgYgmmmd.', '.ommmYYYggmmdd.', '.mmmmmgggmmmdd.', '..dmmmmmmmddd..', '...ddddddddd...'],
+    ],
+    mini: [
+      { o: '#e4c4ff', m: '#a85cf0', d: '#6a30a8' },
+      ['.....o.....', '.ooo.o.ddd.', '.ommmmmmmd.', '.ommmYmmmd.', '.ommYWYmmd.', '.omYWYYgmd.', '.ommYYgmmd.', '..ommgmmd..', '..ommmmmd..', '...ommmd...', '.....d.....'],
+      ['.......o.......', '.oooo.ooo.dddd.', '.ommmoommdmmmd.', '.ommmmmYmmmmmd.', '.ommmmYYgmmmmd.', '.ommmYWYYgmmmd.', '.ommYWYYYYgmmd.', '.ommmYYYYgmmmd.', '..ommmYYgmmmd..', '..ommmmgmmmmd..', '...ommmmmmmd...', '....ommmmmd....', '.....ommmd.....', '.......d.......'],
+    ],
+    altar: [
+      { o: '#ff9a8a', m: '#e82a3a', d: '#8a1426' },
+      ['.....m.....', '..Y.mm..g..', '.YommommmY.', '.YYmmmmmgg.', '.YWYYYYggg.', '..YWYYYgg..', '...YYYgg...', '.....Y.....', '.....Y.....', '....YYg....', '..YYYYggg..'],
+      ['.......m.......', '......ommd.....', '......ommd.....', '.Y.....dd....g.', '.YYommmmmmmdgg.', '.YWoommmmmddgg.', '.YWYYYYYYYYggg.', '.YYWYYYYYYYggg.', '..YYWYYYYYggg..', '...YYYmdYggg...', '....YYYYggg....', '......YYg......', '......YYg......', '.....YYYgg.....', '...YYYYYgggg...'],
+    ],
+    fountain: [
+      { o: '#c8ecff', m: '#3aa0ff', d: '#1e5cc0' },
+      ['.....o.....', '.....m.....', '....omm....', '....omm....', '...ommmm...', '..oWmmmmd..', '..oWmmmmd..', '..oWmmmmd..', '..ommmmdd..', '...mmmdd...', '....ddd....'],
+      ['.......o.......', '.......m.......', '......omm......', '......omm......', '.....ommmm.....', '.....ommmm.....', '....ommmmmd....', '...ommmmmmmd...', '...oWmmmmmmd...', '..ooWmmmmmmmd..', '..ooWWmmmmmdd..', '..omWWmmmmmdd..', '...mmmmmmmdd...', '....mmmmddd....', '.....ddddd.....'],
+    ],
+    elite: [
+      { o: '#ffc07a', m: '#ff8a2a', d: '#b04a12' },
+      ['w.........w', 'wS.......wS', '.wS.....wS.', '..wS...wS..', '...wS.wS...', '....wwS....', '.m..SwS..m.', '.mmwS.wSmm.', '..mm...mm..', '.b.mm.mm.b.', 'b.........b'],
+      ['ww...........ww', 'wwS.........wwS', '.wwS.......wwS.', '..wwS.....wwS..', '...wwS...wwS...', '....wwS.wwS....', '.....wwwwS.....', '......wwS......', '.m...wwwwS...m.', '.om.wwS.wwS.mm.', '..omwS...wSmd..', '...omm...mmd...', '..Bb.md.md.Bb..', '.Bb.........Bb.', 'gb...........gb'],
+    ],
+    check: [
+      { o: '#ffffff', m: '#f0e4b8', d: '#b8a070', F: '#ff9a2a' },
+      ['.....F.....', '....FY.....', '....YWF....', '....FYF....', '.....K.....', '....omd....', '....omd....', '....omd....', '.Y..omd..g.', '.YYYYYYggg.', '...YYYgg...'],
+      ['.......F.......', '......FF.......', '......FYF......', '.....FYWYF.....', '.....FYWYF.....', '......FYF......', '.......K.......', '.....oommd.....', '.....ommmd.....', '.....oommd.....', '.....ommmd.....', '.Y...ommmd...g.', '.YY..ommmd..gg.', '..YYYYYYYgggg..', '....YYYYggg....'],
+    ],
+    cage: [
+      { o: '#d4f2ff', m: '#6ac8f8', d: '#2e7cb0' },
+      ['.....o.....', '....o.d....', '.....m.....', '...oommd...', '..o.o.m.d..', '..o.o.m.d..', '..o.o.m.d..', '..o.o.m.d..', '..o.o.m.d..', '.oommmmmdd.', '.ddddddddd.'],
+      ['......oo.......', '.....o..d......', '......od.......', '....ooommmd....', '...oommmmmmd...', '..oo..o.m..dd..', '..o...o.m...d..', '..o...o.m...d..', '..ommmmmmmmmd..', '..o...o.m...d..', '..o...o.m...d..', '..o...o.m...d..', '..o...o.m...d..', '.oommmmmmmmmdd.', '.ddddddddddddd.'],
+    ],
+    chest: [{}, ['...........', '..BBBBBBb..', '.BBBBBBBbb.', '.BbBBBBbbb.', '.gYYYYYYgg.', '.BBBYWgBbb.', '.BBBYggBbb.', '.BBBBBBBbb.', '.BbBBBBbbb.', '.gYYYYYYgg.', '...........']],
+    heal: [{ o: '#ffb4c0', m: '#ff5068', d: '#b0243c' }, ['...........', '..mm...mm..', '.oommmmmmd.', '.oWmmmmmmd.', '.oWmmmmmmd.', '.ommmmmmdd.', '..mmmmmdd..', '...mmmdd...', '....mdd....', '.....d.....', '...........']],
+    wisp: [{ o: '#d8fff0', m: '#5ae8b0', d: '#2a9470' }, ['.....o.....', '.....o.....', '....omd....', '....oWd....', '..oooWmdd..', 'oommWWWmmdd', '..oomWmdd..', '....oWd....', '....omd....', '.....d.....', '.....d.....']],
+    enc: [{ o: '#ffc8ec', m: '#ff7ad0', d: '#b03a88' }, ['...ommmm...', '..ommmmmd..', '..om..mmd..', '......mmd..', '.....mmd...', '....ommd...', '....omd....', '....omd....', '...........', '....omd....', '....omd....']],
+  };
+  const paint = (rows, pal) => {
+    const n = rows.length,
+      c = document.createElement('canvas');
+    c.width = c.height = n + 2;
+    const G = c.getContext('2d'),
+      on = (x, y) => rows[y] && pal[rows[y][x]];
+    for (let y = -1; y <= n; y++)
+      for (let x = -1; x <= n; x++) {
+        const q = on(x, y) || ((on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) && '#0d0a1a');
+        if (q) ((G.fillStyle = q), G.fillRect(x + 1, y + 1, 1, 1));
+      }
+    return c;
+  };
+  for (const k in SRC) {
+    const [p, ...a] = SRC[k];
+    MAPIC[k] = a.map((r) => paint(r, Object.assign({}, P0, p)));
+  }
+})();
  
 const mapKind = (r) => (r.cage && !r.cage.free ? 'cage' : MM_IC[r.type] ? r.type : r.type == 'start' ? 'start' : '');
  
@@ -25081,10 +25333,10 @@ function drawMinimap() {
  
     if (col && !cur && ch >= 5) {
       const ix = X(rm.cells[0][0]) + (cw >> 1) - 2,
-        iy = Y(rm.cells[0][1]) + ((ch - 4) >> 1);
+        iy = Y(rm.cells[0][1]) + ((ch - 5) >> 1);
       g.fillStyle = '#0d0a1a';
       MM_IC[k][1].forEach((row, j) => {
-        for (let i = 0; i < 4; i++) if (row[i] == '#') g.fillRect(ix + i, iy + j, 1, 1);
+        for (let i = 0; i < 5; i++) if (row[i] == '#') g.fillRect(ix + i, iy + j, 1, 1);
       });
     }
  
@@ -35212,6 +35464,40 @@ function brutAxe(w) {
     half = Math.min(Math.PI, 1.1 + 0.06 * L),
     d = axeD(L) * B('axe');
   w.nw = (w.nw | 0) + 1;
+  brutBlow(rad, a, half, d);
+ 
+  w.ec = pl('multi') | 0;
+  w.et = 0.2;
+  if (w.evo || w.nw % (4 - (tk('axeQuake') ? 1 : 0)) == 0) brutQuake(P.x + Math.cos(a) * 26, P.y + 7 + Math.sin(a) * 26, w.evo ? 2 : 1 + (L >= 5 ? 1 : 0), d * 0.55);
+  w.sw = { a, r: rad, h: half, t: 0.24, m: 0.24 };
+  P.swT = 0.26;
+  P.swA = a;
+  P.af = Math.cos(a) >= 0 ? 1 : -1;
+  snd('axe_b');
+  w.cd = axeC(L) * haste();
+  return true;
+}
+ 
+function brutEcho(w) {
+  const o = w.sw || w.eo;
+  if (!o || draOn()) return void (w.ec = 0);
+  let t = null, b = 1e9;
+  for (const e of E) {
+    if (!e.a || e.dy || e.under) continue;
+    const l = Math.hypot(e.x - P.x, e.y - P.y);
+    if (l > o.r + e.r) continue;
+    const q = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - P.y, e.x - P.x) - o.a), Math.cos(Math.atan2(e.y - P.y, e.x - P.x) - o.a))), v = l + (q <= o.h ? 200 : 0);
+    if (v < b) (b = v), (t = e);
+  }
+  w.ec--;
+  w.et = 0.2;
+  if (!t) return;
+  const a = Math.atan2(t.y - P.y, t.x - P.x);
+  brutBlow(o.r, a, o.h, axeD(w.lv) * B('axe') * 0.5);
+  w.sw = { a, r: o.r, h: o.h, t: 0.2, m: 0.2, ec: 1 };
+  snd('axe_b', null, null, 0.55);
+}
+function brutBlow(rad, a, half, d) {
   for (const e of E) {
     if (!e.a || e.dy) continue;
     const dx = e.x - P.x, dy = e.y - P.y, l = Math.hypot(dx, dy) || 1;
@@ -35223,14 +35509,6 @@ function brutAxe(w) {
     hitE(e, tk('axeExec') && !e.boss && e.hp < e.mhp * 0.25 ? Math.max(d, e.hp * 4) : d, 'axe', (dx / l) * k, (dy / l) * k);
   }
   breakNear(P.x, P.y, rad, a, half);
-  if (w.evo || w.nw % (4 - (tk('axeQuake') ? 1 : 0)) == 0) brutQuake(P.x + Math.cos(a) * 26, P.y + 7 + Math.sin(a) * 26, w.evo ? 2 : 1 + (L >= 5 ? 1 : 0), d * 0.55);
-  w.sw = { a, r: rad, h: half, t: 0.24, m: 0.24 };
-  P.swT = 0.26;
-  P.swA = a;
-  P.af = Math.cos(a) >= 0 ? 1 : -1;
-  snd('axe_b');
-  w.cd = axeC(L) * haste();
-  return true;
 }
 function brutEye(w) {
   if (draOn()) return false;
@@ -35378,7 +35656,8 @@ function brutUpd(dt) {
   for (let i = QUAKES.length - 1; i >= 0; i--) if ((QUAKES[i].t += dt) > 0.5) QUAKES.splice(i, 1);
   if (CHAR != 'brutus') return;
   for (const w of P.wp) {
-    if (w.id == 'axe' && w.sw && (w.sw.t -= dt) <= 0) w.sw = null;
+    if (w.id == 'axe' && w.ec > 0 && (w.et -= dt) <= 0) brutEcho(w);
+    if (w.id == 'axe' && w.sw && (w.sw.t -= dt) <= 0) (w.eo = w.sw), (w.sw = null);
     if (w.id != 'eye' || !(w.bm > 0)) continue;
     if (draOn()) { w.bm = 0; continue; }
     w.bm -= dt;
@@ -35468,7 +35747,7 @@ function brutGround(ox, oy) {
 function brutAir(ox, oy) {
   if (CHAR != 'brutus') return;
   for (const w of P.wp) {
-    if (w.id == 'axe' && w.sw) drawSlash(ox, oy, w.sw, w.evo ? [HK.brutus[1], HK.brutus[0]] : ['#6a7488', '#c8d4e4']);
+    if (w.id == 'axe' && w.sw) drawSlash(ox, oy, w.sw, w.sw.ec ? [HK.brutus[1], HK.brutus[2]] : w.evo ? [HK.brutus[1], HK.brutus[0]] : ['#6a7488', '#c8d4e4']);
     if (w.id != 'eye' || !(w.bm > 0)) continue;
     const y0 = P.y - EYE_Y, wide = (1 + tk('eyeWide')) * (w.evo ? 1.4 : 1) * Math.min(1, w.bm * 8);
     for (const o of eyeBeams(w)) {
@@ -36302,6 +36581,7 @@ function draw() {
   towerWindow(ox, oy);
   kfDraw(ox, oy);
   encFloor(ox, oy);
+  rastFloor(ox, oy);
   fmGround(ox, oy);
   echGround(ox, oy);
   dashFloor(ox, oy);
@@ -36338,6 +36618,7 @@ function draw() {
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
   rastSorted(list, ox, oy);
+  rastThing(list, ox, oy);
   sleepSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
@@ -36814,7 +37095,7 @@ const ITEMS = [
   { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15% Schaden'], p: 130 },
   { k: 'thorns', ic: 'thorns', n: ['Thorn Crown', 'Dornenkrone'], d: ['When hit: thorn burst', 'Bei Treffer: Dornenring'], p: 140 },
   { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Run aufstehen'], p: 220 },
-  { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], d: ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)'], p: 180 },
+  { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], get d() { return CHAR == 'brutus' ? ['Every axe blow echoes', 'Jeder Axthieb hallt nach'] : ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)']; }, p: 180 },
   { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12% der Kills explodieren'], p: 120 },
 ];
  
@@ -39078,12 +39359,6 @@ const LEFT_N = {
   wisp: ['#9affd0', ['blessing', 'Segen']],
   enc: ['#ff9ad8', ['encounter', 'Begegnung']],
 };
-const LEFT_IC = {
-  chest: ['.######.', '########', '###..###', '########', '#.####.#', '########'],
-  heal: ['.##..##.', '########', '########', '.######.', '..####..', '...##...'],
-  wisp: ['...##...', '..####..', '.######.', '.######.', '..####..', '...##...'],
-  enc: ['..####..', '.##..##.', '....##..', '...##...', '........', '...##...'],
-};
 function mapOpen() {
   if (PRAC) return pracNext();
   if (st != 'play' || !DG || !ROOM || TRANS || INTRO) return;
@@ -39181,13 +39456,20 @@ function mapGo(rm) {
   MAPV.on = 0;
   st = 'play';
 }
-function mapSign(ic, x, y, col) {
-  g.fillStyle = '#07050e';
-  g.fillRect(x - 2, y - 2, 12, 10);
-  g.fillStyle = col;
-  ic.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) if (row[i] == '#') g.fillRect(x + i, y + j, 1, 1);
-  });
+const mapSign = (q, x, y) => g.drawImage(MAPIC[q][0], x, y);
+ 
+function mapMark(k, cx, cy, big, done) {
+  const im = MAPIC[k][big ? 1 : 0],
+    x = cx - (im.width >> 1),
+    y = cy - (im.height >> 1);
+  if (done) g.globalAlpha = 0.5;
+  g.drawImage(im, x, y);
+  g.globalAlpha = 1;
+  if (!done) return;
+  for (const [col, o] of [['#0d0a1a', 1], ['#7dff8a', 0]]) {
+    g.fillStyle = col;
+    for (const [a, b] of [[0, 2], [1, 3], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]]) g.fillRect(x + im.width - 7 + a - o, y + im.height - 6 + b - o, 1 + 2 * o, 2 + 2 * o);
+  }
 }
  
 const HEADCUT = {
@@ -39291,18 +39573,17 @@ function drawKarte() {
     const [gx, gy] = r.cells[0],
       cx = X(gx * RW0 + RW0 / 2),
       cy = Y(gy * RH + RH / 2),
-      ic = MM_IC[r.cage && !r.cage.free ? 'cage' : r.type];
-    if (ic && r !== CUR) {
-      g.fillStyle = '#07050e';
-      g.fillRect(cx - 6, cy - 6, 12, 12);
-      g.fillStyle = ic[0];
-      ic[1].forEach((row, j) => {
-        for (let i = 0; i < 4; i++) if (row[i] == '#') g.fillRect(cx - 4 + i * 2, cy - 4 + j * 2, 2, 2);
-      });
-      const w = tl(MAP_WORD[r.cage && !r.cage.free ? 'cage' : r.type]);
-      if (RH * s > 34 && RW0 * s >= w.length * 8 + 4) T(w, cx, cy + 16, 8, ic[0], 'center');
+      k = MM_IC[mapKind(r)] ? mapKind(r) : '',
+      big = RH * s >= 30,
+      L = leftIn(r),
+      row = !big && k && r !== CUR ? L.length : 0; 
+    if (k && r !== CUR) {
+      const w = tl(MAP_WORD[k]),
+        nm = RH * s > 34 && RW0 * s >= w.length * 8 + 4;
+      mapMark(k, cx - row * 7, cy - (nm ? 5 : 0), big, mapDone(r));
+      if (nm) T(w, cx, cy + 16, 8, MM_IC[k][0], 'center');
     } else if (!r.visited) T('?', cx, cy + 4, 8, UC('#6a6488'), 'center');
-    leftIn(r).forEach((q, i) => mapSign(LEFT_IC[q], X((gx + 1) * RW0) - 13 - i * 13, Y(gy * RH) + 4, LEFT_N[q][0]));
+    L.forEach((q, i) => (row ? mapSign(q, cx - row * 7 + 8 + i * 14, cy - 6) : mapSign(q, X((gx + 1) * RW0) - 16 - i * 14, Y(gy * RH) + 3)));
     const go = can && r !== CUR && (r.visited || !!mapDoor(r));
     if (go || padOn) {
  
@@ -39322,13 +39603,13 @@ function drawKarte() {
   if (hot) {
     T(hot === CUR || hot.visited || MM_IC[hot.type] ? mapName(hot) : _('UNKNOWN', 'UNBEKANNT'), 24, 316, 8, (hot.seen && ROOM_COL[hot.type]) || '#e4dcf4');
     let x = 200;
-    for (const q of leftIn(hot)) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
+    for (const q of leftIn(hot)) (mapSign(q, x - 2, 306), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
     const t = hot === CUR ? _('You are here', 'Du bist hier') : !hot.visited && !mapDoor(hot) ? _('Not explored', 'Nicht erkundet') : can && !hot.visited ? (padOn ? pn('A') : touch ? _('Tap', 'Tippen') : _('Click', 'Klick')) + _(': go to its door', ': bis vor die Tür') : can ? (padOn ? pn('A') + _(': go there', ': hingehen') : touch ? _('Tap: go there', 'Tippen: hingehen') : _('Click: go there', 'Klick: hingehen')) : _('Not now', 'Gerade nicht');
     T(t, W - 24, 316, 8, can && (hot.visited || mapDoor(hot)) && hot !== CUR ? '#ffe14d' : '#8d99ae', 'right');
   } else if (all.length) {
     T(_('LEFT BEHIND', 'LIEGT NOCH DA'), 24, 316, 8, '#8d99ae');
     let x = 150;
-    for (const q of all) (mapSign(LEFT_IC[q], x, 309, LEFT_N[q][0]), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
+    for (const q of all) (mapSign(q, x - 2, 306), T(tl(LEFT_N[q][1]), x + 14, 316, 8, LEFT_N[q][0]), (x += 28 + tl(LEFT_N[q][1]).length * 8));
   } else T(can ? _('Choose a room to go there at once', 'Wähle einen Raum, um sofort hinzugehen') : _('No quick way while something is going on here', 'Kein schneller Weg, solange hier etwas los ist'), W / 2, 316, 8, '#8d99ae', 'center');
   btn(W / 2 - 90, 330, 180, 24, () => ((MAPV.on = 0), (st = 'play')), touch || padOn ? _('BACK', 'ZURÜCK') : _('BACK (M)', 'ZURÜCK (M)'), '#ffe14d', 'play');
 }
