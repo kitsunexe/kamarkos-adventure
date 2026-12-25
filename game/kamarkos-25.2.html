@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.0</title>
+<title>Kamarkos' Adventures 25.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9526,7 +9526,9 @@ function encSetup() {
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
     K0 = FEAT.gv >= 25 ? ['cake', 'ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 24 ? ['ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 23 ? ['shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 22 ? ['spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
     K = avPick(K0, 'e', (k) => k, 3);
-  for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
+ 
+  const N = FEAT.gv >= 26 ? (Math.floor(h01(h % 9973, DG.fl, 83) * 100) < 35 ? 1 : 0) : h % 10 < 3 ? 2 : 1;
+  for (let i = 0; i < Math.min(C.length, N); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
 function encRoomSpot(z) {
  
@@ -13427,10 +13429,10 @@ function toySpots(rm, n, gap, want) {
 }
 function toyStart(rm) {
   rm.toy = null;
-  if (rm.type != 'arena' || !DG || PRAC || rm.env || (rm.plan && !TOY_PLAN[rm.plan])) return;
+  if (rm.type != 'arena' || !DG || PRAC || rm.env || rm.plan) return; 
   if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
   const h = toyNum(rm, 100);
-  if (h >= (rm.plan ? 45 : 70)) return;
+  if (h >= 22) return;
   toyMake(rm, toyNum(rm, 97) % 3 == 0 ? 'prism' : (TOY_OF[bioOf().k] || TOY_OF.crypt)[h & 1]);
 }
 function toyMake(rm, k) {
@@ -13782,7 +13784,7 @@ function soulUpd(dt) {
     const px = P.x - s.x, py = P.y - s.y, pd = Math.hypot(px, py), over = !FIGHT;
     if (pd < 13) {
       SOULQ.splice(i, 1);
-      smashCharge(smashNeed() * 0.05);
+      smashCharge(smashNeed() * 0.03);
       spark(P.x, P.y, '#a8f0e0', 8);
       snd('soulGet', P.x, P.y);
       continue;
@@ -14459,7 +14461,7 @@ function envStart(rm) {
   rm.env = null;
   if (rm.type != 'arena' || rm.plan || !DG) return;
   if (DG.fl == 0 && !DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2)) return;
-  if ((rm.sw || []).some((s) => s.k == 'lever' && !s.on) || R() > 0.5) return;
+  if ((rm.sw || []).some((s) => s.k == 'lever' && !s.on) || R() > 0.22) return;
   envMake(rm, ENV_OF[bioOf().k] || 'blade');
 }
 function envMake(rm, k) {
@@ -14887,7 +14889,7 @@ function fightPlan2(rm, waves) {
   if (rm.type != 'arena' || !DG) return waves;
  
   const done = DG.rooms.some((q) => q.type == 'arena' && q !== rm && q.st == 2);
-  if ((DG.fl == 0 && !done) || R() > (DG.fl == 0 ? 0.45 : 0.72)) return waves;
+  if ((DG.fl == 0 && !done) || R() > (DG.fl == 0 ? 0.2 : 0.3)) return waves;
   const can = shuffle(Object.keys(PLANS).filter((q) => !PLANS[q].tr && q != lastPlan && (PLANS[q].fl | 0) <= DG.fl && !(rm.dark && (q == 'quake' || q == 'rift')))),
     k = can.find((q) => !lastPlans.includes(q)) || can[0], 
     all = waves.flat(),
@@ -24342,7 +24344,7 @@ function evoScene(ox, oy) {
  
  
 const NEARM = { id: null, sh: [], fx: [], tx: 0, n: 0 },
-  NEAR_CH = 0.06;
+  NEAR_CH = 0.035;
  
 function nearPic(im) {
   const f = tint(im, hc(2)), c = document.createElement('canvas'), x = c.getContext('2d');
@@ -25010,7 +25012,8 @@ const ULT_IN = 0.95,
     lux: { n: ['WILD HUNT', 'WILDE JAGD'], d: ['A herd of forest spirits tramples through the room', 'Eine Herde Waldgeister trampelt durch den Raum'], t: 4.6 },
     brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Eats the dragon heart, becomes a dragon that swallows small foes', 'Isst das Drachenherz und wird zum Drachen, der Kleine verschlingt'], t: 5.6 },
   };
-const smashNeed = () => 900 * (DG ? fm() : 1);
+const ULT_NEED = [1.25, 1.7, 2.9, 3.9];
+const smashNeed = () => 900 * (DG ? fm() * ULT_NEED[Math.min(3, DG.fl)] : 1);
 const ultOn = () => !!(ULT && ULT.P === P && ULT.t >= ULT_IN);
 const ultDur = () => ULT_D[CHAR].t * (1 + tk('smashR'));
 const ultDmg = (f) => (45 + 10 * powL()) * (1 + tk('smashD')) * f;
@@ -25086,7 +25089,7 @@ function ultStep(dt) {
  
   if (!ultFoes().length && !U.end && !PB.length) {
     if ((U.idle = (U.idle || 0) + dt) > 0.8 && U.k < U.m - 0.8) {
-      P.sm = Math.min(0.5, 0.6 * (1 - U.k / U.m));
+      P.sm = Math.min(0.25, 0.3 * (1 - U.k / U.m));
       U.m = U.k + 0.45;
       U.end = 1;
     }
@@ -25519,7 +25522,7 @@ function ultScene() {
     heroAt(im, X, by, S, true);
     if (dr) draMist(X, y0 + 60, t);
     const s2 = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 0.12) / 0.26)), 3), tx = Math.round(W + 260 - 500 * s2 - t * 16) + 30;
-    g.drawImage(ULT_IC[ULT.h], tx - 176, y0 + 40, ULT_IC[ULT.h].width * 3, ULT_IC[ULT.h].height * 3);
+    g.drawImage(ufSym(ULT.h, 26), tx - 178, y0 + 38, 60, 60);
     T(tl(D.n), tx - 116, y0 + 70, 24, '#fff');
     T(tl(CHARS[ULT.h].n && CHARS[ULT.h].n.map ? CHARS[ULT.h].n : [CHARS[ULT.h].n, CHARS[ULT.h].n]), tx - 116, y0 + 86, 8, C[2]);
   }
@@ -25531,21 +25534,30 @@ function ultMenu() {
   if (ULTM.h != CHAR) (ULTM.h = CHAR), (ULTM.t0 = P.t);
   const u = (P.t - ULTM.t0) % 13, on = u > 7;
   box(33, 288, 26, 26, on ? hc(2) : '#5a4a8a', on ? mixC(hc(1), '#0d0a1a', 0.4) : 'rgba(13,10,26,.8)');
-  g.drawImage(ULT_IC[CHAR], 46 - (ULT_IC[CHAR].width >> 1), 301 - (ULT_IC[CHAR].height >> 1));
+  const im = ufSym(CHAR, 22);
+  g.drawImage(im, 46 - (im.width >> 1), 301 - (im.height >> 1));
   BTN.push({ x: 28, y: 286, w: 36, h: 30, fn: () => (ULTM.t0 = P.t - (on ? 0 : 7.01)) });
   return on;
 }
 function ultPause(x, y) {
-  g.drawImage(ULT_IC[CHAR], x, y + 1, ULT_IC[CHAR].width * 2, ULT_IC[CHAR].height * 2);
+  g.drawImage(ufSym(CHAR, 34), x, y);
   T(tl(ULT_D[CHAR].n), x + 44, y + 10, 8, hc(2));
   wrapIn(tl(ULT_D[CHAR].d), x + 44, y + 22, 33, '#8d99ae');
 }
  
 const ULTB = { p: 0, im: {} };
+function ultWeave(im, h) {
+  const C = [mixC(HK[h][1], '#0d0a1a', 0.45), mixC(HK[h][1], '#0d0a1a', 0.15), HK[h][1], mixC(HK[h][0], HK[h][1], 0.6)], w = im.width, H_ = im.height, c = mk(w, H_, (x) => x.drawImage(im, 0, 0)), x = c.getContext('2d'), D = x.getImageData(0, 0, w, H_).data;
+  for (let j = 0; j < H_; j++) for (let i = 0; i < w; i++) if (D[(j * w + i) * 4 + 3] > 128) (x.fillStyle = ufDot([C, 0.95 - (j / H_) * 0.75 + (h01(i >> 1, j >> 1, 5) - 0.5) * 0.12], i, j)), x.fillRect(i, j, 1, 1);
+  return c;
+}
 function ultBadge(h, S) {
   const k = h + S;
   if (ULTB.im[k]) return ULTB.im[k];
-  if (UI.cur) return (ULTB.im[k] = UI.badge(S, HK[h]));
+  if (UI.cur) {
+    const B = (ULTB.im[k] = UI.badge(S, HK[h]));
+    return (B.f = ultWeave(B.f, h)), B;
+  }
  
   const cut = Math.round(S * 0.29), shape = (c, m) => mk(S, S, (x, r) => { for (let j = m; j < S - m; j++) { const q = Math.max(0, cut - j, cut - (S - 1 - j)) + m; r(c, q, j, S - 2 * q, 1); } });
   return (ULTB.im[k] = { o: shape('#0d0a1a', 0), r: shape('#5a4a8a', 1), rf: shape(HK[h][2], 1), b: shape('#1a1230', 3), f: shape(HK[h][0], 3), d: shape(HK[h][1], 3) });
@@ -25859,96 +25871,109 @@ function treeUlt(k, N) {
 }
  
  
-const UFS = (() => {
-  const seg = (x, y, a, b, c, d) => { const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); return Math.hypot(x - a - u * (c - a), y - b - u * (d - b)); };
-  const poly = (x, y, P_) => { let k = false; for (let i = 0, j = P_.length - 1; i < P_.length; j = i++) { const [a, b] = P_[i], [c, d] = P_[j]; if (b > y != d > y && x < ((c - a) * (y - b)) / (d - b) + a) k = !k; } return k; };
-  const tone = (C, v) => C[Math.max(0, Math.min(C.length - 1, Math.floor(v * C.length)))];
  
-  const kam = (X, Y) => {
-    X *= 0.88, Y *= 0.88;
-    const u = (X - Y) * 0.7071, v = (X + Y) * 0.7071; 
-    if (u > -0.36 && u < 1.22) {
-      const w = u > 0.98 ? (1.22 - u) * 0.72 : 0.17;
-      if (Math.abs(v) < w) return Math.abs(v + 0.035 * Math.sin(u * 13)) < 0.045 && u < 1.08 ? '#ffb347' : v < -w + 0.055 ? '#6a4654' : v < 0 ? '#33202c' : '#1e121b';
+ 
+const UFS = (() => {
+  const seg = (x, y, a, b, c, d) => { const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); return [Math.hypot(x - a - u * (c - a), y - b - u * (d - b)), u]; };
+  const poly = (x, y, P_) => { let k = false; for (let i = 0, j = P_.length - 1; i < P_.length; j = i++) { const [a, b] = P_[i], [c, d] = P_[j]; if (b > y != d > y && x < ((c - a) * (y - b)) / (d - b) + a) k = !k; } return k; };
+  const FIRE = ['#47121f', '#7c2230', '#a5303d', '#d2481e', '#f0842c'], IRON = ['#17121a', '#241c28', '#3a303e', '#5a4e5c'], WOOD = ['#38241b', '#5c331b', '#875b3e', '#a97a52'], BONE = ['#5c4a3a', '#8a7458', '#b8a27c', '#ddcca4'],
+    MOON = ['#2c2848', '#48426c', '#6e6690', '#9a92b4', '#c8c0d2', '#e8e2e4'], DUSK = ['#2a1c4c', '#46307a', '#6a48a4'], BLUE = ['#1c3468', '#2f5698', '#5a86c4', '#94b4da'], STONE = ['#4a4a52', '#74747a', '#a4a29c', '#d2cebe'],
+    LEAF = ['#18301a', '#2f652b', '#45873e', '#62a556', '#86c274'], HEART = ['#2a1042', '#481c6c', '#6c2e98', '#9446c0', '#b878d4'], MEAT = ['#3a0f18', '#64202a', '#8e3438', '#b85a50'];
+ 
+  const kam = (X, Y, n) => {
+    (X *= 0.9), (Y *= 0.9);
+    const u = (X - Y) * 0.7071, v = (X + Y) * 0.7071;
+    if (u > -0.42 && u < 1.2) {
+      const w = u > 0.92 ? (1.2 - u) * 0.75 : 0.215 - (Math.abs(((u * 3.1 + 10) % 1) - 0.5) < 0.12 && v > 0 ? 0.06 : 0);
+      if (Math.abs(v) < w) return Math.abs(v + 0.02 + 0.03 * Math.sin(u * 11)) < 0.045 && u < 0.98 ? [['#a5303d', '#d2481e', '#ffb04a'], 0.95 - Math.abs(u - 0.2) * 0.75] : [IRON, v < -w + 0.075 ? 0.95 : 0.3 - v * 1.2];
     }
-    if (u > -0.5 && u <= -0.36 && Math.abs(v) < 0.42) return u > -0.42 ? '#ffe08a' : Math.abs(v) > 0.34 ? '#ffe08a' : '#c98a2c';
-    if (u > -0.92 && u <= -0.5 && Math.abs(v) < 0.08) return Math.floor(u * 14) & 1 ? '#8a4a30' : '#5a2c20';
-    if (Math.hypot(u + 1, v) < 0.13) return v < 0 ? '#ffe08a' : '#c98a2c';
-    if (u > -0.3 && u < 1.05) {
-      const s = v < 0 ? 0 : 0.5, q = (u + s * 0.3 + 0.3) * 2.5, f = q - Math.floor(q), h = 0.2 + (0.36 - 0.14 * u) * f * (f < 0.8 ? 1 : (1 - f) * 5);
-      if (Math.abs(v) < h) return tone(['#ffd36a', '#ff8a3a', '#f0443a', '#a81c38'], (Math.abs(v) - 0.17) / 0.32);
+    const h = seg(Math.abs(v), u, 0, -0.5, 0.34, -0.46), h2 = seg(Math.abs(v), u, 0.34, -0.46, 0.44, -0.22);
+    if (h[0] < 0.09 || h2[0] < 0.065) return [BONE, h2[0] < 0.065 ? 0.8 : v < 0 ? 0.55 : 0.3];
+    if (u > -0.96 && u <= -0.5 && Math.abs(v) < 0.09) return [WOOD, Math.floor(u * 13) & 1 ? 0.25 : 0.7];
+    if (Math.hypot(u + 1.04, v) < 0.14) return [BONE, 0.7 - v * 3];
+    if (u > -0.34 && u < 0.98) {
+      const q = (u + (v < 0 ? 0 : 0.17) + 0.34) * 2.3, f = q - Math.floor(q), t = 0.21 + (0.36 - 0.17 * u) * f * (f < 0.75 ? 1 : (1 - f) * 4);
+      if (Math.abs(v) < t) return [FIRE, 1.05 - (Math.abs(v) - 0.17) * 2.6 + (n - 0.5) * 0.3];
     }
     return null;
   };
  
-  const qt = (X, Y) => {
-    const x = X + 0.16, y = Y - 0.16, d = Math.hypot(x, y), R = 0.7;
+  const qt = (X, Y, n) => {
+    const x = X + 0.14, y = Y - 0.14, d = Math.hypot(x, y), R = 0.76;
     if (d < R) {
-      let v = 0.62 - (x + y) * 0.42;
-      for (const [a, b, r] of [[-0.24, -0.2, 0.18], [0.24, 0.02, 0.14], [-0.1, 0.32, 0.17], [0.16, -0.4, 0.1], [-0.48, 0.1, 0.09], [0.38, 0.36, 0.09]]) {
+      let v = 0.6 - (x + y) * 0.5 + (n - 0.5) * 0.2;
+      for (const [a, b, r] of [[-0.28, -0.2, 0.2], [0.24, 0.06, 0.17], [-0.14, 0.38, 0.16], [0.16, -0.44, 0.12], [-0.54, 0.16, 0.1]]) {
         const e = Math.hypot(x - a, y - b);
-        if (e < r) v -= x - a + y - b < -r * 0.3 ? 0.36 : 0.2; else if (e < r + 0.05 && x - a + y - b > 0) v += 0.16;
+        if (e < r) v -= x - a + y - b < -r * 0.2 ? 0.42 : 0.2; else if (e < r + 0.07 && x - a + y - b > 0) v += 0.2;
       }
-      return tone(['#5a4088', '#8060b4', '#ac90dc', '#d6c4f6', '#f8f0ff'], v);
+      return [MOON, v];
     }
     const u = (x - y) * 0.7071, w = (x + y) * 0.7071;
-    if (u > 0 && Math.abs(w) < 0.74) {
-      const L = 0.86 + 0.5 * Math.abs(Math.sin(w * 6.2 + 0.5)) * (1 - Math.abs(w) * 0.5);
-      if (u < L) return tone(['#dcc4ff', '#a56bf0', '#7440c0', '#4a2684'], (d - R) / (L - R + 0.12));
+    if (u > 0 && Math.abs(w) < 0.7) {
+      const L = 0.9 + 0.42 * Math.abs(Math.sin(w * 5.6 + 0.6)) * (1 - Math.abs(w) * 0.4);
+      if (u < L) return [DUSK, 0.9 - (d - R) * 2.2 + (n - 0.5) * 0.3];
     }
     return null;
   };
  
-  const juno = (X, Y, R) => {
-    for (const [a, b] of [[0, 0.16], [-0.62, -0.1], [0.62, -0.22]]) {
-      const x = X - Math.round(a * R) / R, y = Y - b - (a ? 0.1 : 0);
-      if (y > 0.42 && y < 0.8 && Math.abs(x) < (0.8 - y) * 0.6) return x < -0.02 ? '#ffffff' : x < 0.08 ? '#d4dcea' : '#98a4ba';
-      if (y > -0.5 && y <= 0.42 && Math.abs(x) < 0.062) return x < 0 ? '#e8b060' : '#a8692a';
+  const juno = (X, Y, n) => {
+    for (const [a, b, k] of [[0.02, 0.14, 0.04], [-0.6, -0.08, 0.14], [0.62, -0.16, -0.1]]) {
+      const y = Y - b, x = X - a - (y - 0.2) * k, l = Math.abs(x);
+      if (y > 0.36 && y < 0.8 && l < (0.8 - y) * 0.62) return [STONE, x < -0.03 ? 0.9 : 0.35 + (n - 0.5) * 0.4];
+      if (y > 0.26 && y <= 0.4 && l < 0.1) return [WOOD, 0.1];
+      if (y > -0.52 && y <= 0.4 && l < 0.075) return [WOOD, (x < 0 ? 0.95 : 0.4) - (Math.floor(y * 9) & 1 ? 0.2 : 0)];
       if (y > -0.98 && y < -0.3) {
-        const k = Math.abs(x), t = y - k * 0.6;
-        if (k < 0.055) return '#ffffff';
-        if (k < 0.23 && t > -0.98 && t < -0.42) return Math.floor((t + 2) * 7) & 1 && k > 0.12 ? '#1c4a9e' : x < 0 ? '#b4d4ff' : '#4a8cff';
+        const t = y - l * 0.6;
+        if (l < 0.06) return [WOOD, 0.85];
+        if (l < 0.25 && t > -0.98 && t < -0.44 && !(l > 0.16 && Math.abs(t + 0.7 + a * 0.1) < 0.05)) return [BLUE, (x < 0 ? 0.8 : 0.4) - (l > 0.17 ? 0.2 : 0) + (n - 0.5) * 0.3];
       }
     }
     return null;
   };
  
-  const lux = (X, Y) => {
+  const lux = (X, Y, n) => {
     const x = Math.abs(X), y = Y;
- 
-    if (Math.hypot((x - 0.17) / 0.7, y - 0.3) < 0.075) return '#0e2c18';
-    if (Math.hypot(x / 1.5, y - 0.84) < 0.1) return y < 0.8 ? '#2a5a3a' : '#0e2c18';
-    if (poly(x, y, [[-0.01, 0.02], [0.2, 0.04], [0.33, 0.2], [0.3, 0.42], [0.2, 0.64], [0.2, 0.86], [0.1, 0.97], [-0.01, 0.97]])) return x < 0.075 && y < 0.72 ? '#dcffe6' : y > 0.7 ? '#b0f0c0' : X < 0 ? (x > 0.24 ? '#3ccb6a' : '#7ae49c') : x > 0.2 ? '#1f8a48' : '#3ccb6a';
-    if (poly(x, y, [[0.26, 0.2], [0.42, 0.08], [0.76, 0.1], [0.6, 0.3], [0.32, 0.36]])) return y > 0.2 && x < 0.6 ? '#17703a' : '#3ccb6a';
- 
-    for (const [a, b, c, d, r] of [[0.13, 0.04, 0.3, -0.2, 0.075], [0.3, -0.2, 0.62, -0.38, 0.07], [0.62, -0.38, 0.8, -0.96, 0.06], [0.33, -0.22, 0.27, -0.74, 0.055], [0.54, -0.34, 0.52, -0.92, 0.055], [0.68, -0.44, 0.98, -0.62, 0.05]]) {
-      const e = seg(x, y, a, b, c, d);
-      if (e < r) return seg(x + 0.035 * (X < 0 ? 1 : -1), y + 0.035, a, b, c, d) < r * 0.62 ? '#fff8e2' : y < -0.6 ? '#f0e4c0' : '#c8ae7c';
+    if (Math.hypot((x - 0.19) / 0.8, y - 0.3) < 0.085) return [['#e6f4c0'], 1];
+    if (Math.hypot(x / 1.4, y - 0.86) < 0.11) return [['#17121a', '#2c2430'], x < 0.06 && y < 0.84 ? 0.9 : 0.2];
+    if (poly(x, y, [[-0.01, -0.02], [0.2, 0], [0.36, 0.18], [0.33, 0.44], [0.22, 0.66], [0.2, 0.9], [-0.01, 0.97]])) return [LEAF, (X < 0 ? 0.72 : 0.42) + (x < 0.09 ? 0.22 : 0) - (x > 0.24 ? 0.2 : 0) - (y > 0.62 ? 0.12 : 0) + (n - 0.5) * 0.34];
+    if (poly(x, y, [[0.28, 0.18], [0.44, 0.04], [0.8, 0.1], [0.62, 0.32], [0.34, 0.36]])) return [y > 0.17 && x < 0.62 ? WOOD : LEAF, y > 0.17 && x < 0.62 ? 0.5 : X < 0 ? 0.6 : 0.35];
+    for (const [a, b, c, d, r] of [[0.14, 0.04, 0.3, -0.22, 0.09], [0.3, -0.22, 0.64, -0.4, 0.08], [0.64, -0.4, 0.82, -0.98, 0.07], [0.33, -0.24, 0.27, -0.76, 0.065], [0.54, -0.36, 0.53, -0.94, 0.065], [0.7, -0.46, 0.99, -0.62, 0.06]]) {
+      if (X > 0 && a == 0.33) continue; 
+      const [e, u] = seg(x, y, a, b, c, d);
+      if (e < r) return n > 0.8 && y > -0.5 ? [LEAF, 0.7] : [BONE, (X < 0 ? 0.6 : 0.42) - y * 0.3 + (n - 0.5) * 0.2];
     }
     return null;
   };
  
-  const brutus = (X, Y) => {
-    const y = Y - 0.2, x = X;
-    const hx_ = x / 0.84, hy = -(y - 0.16) / 0.62, q = hx_ * hx_ + (hy - 0.72 * Math.sqrt(Math.abs(hx_))) ** 2 * 0.95;
-    for (const [a, b, c, d, r] of [[-0.02, -0.35, -0.08, -1.12, 0.13], [0.1, -0.35, 0.42, -1.0, 0.1], [-0.12, -0.35, -0.5, -0.94, 0.09]]) { const e = seg(x, y, a, b, c, d); if (e < r && !(q < 0.98 && y > -0.42)) return y < d + 0.1 ? '#4a0c1c' : seg(x + 0.05, y, a, b, c, d) < r * 0.6 ? '#f0607a' : '#b02a48'; }
-    if (q < 0.98) {
-      const c = Math.min(seg(x, y, 0.1, -0.34, -0.06, -0.06), seg(x, y, -0.06, -0.06, 0.14, 0.14), seg(x, y, 0.14, 0.14, 0, 0.5), seg(x, y, 0.14, 0.14, 0.4, 0.04));
-      if (c < 0.045) return '#ffb347';
-      if (c < 0.09) return '#e0482a';
-      if (Math.hypot(x + 0.46, (y + 0.22) * 1.2) < 0.12) return '#f6dcff';
-      return tone(['#3c1070', '#5a1c9a', '#7c2cc0', '#a040e0', '#c47af4'], 0.68 - (x * 0.5 + y * 0.42) - Math.max(0, q - 0.7) * 0.5);
+  const brutus = (X, Y, n) => {
+    const x = X + 0.02, y = Y - 0.14, a = x * 0.94 + y * 0.2, b = y - x * 0.16;
+    const q = Math.min(Math.hypot((a + 0.24) / 0.56, (b + 0.1) / 0.5), Math.hypot((a - 0.26) / 0.52, (b + 0.02) / 0.54), Math.hypot((a - 0.04) / (0.6 - Math.max(0, b) * 0.42), (b - 0.22) / 0.62));
+    for (const [c, d, e, f, r] of [[-0.06, -0.4, -0.16, -1.06, 0.14], [0.16, -0.4, 0.46, -0.94, 0.11], [-0.3, -0.36, -0.62, -0.8, 0.09]]) {
+      const [z, u] = seg(X, Y, c, d, e, f);
+      if (z < r && !(q < 0.95 && Y > -0.36)) return u > 0.93 ? [MEAT, 0] : [MEAT, 0.8 - (X - c - u * (e - c)) * 3 - (Math.floor(u * 5) & 1 ? 0.2 : 0)];
+    }
+    if (q < 1) {
+      const c = Math.min(seg(x, y, 0.06, -0.3, -0.08, -0.04)[0], seg(x, y, -0.08, -0.04, 0.12, 0.18)[0], seg(x, y, 0.12, 0.18, 0, 0.5)[0], seg(x, y, 0.12, 0.18, 0.36, 0.08)[0]);
+      if (c < 0.06) return [['#d2481e', '#ffb04a'], 0.9 - Math.abs(y) * 0.9];
+      if (c < 0.12) return [MEAT, 0.3];
+      if (Math.abs(seg(x, y, -0.5, -0.1, -0.24, 0.44)[0]) < 0.05 || seg(x, y, 0.5, -0.24, 0.42, 0.3)[0] < 0.045) return [MEAT, 0.62];
+      return [HEART, 0.68 - x * 0.45 - y * 0.42 - Math.max(0, q - 0.72) * 0.7 + (n - 0.5) * 0.3];
     }
     return null;
   };
   return { kam, qt, juno, lux, brutus };
 })();
+ 
+const ufDot = ([C, v], i, j) => {
+  const t = Math.max(0, Math.min(0.999, v)) * C.length - 0.5, k = Math.floor(t), f = t - k;
+  return C[Math.max(0, Math.min(C.length - 1, k + (f > 0.68 || (f > 0.32 && (i + j) & 1) ? 1 : 0)))];
+};
 const UFC = new Map();
 const ufC = (k, f) => (UFC.has(k) || UFC.set(k, f()), UFC.get(k));
  
 const ufSym = (k, S) => ufC('s' + k + S, () => ol(mk(S + 4, S + 4, (c, r) => {
   const R = S / 2;
-  for (let j = -2; j < S + 2; j++) for (let i = -2; i < S + 2; i++) { const q = UFS[k]((i + 0.5 - R) / R, (j + 0.5 - R) / R, R); if (q) r(q, i + 2, j + 2, 1, 1); }
+  for (let j = -2; j < S + 2; j++) for (let i = -2; i < S + 2; i++) { const q = UFS[k]((i + 0.5 - R) / R, (j + 0.5 - R) / R, h01(i >> 1, j, 7)); if (q) r(ufDot(q, i, j), i + 2, j + 2, 1, 1); }
 })));
 const ufPut = (im, y) => g.drawImage(im, 204 - (im.width >> 1), y - (im.height >> 1));
 const ufBob = () => (opt.calm ? 0 : Math.round(Math.sin(P.t * 2.4)));
@@ -25960,7 +25985,7 @@ const ufGlow = (c, R) => ufC('g' + c + R, () => mk(R * 2 + 1, R * 2 + 1, (x) => 
 }));
  
 function treeUltSign(k) {
-  const F = HK[k], im = ufSym(k, 66), y = 147 + ufBob(), x = 204 - (im.width >> 1), t = y - (im.height >> 1), s = ufC('t' + k, () => tint(im, F[0]));
+  const F = HK[k], im = ufC('d' + k, () => { const a = ufSym(k, 34); return mk(a.width * 2, a.height * 2, (c) => ((c.imageSmoothingEnabled = false), c.drawImage(a, 0, 0, a.width * 2, a.height * 2))); }), y = 147 + ufBob(), x = 204 - (im.width >> 1), t = y - (im.height >> 1), s = ufC('t' + k, () => tint(im, F[0]));
   ufPut(ufGlow(F[0], 54), 147);
   for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(s, x + a, t + b);
   g.drawImage(im, x, t);
@@ -29674,7 +29699,7 @@ const NK_ = Object.keys(NPCS);
 const WISH = {
   mira: [
     ['gold', 80, 30, 'Collect gold', 'Gold sammeln'], ['act', 3, 30, 'Use items', 'Items benutzen'], ['chest', 4, 40, 'Open chests', 'Kisten öffnen'],
-    ['gold', 160, 45, 'Collect gold', 'Gold sammeln'], ['enc', 2, 45, 'Win encounters', 'Begegnungen'],
+    ['gold', 160, 45, 'Collect gold', 'Gold sammeln'], ['enc', 1, 45, 'Win encounters', 'Begegnungen'],
   ],
   hilde: [
     ['elite', 6, 30, 'Beat elites', 'Elite besiegen'], ['boss', 2, 45, 'Beat bosses', 'Bosse besiegen'], ['evo', 1, 35, 'Evolve a weapon', 'Waffe entwickeln'],
@@ -29808,7 +29833,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 25;
+  FEAT.gv = s ? s.gv | 0 : 26;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   FEAT.door = s ? s.dr | 0 : 0;
@@ -39663,7 +39688,7 @@ function brutEat() {
   P.eatT = 0.75;
   brutCrumb(5);
   if (tk('roastBoom')) brutQuake(P.x, P.y + 7, 2, 18 + 4 * powL());
-  if (tk('roastUlt')) smashCharge(smashNeed() * 0.06);
+  if (tk('roastUlt')) smashCharge(smashNeed() * 0.04);
   spark(P.x, P.y - 6, HK.brutus[0], 8);
 }
 function brutGround(ox, oy) {
