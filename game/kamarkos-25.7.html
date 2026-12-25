@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.5</title>
+<title>Kamarkos' Adventures 25.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -23107,6 +23107,32 @@ function finDraw(q, k, x, y) {
   }
 }
  
+ 
+function strahlGrob(x, y, an, l, b, c, seed) {
+  const ca = Math.cos(an), sa = Math.sin(an), flat = Math.abs(ca) > Math.abs(sa), m = Math.max(Math.abs(ca), Math.abs(sa)), n = Math.round((l * m) / 4);
+  g.fillStyle = c;
+  for (let i = 1; i <= n; i++) {
+ 
+    if (i > n * 0.7 && bmdHash(i, seed, 3) % 100 > ((n - i) / (n * 0.3)) * 100 + 15) continue;
+    const u = (i * 4) / m, w = Math.max(2, Math.round((u * b * 2) / m / 2) * 2), X = Math.round((x + ca * u) / 2) * 2, Y = Math.round((y + sa * u) / 2) * 2;
+    flat ? g.fillRect(X - 2, Y - (w >> 1), 4, w) : g.fillRect(X - (w >> 1), Y - 2, w, 4);
+  }
+}
+ 
+const RGC = new Map();
+function ringGrob(r, w, c, ry = r) {
+  const k = r + '|' + w + '|' + c + '|' + ry;
+  if (!RGC.has(k)) {
+    const R_ = Math.round(r / 2), Q = Math.round(ry / 2), v = Math.max(1, Math.round(w / 2));
+    RGC.set(k, ulGross(mk(R_ * 2 + 1, Q * 2 + 1, (x, q) => {
+      const inn = (i, j, d) => (i / (R_ + 0.35 - d)) ** 2 + (j / (Q + 0.35 - d)) ** 2 <= 1;
+      for (let j = -Q; j <= Q; j++) for (let i = -R_; i <= R_; i++) if (inn(i, j, 0) && !(w && Q - v > -0.3 && inn(i, j, v))) q(c, i + R_, j + Q, 1, 1);
+    })));
+  }
+  return RGC.get(k);
+}
+const ringPut = (im, x, y) => g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2));
+ 
 function finGlow(ox, oy) {
   for (const q of MXK) {
     if (!q.boss || q.dg !== DG) continue;
@@ -23121,10 +23147,7 @@ function finGlow(ox, oy) {
         const an = i * 2.4 + 0.4 + f * 0.35, l = 24 + o * 120, b = (1.5 + o * 6) / 100;
         for (const [m, c, al] of [[1, q.c, 0.3], [0.45, '#fffbe8', 0.55]]) {
           g.globalAlpha = al * Math.min(1, o * 2) * (opt.calm ? 0.5 : 1);
-          g.fillStyle = c;
-          g.beginPath();
-          g.moveTo(x, y), g.lineTo(x + Math.cos(an - b * m) * l, y + Math.sin(an - b * m) * l), g.lineTo(x + Math.cos(an + b * m) * l, y + Math.sin(an + b * m) * l);
-          g.fill();
+          strahlGrob(x, y, an, l * (m < 1 ? 0.9 : 1), b * m, c, i);
         }
       }
     } else if (f < 1.16) {
@@ -25339,6 +25362,66 @@ const ULT_TAIL = [0, 1, 2].map((f) => ulGross(ol(mk(30, 48, (c, r) => {
     for (let j = 0; j < h && j < 46; j++) r(['#1c0f38', '#2a1c4c', '#46307a', '#6a48a4', '#9a78d0'][ulBay(0.86 - (j / h) * 0.8 + (bmdHash(i + 40, (j + f * 3) >> 2, 7318) - 0.5) * 0.3, 5, i + 40, j)], i + 15, 47 - j, 1, 1);
   }
 }))));
+ 
+ 
+const IFX = [];
+let IFX_P = null;
+ULB_C.push(['#a5303d', '#f0842c', '#ffc83a', '#fff3c0'], ['#47121f', '#a5303d', '#d2481e', '#f0842c'], ['#1a1218', '#2c2028', '#443038', '#5c4448'], ['#3a0610', '#7c1028', '#c01a3c', '#f2605a']);
+const IFX_H = ulGross(ol(mk(9, 8, (c, r) => ['.aa.bb.', 'awaabbb', 'aaaabbb', '.aabbb.', '..abb..', '...b...'].forEach((q, j) => [...q].forEach((o, i) => o != '.' && r({ a: '#f2605a', b: '#b8203c', w: '#ffd6c0' }[o], i + 1, j + 1, 1, 1))))));
+const IFX_W = Array.from({ length: 16 }, (_q, a) => {
+  const R0 = ['.aa......', '..bba....', '...bwba..', '....bwwa.', '.aa..bwwa', '...bbbwwa', '.aa..bwwa', '....bwwa.', '...bwba..', '..bba....', '.aa......'], t = (a * Math.PI) / 8, co = Math.cos(t), si = Math.sin(t), S = 16;
+  return ulGross(ol(mk(S, S, (c, r) => {
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+      const X = x + 0.5 - S / 2, Y = y + 0.5 - S / 2, q = (R0[Math.floor(-X * si + Y * co + 5.5)] || '')[Math.floor(X * co + Y * si + 4.5)];
+      if (q && q != '.') r({ a: '#7c8aa4', b: '#b8c8dc', w: '#f0f4f8' }[q], x, y, 1, 1);
+    }
+  })));
+});
+function itemZeig(k) {
+  IFX.push({ k: 'icon', im: actIcon(k), t: 0, m: 0.9 });
+  if (k == 'potion') for (let i = 0; i < 7; i++) IFX.push({ k: 'herz', x: P.x + (i - 3) * 9, y: P.y + 4 - ((i * 7) % 5) * 3, t: -i * 0.05, m: 0.8 });
+  if (k == 'blood') ifxBall(P.x, P.y - 4, 16, 9, 6, 0.5);
+  if (k == 'shadow') ifxBall(P.x, P.y - 4, 30, 14, 0, 0.55), (IFX.mantel = P);
+}
+ 
+function ifxBall(x, y, r, n, c, m) {
+  for (let i = 0; i < n; i++) IFX.push({ k: 'ball', x, y, a: i * 2.4, r: r * (0.35 + 0.65 * Math.sqrt((i + 0.5) / n)), s: i % 3, q: 6 + ((i * 5) % 6), c, t: -(i % 4) * 0.02, m: m * (0.75 + 0.25 * ((i * 3) % 5) / 4) });
+}
+function ifxDraw(ox, oy) {
+  const X0 = W / 2 - ox, Y0 = H / 2 - oy, dt = st == 'play' ? FDT : 0;
+  if (IFX_P !== P) (IFX_P = P), (IFX.length = 0), (WARD.t = 0), (MIRR.t = 0), (BEES.length = 0), (BACK.length = 0), (IFX.mantel = null);
+  if (IFX.mantel === P) {
+    if (!(P.cloak > 0)) IFX.mantel = null;
+    else for (let p = 0; p < 2; p++) for (let i = 0; i < 16; i++) {
+ 
+      const w = P.t * (1.1 + (i % 3) * 0.25) + i * 0.618, u = w % 1, v = ulFetz(Math.max(2, Math.round((6 - u * 5) * Math.min(1, P.cloak * 1.5))), i % 3, i & 1), im = p ? v.im : v.o;
+      g.drawImage(im, Math.round(P.x + X0 + (bmdHash(i, Math.floor(w), 7340) - 0.5) * 34) - (im.width >> 1), Math.round(P.y + Y0 + 11 - u * 36) - (im.height >> 1));
+    }
+  }
+  for (let p = 0; p < 2; p++) for (const q of IFX) {
+    if (q.k != 'ball' || q.t < 0) continue;
+    const u = q.t / q.m, d = q.r * (1 - Math.pow(1 - u, 3)), z = Math.round(q.q * (u < 0.15 ? 0.5 + u * 3.4 : 1.15 - (u - 0.15) * 1.05)), v = ulFetz(Math.max(2, z), q.s, q.c >= 0 ? q.c : u < 0.28 ? 3 : u < 0.6 ? 4 : 5), im = p ? v.im : v.o;
+    g.drawImage(im, Math.round(q.x + X0 + Math.cos(q.a) * d) - (im.width >> 1), Math.round(q.y + Y0 + Math.sin(q.a) * d * 0.85 - u * u * 12) - (im.height >> 1));
+  }
+  for (let i = IFX.length - 1; i >= 0; i--) {
+    const q = IFX[i];
+    if ((q.t += dt) >= q.m) { IFX.splice(i, 1); continue; }
+    if (q.t < 0) continue;
+    const u = q.t / q.m;
+    if (q.k == 'herz') (g.globalAlpha = Math.min(1, (1 - u) * 4)), g.drawImage(IFX_H, Math.round(q.x + X0 + Math.sin(q.t * 7 + q.x) * 3 - IFX_H.width / 2), Math.round(q.y + Y0 - u * 38 - IFX_H.height / 2));
+    if (q.k == 'icon') {
+      const w = q.im.width * 2, h = q.im.height * 2;
+      g.globalAlpha = Math.min(1, (1 - u) * 5);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(q.im, Math.round(P.x + X0) - (w >> 1), Math.round(P.y + Y0 - 24 - h - 10 * (1 - Math.pow(1 - Math.min(1, u * 3), 3))), w, h);
+    }
+    g.globalAlpha = 1;
+  }
+}
+function gustDraw(q, x, y) {
+  const a = (Math.round((Math.atan2(q.vy, q.vx) * 8) / Math.PI) + 16) % 16, im = IFX_W[a];
+  g.drawImage(im, x - (im.width >> 1), y - (im.height >> 1));
+}
  
 const USW = new Map();
 function ultSickle(a, s, f) {
@@ -27600,11 +27683,7 @@ function drawWisp(x, y, t, a) {
   g.fillStyle = '#ff9aa8';
   g.fillRect(X - 1, Y + 2, 2, 1);
  
-  g.strokeStyle = '#ffe14d';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(X, Y - 12, 7, 2.5, 0, 0, PI2);
-  g.stroke();
+  ringPut(ringGrob(8, 2, '#ffe14d', 4), X, Y - 12);
   g.restore();
 }
  
@@ -30754,8 +30833,8 @@ function useItem2(k) {
       if (!e.boss && !e.mini) plungeSmash(e, dx / d, dy / d);
     }
     for (let i = 150; i < PR.length; i++) if (PR[i].a && Math.hypot(PR[i].x - P.x, PR[i].y - P.y) < 150) (spark(PR[i].x, PR[i].y, '#dfe6f2', 2), (PR[i].a = 0));
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI2 + Math.random() * 0.2;
+    for (let i = 0; i < 15; i++) {
+      const a = (i / 15) * PI2 + Math.random() * 0.2;
       BACK.push({ gust: 1, x: P.x + Math.cos(a) * 14, y: P.y + Math.sin(a) * 12, vx: Math.cos(a), vy: Math.sin(a), v: 240 + Math.random() * 120, t: 0.5 + Math.random() * 0.15 });
     }
     shake = Math.max(shake, 4 * opt.shake);
@@ -30871,6 +30950,7 @@ function item2Top(ox, oy) {
     const x = Math.round(q.x + X0), y = Math.round(q.y + Y0);
     g.save();
     g.globalAlpha = Math.min(1, q.t * 4);
+    if (q.gust) { gustDraw(q, x, y); g.restore(); continue; }
  
     const n = q.gust ? 7 : 6;
     for (let i = n; i >= 0; i--) {
@@ -31010,10 +31090,11 @@ function useActive() {
     muSting('altar');
   } else if (k == 'dice') {
     P.rareNext = (P.rareNext | 0) + 2;
-    num(P.x, P.y - 22, _('LUCK IS WITH YOU', 'DAS GLÜCK IST MIT DIR'), '#4de3ff', true);
+    num(P.x, P.y - 22, _('LUCK +2', 'GLÜCK +2'), '#4de3ff');
     sfx.gem();
   }
   useItem2(k);
+  itemZeig(k);
   ACTS.ch = 0;
   tipDone('item');
   sv.st.acts = (sv.st.acts | 0) + 1;
@@ -31034,7 +31115,7 @@ function markFx(m) {
   const fl = DG ? DG.fl : 0;
   for (const e of E) if (e.a && !e.dy && !e.under && inTiles(e.x, e.y + e.foot, m.x, m.y, 2)) hitE(e, (e.boss ? 0.6 : 1) * (60 + 22 * fl), 'bomb', (e.x - m.x) * 3, (e.y - m.y) * 3);
   breakNear(m.x, m.y, 48);
-  ringFx(m.x, m.y, 40, '#ffb347');
+  ifxBall(m.x, m.y - 4, 44, 26, -1, 0.75);
   spark(m.x, m.y, '#ffb347', 18);
   spark(m.x, m.y, '#fff3c0', 8);
   shake = Math.max(shake, 7 * opt.shake);
@@ -31411,7 +31492,7 @@ function updTips(dt) {
 function drawTip() {
   if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
-  const L = lines(TIP_TX[TIP.k](), touch ? 46 : 56), 
+  const L = lines(TIP_TX[TIP.k](), TIP.k == 'rift' ? 34 : touch ? 46 : 56), 
     w = Math.max(...L.map((q) => q.length)) * 8 + 20,
     h = 8 + L.length * 12,
     y = TIP.k == 'rift' ? 90 : H - 22 - h;
@@ -31514,6 +31595,7 @@ function featGround(ox, oy) {
  
 function featTop(ox, oy) {
   item2Top(ox, oy);
+  ifxDraw(ox, oy);
   for (const b of TBOLT) {
     const x = b.x - ox + W / 2,
       y = b.y - oy + H / 2;
@@ -34766,28 +34848,13 @@ function drawTouch() {
   if (UI.cur) UI.sticks();
   else if (stick.a) {
     g.globalAlpha = 0.9;
-    g.strokeStyle = 'rgba(255,255,255,.35)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(stick.ox, stick.oy, SR, 0, PI2);
-    g.stroke();
-    g.fillStyle = 'rgba(13,10,26,.25)';
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,.45)';
-    g.beginPath();
-    g.arc(stick.ox + stick.x * SR, stick.oy + stick.y * SR, 14, 0, PI2);
-    g.fill();
+    ringPut(ringGrob(SR, 0, 'rgba(13,10,26,.25)'), stick.ox, stick.oy);
+    ringPut(ringGrob(SR, 4, 'rgba(255,255,255,.35)'), stick.ox, stick.oy);
+    ringPut(ringGrob(14, 0, 'rgba(255,255,255,.45)'), stick.ox + stick.x * SR, stick.oy + stick.y * SR);
   } else {
     g.globalAlpha = 0.3;
-    g.strokeStyle = '#fff';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(hx(74), H - 70, SR, 0, PI2);
-    g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.5)';
-    g.beginPath();
-    g.arc(hx(74), H - 70, 12, 0, PI2);
-    g.fill();
+    ringPut(ringGrob(SR, 2, '#ffffff'), hx(74), H - 70);
+    ringPut(ringGrob(12, 0, 'rgba(255,255,255,.5)'), hx(74), H - 70);
   }
   g.restore();
  
