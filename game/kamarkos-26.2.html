@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 26.0</title>
+<title>Kamarkos' Adventures 26.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -29848,7 +29848,7 @@ const SAVE_K = SK_ + 'run';
 function runSaved() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_K));
-    return s && s.v == 1 ? s : null;
+    return s && s.v == 1 && s.P && typeof s.P == 'object' && Array.isArray(s.P.wp) ? s : null;
   } catch (e) {
     return null;
   }
@@ -29890,13 +29890,33 @@ function runWrite() {
     if (!SAVEHOLD) localStorage.setItem(SAVE_K, JSON.stringify(s));
   } catch (e) {}
 }
+ 
+function runClean(s) {
+  const arr = (k) => { if (s[k] != null && !Array.isArray(s[k])) s[k] = null; };
+  for (const k of ['um', 'seen', 'clr', 'vis', 'use', 'pk', 'apk']) arr(k);
+  s.P.wp = s.P.wp.filter((w) => w && WD[w.id] && EVO[w.id]);
+  if (!s.P.wp.length) delete s.P.wp;
+  for (const k in s.P.it || {}) if (!PD[k]) delete s.P.it[k];
+  if (!s.act || !ACT[s.act.k]) s.act = null;
+  s.apk = (s.apk || []).filter((q) => q && ACT[q[0]]);
+  s.pk = (s.pk || []).filter((q) => q && (PKS[q[0]] || LOOT[q[0]]));
+  s.fl |= 0;
+}
 function runResume() {
   const s = runSaved();
   if (!s) return;
   initAudio();
   CHAR = CHARS[s.char] ? s.char : 'kam';
+  runClean(s);
   FEAT.resume = s;
-  startRun();
+  try {
+    startRun();
+  } catch (e) {
+ 
+    FEAT.resume = null;
+    runDrop();
+    st = 'title';
+  }
 }
 function featQuit() {
   runWrite();
@@ -40885,8 +40905,14 @@ const BBAR = { e: null, v: 1 };
  
 const BFACE = {};
  
+const BFOFF = {
+  ka_minotaur: [5, 7], ka_cycking: [3, 5], ka_dragon: [1, 12], ka_lich: [7, 10], nb_mold: [0, 6], nb_abbot: [0, 3], nb_digger: [2, 12], nb_spider: [0, 12], nb_golem: [1, 10], nb_witch: [6, 6],
+  bm_asmodi: [3, 13], bm_astaroth: [7, 8], bm_belial: [5, 5], bm_diabolus: [2, 18], bm_samael: [0, 5], bm_baal: [3, 12], bm_beelzebub: [2, 5], bm_behemoth: [-6, 36], bm_mephisto: [2, 17], bm_leviathan: [1, 8], bm_teddy: [0, 3], bm_alb: [1, 12],
+};
+ 
 function bossFace(k) {
-  if (BFACE[k]) return BFACE[k];
+  const key = k == 'bm_alb' ? k + CHAR : k;
+  if (BFACE[key]) return BFACE[key];
   const im = monFrame(k, 0);
   if (!im) return null;
   const c = document.createElement('canvas');
@@ -40900,7 +40926,8 @@ function bossFace(k) {
  
   for (let j = top; j < Math.min(c.height, top + S); j++) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 40) (sum += i), n++;
   const cx = n ? Math.round(sum / n) : c.width >> 1;
-  return (BFACE[k] = mk(S, S, (y) => y.drawImage(im, Math.round(cx - S / 2), top + 1, S, S, 0, 0, S, S)));
+  const o = BFOFF[k] || [0, 0];
+  return (BFACE[key] = mk(S, S, (y) => y.drawImage(im, Math.round(cx - S / 2) + o[0], top + 1 + o[1], S, S, 0, 0, S, S)));
 }
  
 function bbarBehind(e, n) {
@@ -41144,18 +41171,18 @@ let ret = 'title',
   shopMsg = '';
  
 const ITEMS = [
-  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6% Chance: starker Aufstieg'], p: 250 },
-  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3% der Kills heilen ½ Herz'], p: 400 },
-  { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12% der Treffer'], p: 400 },
+  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6 % Chance: starker Aufstieg'], p: 250 },
+  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3 % der Kills heilen ½ Herz'], p: 400 },
+  { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12 % der Treffer'], p: 400 },
   { k: 'mag', ic: 'mag', n: ['Magnet Ring', 'Magnetring'], d: ['Gems and coins from further', 'Kristalle, Gold von weiter weg'], p: 300 },
-  { k: 'crit', ic: 'dice', n: ['D20 Die', 'W20-Würfel'], d: ['+12% critical hits', '+12% kritische Treffer'], p: 350 },
-  { k: 'xp', ic: 'xp', n: ['Tomes', 'Folianten'], d: ['+15% experience', '+15% Erfahrung'], p: 350 },
+  { k: 'crit', ic: 'dice', n: ['D20 Die', 'W20-Würfel'], d: ['+12% critical hits', '+12 % kritische Treffer'], p: 350 },
+  { k: 'xp', ic: 'xp', n: ['Tomes', 'Folianten'], d: ['+15% experience', '+15 % Erfahrung'], p: 350 },
   { k: 'hp', ic: 'heal', n: ['Heart Potion', 'Heiltrank'], d: ['+1 heart', '+1 Herz'], p: 600 },
-  { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15% Schaden'], p: 500 },
+  { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15 % Schaden'], p: 500 },
   { k: 'thorns', ic: 'thorns', n: ['Thorn Crown', 'Dornenkrone'], d: ['When hit: thorn burst', 'Bei Treffer: Dornenring'], p: 550 },
   { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Run aufstehen'], p: 900 },
   { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], get d() { return CHAR == 'brutus' ? ['Every axe blow echoes', 'Jeder Axthieb hallt nach'] : ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)']; }, p: 700 },
-  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12% der Kills explodieren'], p: 500 },
+  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12 % der Kills explodieren'], p: 500 },
 ];
  
 for (const [k, c, w] of [['reroll', 120], ['ban', 100], ['hp', 80], ['dmg', 80], ['luck', 80], ['mag', 60], ['dash', 90], ['gold', 50], ['whet', 120], ['band', 100], ['slot', 300, 2]]) {
@@ -44241,7 +44268,7 @@ function winParty(back) {
  
 const WCD_ = {},
  
-  WCD_Y = { nb_digger: 6, nb_witch: 6, nb_golem: 6, nb_candle: 6, bm_behemoth: 6 },
+  WCD_Y = { nb_digger: 4, nb_golem: 4, nb_candle: 6, nb_mold: 6, nb_spider: 5, ka_dragon: 5, bm_asmodi: 4, bm_behemoth: 5 },
   WCD_N = { nb_abbot: ['Abbot', 'Abt'], ka_dragon: ['Dragon', 'Drache'], nb_hydra: ['Hydra', 'Hydra'], nb_digger: ['Digger', 'Gräber'] };
 function winCard(k) {
   if (WCD_[k]) return WCD_[k];
