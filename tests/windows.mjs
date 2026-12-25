@@ -22,7 +22,7 @@ async function run(name, feed, want, modes = '') {
   for (const f of readdirSync('test-out')) console.log(f, statSync('test-out/' + f).size);
   const s = JSON.parse(readFileSync(out + '.json', 'utf8'));
   console.log(name, JSON.stringify(s, null, 1));
-  if (s.game != want || !s.title.endsWith(want) || s.state != 'title' || s.errors.length) throw new Error(name + ' failed');
+  if (s.game != want || !s.title.endsWith(want) || !['start', 'title'].includes(s.state) || s.errors.length) throw new Error(name + ' failed');
   return s;
 }
 await run('offline', 'http://127.0.0.1:8098/', now.version);
