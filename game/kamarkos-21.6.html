@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 21.4</title>
+<title>Kamarkos' Adventures 21.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -967,7 +967,7 @@ const BS = [
     ['Archlich', 'Erzlich'],
   ];
 BS.forEach((b, i) => (BS[i] = ol(b)));
-const whoN = (k) => (k == 'glow' ? _('Burning', 'Brennen') : k == 'fire' ? _('Line of fire', 'Feuerlinie') : k == 'fuse' ? _('The keg', 'Das Pulverfass') : k == 'quake' ? _('Falling rocks', 'Fallende Felsen') : k == 'burst' ? _('Chain reaction', 'Kettenreaktion') : k == 'vents' ? _('Geyser', 'Geysir') : k == 'blade_env' ? _('Pendulum', 'Pendelklinge') : k == 'trap' ? _('Spike trap', 'Stachelfalle') : typeof MONK != 'undefined' && MONK[k] ? tl(MONK[k].name) : MONK && KA_KEY && KA_KEY[k] ? tl(MONK[KA_KEY[k]].name) : tl(EN[k] || EN.boss));
+const whoN = (k) => (k == 'ownblood' ? _('Own blood', 'Eigenes Blut') : k == 'glow' ? _('Burning', 'Brennen') : k == 'fire' ? _('Line of fire', 'Feuerlinie') : k == 'fuse' ? _('The keg', 'Das Pulverfass') : k == 'quake' ? _('Falling rocks', 'Fallende Felsen') : k == 'burst' ? _('Chain reaction', 'Kettenreaktion') : k == 'vents' ? _('Geyser', 'Geysir') : k == 'blade_env' ? _('Pendulum', 'Pendelklinge') : k == 'trap' ? _('Spike trap', 'Stachelfalle') : typeof MONK != 'undefined' && MONK[k] ? tl(MONK[k].name) : MONK && KA_KEY && KA_KEY[k] ? tl(MONK[KA_KEY[k]].name) : tl(EN[k] || EN.boss));
 const heartS = ol(
   mk(8, 8, (x, r) => {
     r('#d9435b', 0, 1, 3, 3);
@@ -24066,7 +24066,7 @@ const BOSS_TIP = {
 };
  
 function loseTip() {
-  const bt = BOSS_TIP[cause], d = bt || (sv.st.runs > 2 && MONK[cause] && MONK[cause].desc);
+  const d = loseHint(cause);
   if (!d) return [];
   const S_ = tl(d).split(/(?<=[.!?]) /);
   while (S_.length > 1 && linesOf(S_.join(' '), 344).length > 2) S_.shift();
@@ -28978,7 +28978,7 @@ function useActive() {
       return;
     }
     P.hp -= 0.5;
-    wayHurt('glow', 0.5);
+    wayHurt('ownblood', 0.5);
     P.hurtT = 0.2;
     pending++;
     P.rareNext = (P.rareNext | 0) + 1;
@@ -32136,11 +32136,11 @@ function drawToasts(dt) {
   while (TOASTS.length && TOASTS[0].t <= 0) TOASTS.shift();
   const end_ = st == 'over' || st == 'win',
     menu = !end_ && st != 'play' && st != 'title', 
-    tx = end_ ? W / 2 - 112 : st == 'title' ? 8 : menu ? 4 : W - 236;
+    tx = end_ ? 8 : st == 'title' ? 8 : menu ? 4 : W - 236;
   if (menu) for (let i = 1; i < TOASTS.length; i++) TOASTS[i].t = Math.max(TOASTS[i].t, 4);
   TOASTS.slice(0, end_ || menu ? 1 : 3).forEach((o, i) => {
     const a = Math.min(1, o.t * 2, (4 - o.t) * 4),
-      y = (end_ ? 330 : st == 'play' ? (DG && CUR === DG.bossRoom ? 184 : 156) : st == 'title' ? 84 : 3) + i * 30;
+      y = (end_ ? (st == 'over' && lostTo() >= 0 ? 38 : 4) : st == 'play' ? (DG && CUR === DG.bossRoom ? 184 : 156) : st == 'title' ? 84 : 3) + i * 30;
     if (st == 'play') return toastPlay(o, i);
     g.save();
     g.globalAlpha = a;
@@ -41148,14 +41148,14 @@ function drawTriumph() {
   g.drawImage(LT, W - 230, -50, 260, 190);
   g.restore();
  
-  const C = [HK.kam[0], HK.qt[0], HK.juno[0], HK.lux[0], '#ffe14d'];
+  const C = [HK.kam[0], HK.qt[0], HK.juno[0], HK.lux[0], HK.brutus[0], '#ffe14d'];
   const n = opt.calm ? 24 : 60;
   for (let i = 0; i < n; i++) {
     const sp = 16 + ((i * 37) % 23),
       y = ((i * 71 + t * sp) % (H + 20)) - 10,
       x = ((i * 113) % W) + Math.sin(t * 1.3 + i) * 9,
       s = 1 + (i % 3 == 0 ? 1 : 0);
-    g.fillStyle = C[i % 5];
+    g.fillStyle = C[i % 6];
     g.fillRect(Math.round(x), Math.round(y), s, s);
   }
 }
@@ -41276,6 +41276,37 @@ function winParty(back) {
     fmPic(c.k, t, x, y - hop - (m.fly ? 8 + Math.sin(t * 3 + i) * 3 : 0), (Math.floor(t * 0.8 + i * 0.5) & 1 ? 1 : -1), 0, 2);
   });
 }
+ 
+const WCD_ = {},
+ 
+  WCD_Y = { nb_digger: 6, nb_witch: 6, nb_golem: 6, nb_candle: 6, bm_behemoth: 6 },
+  WCD_N = { nb_abbot: ['Abbot', 'Abt'], ka_dragon: ['Dragon', 'Drache'], nb_hydra: ['Hydra', 'Hydra'], nb_digger: ['Digger', 'Gräber'] };
+function winCard(k) {
+  if (WCD_[k]) return WCD_[k];
+  const face = bossFace(k), col = kbCol(k);
+  if (!face) return null;
+  return (WCD_[k] = mk(85, 34, (x) => {
+    const r = (c, a, b, w, h) => ((x.fillStyle = c), x.fillRect(a, b, w, h));
+    r(col, 0, 0, 85, 34), r(bmdShade(col, 0.15), 1, 1, 83, 32);
+    if (KBD[k]) x.drawImage(kbPic(k), 6, 3, 83, 21, 1, 1, 83, 21);
+    x.drawImage(face, 0, k in WCD_Y ? WCD_Y[k] : 3, 28, 22, 3, 1, 28, 22);
+    r('rgba(12,5,14,.55)', 36, 5, 46, 13);
+    r(bmdShade(col, 0.55), 1, 22, 83, 1), r('#120a16', 1, 23, 83, 10);
+  }));
+}
+function winCards(X) {
+  (P.bkl || []).slice(-4).forEach(([q, s, u], i) => {
+ 
+    const a = opt.calm ? 1 : Math.max(0, Math.min(1, (endK(4) - 0.2 - i * 0.2) * 5)), x = X + i * 89, y = 324 + Math.round((1 - a) * 12), im = winCard(q);
+    if (a <= 0) return;
+    g.globalAlpha = a;
+    if (im) g.drawImage(im, x, y);
+    T(s ? fmtT(s) : '', x + 78, y + 15, 8, '#fff6e0', 'right');
+    T(WCD_N[q] ? tl(WCD_N[q]) : shortN(monName(q).replace(/^(The|Die|Der|Das) /, ''), 10), x + 42, y + 32, 8, kbMix(kbCol(q), 0.4), 'center');
+    if (u) crownAt(x + 72, y - 4);
+    g.globalAlpha = 1;
+  });
+}
 function drawWin() {
   drawTitleScene();
   const hx = 166, hy = 285, X = 276, R_ = 628, t = P.t;
@@ -41311,16 +41342,72 @@ function drawWin() {
   const two = !FEAT.tower;
   if (two) btn(X, 291, 172, 30, () => ((endless = true), (dead = false), (st = 'play')), _('ENDLESS', 'ENDLOS') + (deepOf(CHAR) ? _(', BEST ', ', BISHER ') + deepOf(CHAR) : ''), '#4de3ff', 'stairs');
   btn(two ? X + 180 : X + 90, 291, 172, 30, () => ((st = 'camp'), (msel = 0)), _('CONTINUE', 'WEITER'), '#ffe14d', 'play');
- 
-  (P.bkl || []).slice(-4).forEach(([q, s, u], i) => {
-    const x = X + i * 89;
-    if (u) crownAt(x + 44, 344);
-    T(shortN(monName(q).replace(/^(The|Die|Der|Das) /, ''), 10), x, 338, 8, '#ff9a4d');
-    T(s ? fmtT(s) : '', x, 350, 8, '#8d99ae');
-  });
+  winCards(X);
 }
  
  
+ 
+const THING_TIP = {
+  trap: ['The spikes show their tips before they rise. Wait, then walk.', 'Die Stacheln zeigen erst ihre Spitzen. Warte kurz und geh dann los.'],
+  glow: ['Fire clings to you for a moment. Leave the embers quickly.', 'Feuer haftet noch kurz an dir. Lauf schnell aus der Glut.'],
+  fire: ['The floor glows in lines before it burns. One runs through your place.', 'Der Boden glüht in Linien, bevor er brennt. Eine geht durch deinen Platz.'],
+  fuse: ['The fuse is burning. Get well away from the keg.', 'Die Lunte brennt. Geh weit weg vom Pulverfass.'],
+  burst: ['Here the beaten blow up a moment later. Step back at once.', 'Hier explodieren Besiegte einen Moment später. Geh gleich zurück.'],
+  quake: ['A mark on the floor shows where the rock will land.', 'Ein Zeichen am Boden zeigt, wo der Felsen einschlägt.'],
+  vents: ['A mark on the floor shows where the geyser breaks out.', 'Ein Zeichen am Boden zeigt, wo der Geysir ausbricht.'],
+  blade_env: ['The blade always swings the same way. Go right behind it.', 'Die Klinge schwingt immer gleich. Geh direkt hinter ihr durch.'],
+};
+const loseHint = (k) => BOSS_TIP[k] || THING_TIP[k] || GD_HINT[k] || (sv.st.runs > 2 && MONK[k] && MONK[k].desc);
+ 
+function thFire(x, y, n, C, t) {
+  for (let i = -n; i <= n; i++) {
+    const top = (1 - Math.abs(i) / (n + 1)) * n * 1.9 + 3, h = Math.round(top + Math.sin(t * 7 + i * 1.9) * 2 + Math.sin(t * 11 + i) * 1.4);
+    for (let j = 0; j < h; j++) {
+      const q = j / h + Math.abs(i) / (n * 1.6);
+      g.fillStyle = q > 0.95 ? C[0] : q > 0.62 ? C[1] : q > 0.32 ? C[2] : C[3];
+      g.fillRect(x + i * 3, y - j * 3 - 3, 3, 3);
+    }
+  }
+}
+function thingArt(k, t) {
+  const x = 196, y = 258;
+  shadow(x, y + 2, 48, 8, 0.6);
+  if (k == 'trap') {
+    const u = opt.calm ? 3 : (t * 0.5) % 1, f = u === 3 ? 3 : u < 0.25 ? 1 : u < 0.3 ? 2 : u < 0.95 ? 3 : 2, im = SPIKES[f];
+    for (const [a, b] of [[-48, -40], [0, -40], [-48, 8], [0, 8]]) g.drawImage(im, x + a, y + b - 82, 48, 90);
+  } else if (k == 'blade_env') {
+    const a = Math.sin(t * 1.9) * 0.62, px = x, py = 118;
+    for (let i = 0; i < 38; i++) (g.fillStyle = i & 1 ? '#6a6f82' : '#3e3844'), g.fillRect(Math.round((px + Math.sin(a) * i * 3) / 3) * 3, Math.round((py + Math.cos(a) * i * 3) / 3) * 3, 3, 3);
+    const cx = px + Math.sin(a) * 118, cy = py + Math.cos(a) * 118;
+ 
+    for (let j = 0; j < 9; j++) for (let i = -13; i <= 13; i++) {
+      const q = i * i * 0.45 + j * j * 1.0;
+      if (q > 78) continue;
+      g.fillStyle = q > 60 ? '#f4f6ff' : q > 38 ? '#a0a5b8' : '#6a6f82';
+      g.fillRect(Math.round((cx + (i * Math.cos(a) + j * Math.sin(a)) * 3) / 3) * 3, Math.round((cy + (j * Math.cos(a) - i * Math.sin(a)) * 3) / 3) * 3, 4, 4);
+    }
+  } else if (k == 'quake') {
+    for (const [a, b, r] of [[-26, 0, 9], [22, 2, 11], [-2, -24, 10], [0, 8, 8]])
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        const d = i * i + j * j * 1.25, n = bedRnd(i + a, j + b, 57);
+        if (d > r * r - n * 9) continue;
+        const e = d > (r - 1.6) * (r - 1.6), s = (i + j) / r + n * 0.7;
+        g.fillStyle = e ? '#0d0a1a' : s < -0.5 ? '#8a8294' : s < 0.5 ? '#5e5868' : '#3e3844';
+        g.fillRect(x + a + i * 3, y + b - 24 + j * 3, 3, 3);
+      }
+  } else if (k == 'vents') {
+ 
+    for (let j = 0; j < 40; j++) {
+      const w = 4 + (j > 27 ? Math.round((j - 27) * 0.75) : j < 4 ? 5 - j : 0), o = Math.round(Math.sin(t * 6 - j * 0.5) * 0.8);
+      for (let i = -w; i <= w; i++) {
+        const n = bedRnd(i + 40, (j - Math.floor(t * 22)) & 63, 71), q = Math.abs(i) / (w + 0.5);
+        if ((j > 32 || q > 0.8) && n < 0.35) continue;
+        g.fillStyle = q > 0.75 ? '#2a5a78' : n > 0.8 ? '#f4fdff' : q > 0.4 || n < 0.2 ? '#5aa4c4' : '#a4dcea';
+        g.fillRect(x + (i + o) * 3, y - j * 3 - 3, 3, 3);
+      }
+    }
+  } else thFire(x, y, 12, ['#8a1c10', '#e0501c', '#ffa030', '#fff0a0'], opt.calm ? 1 : t);
+}
 let foeGlow = null;
  
 const LIE_ = new WeakMap();
@@ -41390,6 +41477,7 @@ function drawLose() {
     g.drawImage(silD(m), x, y, w, h);
     g.restore();
   }
+  if (!m && THING_TIP[cause]) thingArt(cause, t);
  
   const im = downPic(CHAR), S = 3, gy = 290, ax = 92, x0 = ax - DOWN[CHAR].a * S, bl = Math.sin(t * 1.6) > 0.3 ? 1 : 0, cutY = 17;
   g.save();
