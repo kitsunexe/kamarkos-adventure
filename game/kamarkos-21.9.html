@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 21.7</title>
+<title>Kamarkos' Adventures 21.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -40441,6 +40441,37 @@ function saveSheet() {
   if (padOn) back.querySelector('button').focus();
   else if (!touch) area.focus();
 }
+ 
+ 
+const OPT_H = [
+  ['Language', 'Sprache', 'The language of every text in the game', 'Die Sprache aller Texte im Spiel'],
+  ['Sound', 'Ton', 'How loud steps, blows, voices and the rooms are', 'Lautstärke von Schritten, Treffern, Stimmen und Räumen'],
+  ['Music', 'Musik', 'How loud the music is', 'Lautstärke der Musik'],
+  ['Damage numbers', 'Schadenszahlen', 'Shows with every hit how much it took', 'Zeigt bei jedem Treffer, wie viel er abzieht'],
+  ['Screenshake', 'Bildwackeln', 'How hard the picture shakes with heavy blows', 'Wie stark das Bild bei schweren Schlägen wackelt'],
+  ['Flashes & glare', 'Blitze & Blenden', 'Calm: no bright flashes, less movement in the picture', 'Ruhig: keine grellen Blitze, weniger Bewegung im Bild'],
+  ['Your effects', 'Eigene Effekte', 'Makes your own shots fainter. Those of the monsters stay clear', 'Macht deine eigenen Schüsse blasser. Die der Gegner bleiben deutlich'],
+  ['Picture', 'Bild', 'Auto gives up small effects when the game gets slow', 'Auto lässt kleine Effekte weg, wenn das Spiel langsam wird'],
+  ['Rumble', 'Vibration', 'Controller or phone shakes with hits', 'Controller oder Handy vibriert bei Treffern'],
+  ['Helping hand', 'Hilfe im Kampf', 'Some hits do nothing. The chance grows with every defeat', 'Manche Treffer tun nichts. Die Chance steigt mit jeder Niederlage'],
+  ['Walk with', 'Laufen mit', 'The thumb that walks. The other one dashes', 'Der Daumen, der läuft. Der andere macht den Dash'],
+  ['Phone upright', 'Handy hochkant', 'Turns the picture so that it fills an upright phone', 'Dreht das Bild, damit es das hochkant gehaltene Handy füllt'],
+  ['Zoom', 'Zoom', 'How close the camera is to your hero', 'Wie nah die Kamera an deinem Helden ist'],
+  ['Progress', 'Spielstand', 'Take your progress to another device, or load it here', 'Nimm deinen Fortschritt auf ein anderes Gerät mit oder lade ihn hier'],
+  ['Window', 'Fensterart', 'Window, borderless or full screen', 'Fenster, randlos oder Vollbild'],
+  ['Full screen', 'Vollbild', 'Fills the whole screen', 'Füllt den ganzen Bildschirm'],
+  ['Keys', 'Tasten', 'Choose your own keys', 'Leg deine eigenen Tasten fest'],
+  ['Look', 'Oberfläche', 'Fourteen looks for menus and bars. The arrow goes back', 'Vierzehn Looks für Menüs und Leisten. Der Pfeil geht zurück'],
+];
+function optHint() {
+  const q = optRows()[osel], h = q && !q.back && OPT_H.find((o) => o[0] == q.l || o[1] == q.l);
+  if (!h) return;
+  g.fillStyle = 'rgba(8,6,18,.8)';
+  g.fillRect(14, 340, 612, 17);
+  g.fillStyle = hc();
+  g.fillRect(14, 340, 2, 17);
+  T(_(h[2], h[3]), W / 2, 352, 8, '#c9bfe0', 'center');
+}
 function drawOpts() {
   if (ret == 'pause') {
     draw();
@@ -40457,6 +40488,7 @@ function drawOpts() {
   if (two) box(14, 50, 612, 288, '#5a4a8a', 'rgba(13,10,26,.9)');
   else box(x - 10, 50, w + 20, 288, '#5a4a8a', 'rgba(13,10,26,.9)');
   let y = 55;
+  optHint();
   optRows().forEach((q, i) => {
     const s = i == osel,
       hh = two ? step - 3 : (q.k ? 28 : 25) - (optRows().length > 12 ? 6 : optRows().length > 11 ? 5 : optRows().length > 10 ? 3 : 0),
@@ -40485,14 +40517,14 @@ function drawOpts() {
       const v = opt[q.k],
         tx = x + (two ? 92 : 180),
         tw = w - (two ? 150 : 240),
-        ty = y + 12 + m;
+        ty = y + 9 + m;
       pbar(tx, ty, tw, 6, v, '#ff9a4d');
       const kx = tx + Math.round(tw * v);
       g.fillStyle = '#07050e';
       g.fillRect(kx - 4, ty - 4, 8, 14);
       g.fillStyle = '#fff';
       g.fillRect(kx - 3, ty - 3, 6, 12);
-      T(Math.round(v * 100) + '%', x + w - 10, y + 17 + m, 8, '#ffe14d', 'right');
+      T(Math.round(v * 100) + '%', x + w - 16, y + 16 + m, 8, '#ffe14d', 'right');
       BTN.push({ x: tx - 6, y, w: tw + 12, h: hh, sl: { x: tx, w: tw, k: q.k }, hv: () => (osel = i) });
       BTN.push({ x, y, w, h: hh, dm: 1, fn: () => {}, hv: () => (osel = i) });
     } else {
@@ -41756,22 +41788,46 @@ function drawHist() {
   });
   box(374, 54, 254, 266, '#5a4a8a', 'rgba(13,10,26,.92)');
   T(_('BOSSES: BEST TIME', 'BOSSE: BESTZEIT'), 386, 72, 8, '#ffe14d');
-  const hp_ = Math.ceil(BOSSES.length / 10);
+  const hp_ = Math.ceil(BOSSES.length / BZ_N);
   histPg = ((histPg % hp_) + hp_) % hp_;
-  BOSSES.slice(histPg * 10, histPg * 10 + 10).forEach((b, i) => {
-    const q = sv.br[b.k],
-      y = 92 + i * 19,
-      n = (sv.bes[b.k] && sv.bes[b.k].k) | 0;
-    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#8a83aa');
-    if (q && q.u) crownAt(544, y - 6);
-    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
-  });
+  BOSSES.slice(histPg * BZ_N, histPg * BZ_N + BZ_N).forEach((b, i) => bzRow(b, 380, 80 + i * 25));
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
   T(histPg + 1 + '/' + hp_, 501, 302, 8, '#8d99ae', 'center');
   btn(544, 286, 76, 24, () => histPg++, '>', '#8d99ae');
   padTag(460, 286, 'LB');
   padTag(622, 286, 'RB');
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
+}
+ 
+const BZ_N = 8, BZ_IM = {};
+function bzPic(k) {
+  if (BZ_IM[k]) return BZ_IM[k];
+  const f = bossFace(k), col = kbCol(k);
+  if (!f) return null;
+  return (BZ_IM[k] = mk(242, 22, (x) => {
+    const r = (c, a, b, w, h) => ((x.fillStyle = c), x.fillRect(a, b, w, h));
+    r(bmdShade(col, 0.14), 0, 0, 242, 22);
+    if (KBD[k]) x.drawImage(kbPic(k), 6, 3, 242, 22, 0, 0, 242, 22);
+ 
+    r('rgba(12,5,14,.45)', 31, 0, 211, 22), r('rgba(12,5,14,.45)', 31, 0, 96, 22);
+    x.drawImage(f, 0, k in WCD_Y ? WCD_Y[k] : 3, 28, 22, 3, 0, 28, 22);
+    r(col, 0, 0, 2, 22);
+  }));
+}
+function bzRow(b, x, y) {
+  const q = sv.br[b.k], n = Math.max((sv.bes[b.k] && sv.bes[b.k].k) | 0, q ? q.n | 0 : 0);
+  if (!n && !(q && q.t)) {
+    g.fillStyle = 'rgba(255,255,255,.04)';
+    g.fillRect(x, y, 242, 22);
+    T('?', x + 17, y + 15, 8, '#6f6890', 'center');
+    return void T('???', x + 38, y + 15, 8, '#8a83aa');
+  }
+  const im = bzPic(b.k);
+  if (im) g.drawImage(im, x, y);
+  T(shortN(monName(b.k), 18), x + 38, y + 10, 8, '#fff6e0');
+  T(n + _(n == 1 ? ' victory' : ' victories', n == 1 ? ' Sieg' : ' Siege'), x + 38, y + 20, 8, kbMix(kbCol(b.k), 0.25));
+  T(q && q.t ? q.t.toFixed(1) + 's' : '-', x + 236, y + 10, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
+  if (q && q.u) crownAt(x + 226, y + 14);
 }
  
 const ACH_IC = { o_kam: 'a_saite', o_qt: 'moon', o_juno: 'pipe', o_lux: 'bloom', o_brutus: 'roast', golems: 'seed', plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
