@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 23.3</title>
+<title>Kamarkos' Adventures 23.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3287,13 +3287,16 @@ function rollRarity() {
   return r < 0.03 + l * 0.025 ? 2 : r < 0.2 + l * 0.06 ? 1 : 0;
 }
  
+ 
+const WP_COST = [1, 1, 1, 1, 1, 2, 2, 2],
+  wpCost = (w) => (FEAT.tower ? 1 : WP_COST[w.lv] || 2);
 function growWeapon() {
   const evo = evoReady()[0];
   if (evo) return evolve(evo.id);
   const r = P.rareNext > 0 ? Math.max(1, rollRarity(), R() < 0.3 ? 2 : 0) : rollRarity(),
  
     raw = P.wp.filter((q) => !q.evo && q.lv < 8).sort((a, b) => b.lv - a.lv).slice(0, 2),
-    w = (P.wp.length > 2 && DG && DG.fl > 1 && raw.length ? raw : P.wp).reduce((a, q) => (q.lv < 8 && (!a || q.lv < a.lv) ? q : a), null);
+    w = (P.wp.length > 2 && raw.length ? raw : P.wp).reduce((a, q) => (q.lv < 8 && (!a || q.lv + (q.pt || 0) / 9 < a.lv + (a.pt || 0) / 9) ? q : a), null);
   if (P.rareNext > 0) P.rareNext--;
   if (!w) {
  
@@ -3301,9 +3304,10 @@ function growWeapon() {
     num(P.x, P.y - 24, _('ALL WEAPONS +', 'ALLE WAFFEN +') + Math.round(4 + RB[r] * 25) + '%', hc(2));
     return;
   }
-  w.lv++;
+  if ((w.pt = (w.pt || 0) + 1) >= wpCost(w)) (w.pt = 0), w.lv++;
   P.bonus[w.id] = (P.bonus[w.id] || 0) + RB[r];
-  lvShow(w.id, w.lv, r ? RB[r] : 0);
+  lvShow(w.id, w.lv, r ? RB[r] : 0, w.pt);
+  if (!w.evo && w.lv >= EVO_LV && EVO[w.id]) evolve(w.id); 
 }
 function openLevel(chest) {
   while (pending > 0) {
@@ -9550,6 +9554,7 @@ function encUpd(dt) {
   }
   if (!encQuiet()) return;
   ENCF[e.k].upd(e, dt, z);
+  vmUpd(e, dt);
 }
 function encEnd(e, z, good, x, y) {
   z.encDone = true;
@@ -12107,6 +12112,291 @@ const ENC_DRAW = {
     },
   },
 };
+ 
+ 
+const VM = { e: null, a: 0, w: 1, s: null, i: 0, x: 0, y: 0, t: 0, h: 0, on: 0, mv: 0, fx: 1, tr: [], fl: [], ball: null, hold: null, end: 0, roll: 0, m: null };
+const VM_V = 96, VM_BACK = 9;
+const vmXY = (e) => [e.x * RT + 8, e.y * RT + 8];
+ 
+const VM_SHOW = {
+  stones: {
+    sig: (e) => (e.mode == 'play' ? e.i : -1), ok: (e) => e.mode == 'play', sig0: 1,
+    way(e) {
+      const [X, Y] = vmXY(e), at = (k) => ({ x: X + ENC_AT[k][0] * RT, y: Y + ENC_AT[k][1] * RT, f: () => vmFlash(X + ENC_AT[k][0] * RT, Y + ENC_AT[k][1] * RT, 40), w: 0.35 });
+      return [{ x: X, y: Y }, at(e.seq[0]), at(e.seq[1])];
+    },
+  },
+  pond: {
+    sig: (e) => e.n * 9 + (e.mode == 'idle' ? 0 : 1), ok: (e) => e.mode == 'idle',
+    way(e) {
+      const [X, Y] = vmXY(e);
+      return [{ x: X - 24, y: Y + PO_Y + 40 }, { x: X - 24, y: Y + PO_Y + 9, w: 1.7, f: () => (VM.m = { k: 'rod', x: X - 14, y: Y + 6 }) }, { w: 0.4, f: () => (VM.m = { k: 'bite', x: X - 14, y: Y + 6 }) }, { x: X - 52, y: Y + PO_Y + 38, v: 170, f: () => (VM.m = null), w: 0.3 }];
+    },
+  },
+  bowl: {
+    sig: (e) => e.n + (e.mode == 'roll' ? 0.5 : 0), ok: (e) => e.mode == 'aim' || e.mode == 'back',
+    way(e) {
+      const [X] = vmXY(e);
+      return [{ x: e.hx - e.s * 44, y: e.hy + 2 }, { x: e.hx - e.s * 14, y: e.hy + 2, v: 150, w: 0.75, f: () => (VM.ball = { x: e.hx, y: e.hy, vx: e.s * 230, to: X + e.s * 74 }) }];
+    },
+  },
+  brood: {
+    sig: (e) => e.home * 9 + e.row.length,
+    way(e) {
+      const [X, Y] = vmXY(e), c = e.ch.filter((q) => q.m == 0).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+      if (!c) return null;
+      const d = Math.hypot(X - c.x, Y - c.y) || 1, q = Math.max(0, d - 110) / d; 
+      return q > 0
+        ? [{ x: c.x + 26, y: c.y + 6 }, { x: c.x, y: c.y + 4, f: () => (VM.h = 'chick') }, { x: X, y: Y + 6, v: 130, f: () => ((VM.h = 0), vmFlash(X, Y, 30)), w: 0.4 }]
+        : [{ x: c.x, y: c.y + 4, f: () => (VM.h = 'chick') }, { x: X, y: Y + 6, f: () => ((VM.h = 0), vmFlash(X, Y, 30)), w: 0.4 }];
+    },
+  },
+  glow: {
+    sig: (e) => e.i + e.miss * 99, ok: (e) => e.mode == 'wait',
+    way(e) {
+      const at = ([a, b]) => ({ x: (e.x - 4 + (e.s > 0 ? a : PFA_W - 1 - a)) * RT + 8, y: (e.y - 2 + b) * RT + 8 }), L = e.way.slice(0, 4).map(at);
+      for (const q of L) q.f = () => vmFlash(q.x, q.y, 14);
+      return [{ x: L[0].x - e.s * 26, y: L[0].y }, ...L, { w: 0.3 }];
+    },
+  },
+  flame: {
+    sig: (e) => e.cd.filter((c) => c.on).length * 9 + e.has,
+    way(e) {
+      const c = e.cd.filter((q) => !q.on).sort((a, b) => Math.hypot(a.x - e.bx, a.y - e.by) - Math.hypot(b.x - e.bx, b.y - e.by))[0];
+      return c && [{ x: e.bx - e.s * 24, y: e.by + 16 }, { x: e.bx + e.s * 4, y: e.by + 14, f: () => (VM.h = 'fire'), w: 0.3 }, { x: c.x, y: c.y + 4, f: () => ((VM.h = 0), vmFlash(c.x, c.y, 20)), w: 0.5 }];
+    },
+  },
+  stars: {
+    sig: (e) => e.got,
+    tick(e, dt) {
+      const [X, Y] = vmXY(e), q = e.fall.filter((f) => !f.stone && !f.end).pop();
+      if (!VM.s) (VM.s = []), (VM.x = X), (VM.y = Y + 6);
+      VM.mv = q ? vmTo(X + q.a * RT, Y + q.b * RT, 150, dt) : 0;
+    },
+  },
+  plates: {
+    sig: (e) => e.n + e.cur * 0.1 + e.tr * 99, ok: (e) => e.cur < 0 && e.w <= 0,
+    way(e) {
+      const [X, Y] = vmXY(e), L = e.pl.slice(0, 4).map((q) => ({ x: X + q.x, y: Y + q.y, v: 70, w: 0.12, f: () => vmFlash(X + q.x, Y + q.y, 22) }));
+      return [{ x: L[0].x - 20, y: L[0].y + 14 }, ...L, { w: 0.3 }];
+    },
+  },
+  mirror: {
+    sig: (e) => e.n,
+ 
+    way(e) {
+      const [X, Y] = vmXY(e), G = e.g, at = (c, d) => ({ x: X - e.s * c * RT, y: Y + d * RT }), c0 = (-(P.x - X) * e.s) / RT, d0 = (P.y + 7 - Y) / RT, o = c0 - e.a, u = d0 - e.b, O = G.c - G.a, U = G.d - G.b;
+      const c1 = Math.abs(O - o) < 0.2 ? G.c : O > o ? MIR_X - 1 + O : O, d1 = Math.abs(U - u) < 0.2 ? G.d : U > u ? 1 + U : U - 1;
+      VM.m = { k: 'glass', a: e.a, b: e.b, px: P.x, py: P.y + 7 };
+      return [{ x: P.x, y: P.y + 7 }, { ...at(c1, d1), v: 80 }, { ...at(G.c, G.d), v: 80, w: 0.8, f: () => (vmFlash(X - e.s * G.c * RT, Y + G.d * RT, 16), vmFlash(X + e.s * (G.a + 2) * RT, Y + G.b * RT, 16)) }];
+    },
+  },
+  rope: {
+    sig: (e) => e.n + e.bad,
+    tick(e, dt) {
+      const [X, Y] = vmXY(e);
+      if (!VM.s) (VM.s = []), (VM.r = P.x < X ? 0.35 : Math.PI - 0.35), (VM.roll = 0);
+      const d = ((((VM.r - e.a) * e.dir) % PI2) + PI2) % PI2;
+      if (VM.roll > 0) (VM.roll -= dt), (VM.r -= e.dir * dt * 4.2), (VM.mv = 1);
+      else (VM.mv = 0), e.w <= 0 && d < 0.42 && (VM.roll = 0.24);
+      const x = X + Math.cos(VM.r) * SKR_X * 0.66, y = Y + Math.sin(VM.r) * SKR_Y * 0.66;
+      if (Math.abs(x - VM.x) > 0.3) VM.fx = x > VM.x ? 1 : -1;
+      (VM.x = x), (VM.y = y);
+    },
+  },
+  trail: {
+    sig: (e) => e.n,
+    way(e) {
+      const [X, Y] = vmXY(e);
+      return [{ x: e.lx < X ? X + 44 : X - 44, y: Y + 10 }, { x: e.lx, y: e.ly, f: () => vmFlash(e.lx, e.ly, 14), w: 0.5 }];
+    },
+  },
+  soup: {
+    sig: (e) => e.n * 9 + (e.c ? 1 : 0),
+    way(e) {
+      const q = e.Q.find((a) => a.k == e.W[e.n]);
+      return q && [{ x: q.x < e.px ? e.px + 40 : e.px - 40, y: e.py + 26 }, { go: () => [q.x, q.y + 2], v: 120, f: () => (VM.h = 'veg') }, { x: e.px + (q.x < e.px ? -17 : 17), y: e.py + 4, f: () => ((VM.h = 0), vmFlash(e.px, e.py, 24)), w: 0.5 }];
+    },
+  },
+  loop: {
+    sig: (e) => e.n,
+    tick(e, dt) {
+      const bee = e.Q.find((q) => q.bee);
+      if (!VM.s) {
+        VM.q = e.Q.filter((q) => !q.bee && !q.up).sort((a, b) => (bee ? Math.hypot(b.x - bee.x, b.y - bee.y) - Math.hypot(a.x - bee.x, a.y - bee.y) : 0))[0];
+        if (!VM.q) return;
+        (VM.s = []), (VM.r = 0), (VM.x = VM.q.x - 24), (VM.y = VM.q.y), (VM.m = { k: 'band', L: [] });
+      }
+      const q = VM.q;
+      VM.r += dt * 4;
+      const a = Math.PI + VM.r, x = q.x + Math.cos(a) * 24, y = q.y + Math.sin(a) * 18;
+      if (Math.abs(x - VM.x) > 0.3) VM.fx = x > VM.x ? 1 : -1;
+      (VM.x = x), (VM.y = y), (VM.mv = 1);
+      VM.m.L.push([x, y]);
+      if (VM.r > PI2 + 0.2 || q.up) vmFlash(q.x, q.y, 34), (VM.end = 1);
+    },
+  },
+  sleeper: {
+    sig: (e) => e.gold.filter((q) => !q[2]).length,
+    hold: (e) => e.mode == 'look', 
+    way(e) {
+      const L = e.gold.filter((q) => q[2]).slice(0, 4);
+      return L.length > 1 ? [{ x: L[0][0] - 30, y: L[0][1] + 14, v: 60 }, ...L.map((q) => ({ x: q[0], y: q[1] + 2, v: 60, f: () => vmFlash(q[0], q[1], 14) })), { w: 0.4 }] : null;
+    },
+  },
+  light: {
+    first: 0.15, sig: (e) => e.n,
+    tick(e, dt) {
+      if (!VM.s) (VM.s = []), (VM.x = P.x), (VM.y = P.y + 7);
+      VM.mv = vmTo(e.x, e.y, 120, dt);
+    },
+  },
+};
+function vmFlash(x, y, w) {
+  VM.fl.push([x, y, w, 0]);
+}
+function vmTo(x, y, v, dt) {
+  const dx = x - VM.x, dy = y - VM.y, d = Math.hypot(dx, dy);
+  if (d < 1.5) return 0;
+  const s = Math.min(d, v * dt);
+  if (Math.abs(dx) > 1) VM.fx = dx > 0 ? 1 : -1;
+  (VM.x += (dx / d) * s), (VM.y += (dy / d) * s);
+  return 1;
+}
+function vmReset() {
+  (VM.s = null), (VM.i = 0), (VM.t = 0), (VM.h = 0), (VM.m = null), (VM.ball = null), (VM.end = 0), (VM.roll = 0), (VM.tr = []), (VM.mv = 0), (VM.fd = 0);
+}
+function vmUpd(e, dt) {
+  const D = VM_SHOW[e.k];
+  if (!D || CUR.encDone) return void (VM.a = Math.max(0, VM.a - dt * 4));
+  const sg = D.sig(e);
+  if (VM.e !== e) (VM.e = e), (VM.sg = sg), (VM.a = 0), (VM.fl = []), vmReset(), (VM.w = sv.enc && sv.enc[e.k] ? VM_BACK : D.first || 0.9);
+ 
+  if (sg != VM.sg) {
+    if (!(D.sig0 && (sg <= 0 || VM.sg < 0))) VM.w = VM_BACK;
+    VM.sg = sg;
+  }
+  for (const f of VM.fl) f[3] += dt * 2.2;
+  VM.fl = VM.fl.filter((f) => f[3] < 1);
+  const ok = !D.ok || D.ok(e);
+  if (ok) VM.w -= dt;
+  if (!ok || VM.w > 0) {
+    if ((VM.a = Math.max(0, VM.a - dt * 4)) <= 0 && VM.s) vmReset();
+    return;
+  }
+ 
+  if (VM.end) {
+    VM.mv = 0;
+    if ((VM.a = Math.max(0, VM.a - dt * 2.5)) <= 0) vmReset(), (VM.w = 1.1);
+    return;
+  }
+  VM.a = Math.min(1, VM.a + dt * 3);
+  const ox = VM.x, oy = VM.y;
+  if (D.tick) D.tick(e, dt);
+  else {
+    if (!VM.s) {
+      if (!(VM.s = D.way(e))) return void ((VM.w = 2), (VM.a = 0));
+      const q = VM.s[0];
+      (VM.x = q.x), (VM.y = q.y), (VM.i = 1), (VM.fd = 0), (VM.a = 0);
+      return;
+    }
+    const q = VM.s[VM.i];
+    if (!q) return void (VM.end = 1);
+    if (D.hold && D.hold(e)) return void (VM.mv = 0);
+    const [x, y] = q.go ? q.go() : [q.x, q.y];
+    VM.mv = !VM.fd && x != null ? vmTo(x, y, q.v || VM_V, dt) : 0;
+    if (!VM.mv) {
+      if (!VM.fd) (VM.fd = 1), (VM.t = 0), q.f && q.f();
+      if ((VM.t += dt) >= (q.w || 0)) VM.i++, (VM.fd = 0);
+    }
+  }
+  if (VM.m && VM.m.k == 'glass' && VM.s) {
+ 
+    const m = VM.m, a = m.a - ((VM.x - m.px) * e.s) / RT, b = m.b + (VM.y - m.py) / RT;
+    (m.a = Math.max(0, Math.min(MIR_X - 1, a))), (m.b = Math.max(-1, Math.min(1, b))), (m.px = VM.x), (m.py = VM.y);
+  }
+  if (VM.ball) (VM.ball.x += VM.ball.vx * dt), (VM.ball.x - VM.ball.to) * VM.ball.vx > 0 && (vmFlash(VM.ball.to, VM.ball.y, 26), (VM.ball = null));
+  const l = VM.tr[VM.tr.length - 1];
+  if (!l || Math.hypot(l[0] - VM.x, l[1] - VM.y) > 8) VM.tr.push([VM.x, VM.y, 0]);
+  for (const q of VM.tr) q[2] += dt;
+  VM.tr = VM.tr.filter((q) => q[2] < 1);
+}
+const VM_IM = new Map();
+function vmPic(f) {
+  const id = CHAR + f;
+  let c = VM_IM.get(id);
+  if (c) return c;
+  const im = f < 0 ? bwRuhe(CHAR, 0.3) : CHAR == 'kam' ? kamLauf('lauf', f) : bwHaltung(CHAR, 0.3, { run: f & 7, dir: -1, act: '', p: 0, gl: 0 });
+ 
+  const shade = (o, col) => {
+    const d = document.createElement('canvas');
+    (d.width = im.width), (d.height = im.height);
+    const x = d.getContext('2d');
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'source-atop';
+    (x.globalAlpha = o), (x.fillStyle = col);
+    x.fillRect(0, 0, d.width, d.height);
+    return d;
+  };
+  const rim = shade(1, '#eaf2ff');
+  c = document.createElement('canvas');
+  (c.width = im.width), (c.height = im.height);
+  const x = c.getContext('2d');
+  for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(rim, i, j);
+  x.drawImage(shade(0.42, '#a9bfe8'), 0, 0);
+  (c.ox = im.ox), VM_IM.set(id, c);
+  return c;
+}
+function vmSorted(list, ox, oy) {
+  const e = CUR && CUR.enc;
+  if (!e || VM.e !== e || (VM.a <= 0 && !VM.fl.length)) return;
+  const X = (x) => Math.round(x - ox + W / 2), Y = (y) => Math.round(y - oy + H / 2), A = VM.a, T_ = P.t;
+  const q = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(x, y, w, h));
+  const fig = (x, y, fx, al) => {
+    const n = VM.mv ? Math.floor(T_ * (CHAR == 'brutus' ? 9 : 11)) & 7 : -1, im = vmPic(n);
+    g.save();
+    g.globalAlpha = al;
+    g.translate(X(x), Y(y) + 2);
+    g.scale(fx, VM.roll > 0 ? 0.72 : 1);
+    if (im.ox) g.drawImage(im, -im.ox, -im.height);
+    else g.drawImage(im, -29, -46);
+    g.restore();
+  };
+ 
+  list.push([-1e6, () => {
+    g.save();
+    for (const t of VM.tr) (g.globalAlpha = A * 0.7 * (1 - t[2])), q('#dfe9ff', X(t[0]) - 1, Y(t[1]), 2, 2);
+    for (const [x, y, w, u] of VM.fl) {
+      const s = Math.round(w / 2 + u * 5);
+      g.globalAlpha = (1 - u) * 0.9;
+      q('#f4f8ff', X(x) - s, Y(y) - s, s * 2, 1), q('#f4f8ff', X(x) - s, Y(y) + s - 1, s * 2, 1), q('#f4f8ff', X(x) - s, Y(y) - s, 1, s * 2), q('#f4f8ff', X(x) + s - 1, Y(y) - s, 1, s * 2);
+    }
+    if (VM.m && VM.m.k == 'band') (g.globalAlpha = A * 0.9), VM.m.L.forEach(([x, y]) => q('#f4f8ff', X(x) - 1, Y(y) - 1, 2, 2));
+    g.restore();
+  }]);
+  if (A <= 0 || !VM.s) return;
+  const al = A * (0.72 + (opt.calm ? 0 : 0.08 * Math.sin(T_ * 5)));
+  list.push([VM.y + 2, () => {
+    fig(VM.x, VM.y, VM.fx, al);
+    const x = X(VM.x), y = Y(VM.y);
+    g.save();
+    g.globalAlpha = A * 0.95;
+    if (VM.h == 'fire') q('#ff9a3c', x - 2, y - 47, 5, 5), q('#ffe28a', x - 1, y - 49 - (Math.floor(T_ * 9) & 1), 3, 6);
+    if (VM.h == 'chick') { const l = VM.tr[Math.max(0, VM.tr.length - 3)] || [VM.x, VM.y]; q('#fff0c0', X(l[0]) - 3, Y(l[1]) - 6, 7, 6), q('#fff0c0', X(l[0]) - 1, Y(l[1]) - 9, 5, 4), q('#e8903a', X(l[0]) + (VM.fx > 0 ? 4 : -3), Y(l[1]) - 7, 2, 1); }
+    if (VM.h == 'veg') { const im = VM.e.k == 'soup' && VM.e.W[VM.e.n]; im && q('#f4f8ff', x - 3, y - 50, 7, 7); }
+    const m = VM.m;
+    if (m && (m.k == 'rod' || m.k == 'bite')) {
+      const d = m.k == 'bite' ? 3 : Math.round(Math.sin(T_ * 3));
+      for (let i = 0; i <= 12; i++) q('#f4f8ff', Math.round(x + ((X(m.x) - x) * i) / 12), Math.round(y - 24 + ((Y(m.y) - y + 24) * i) / 12), 1, 1);
+      q('#ff5a5a', X(m.x) - 1, Y(m.y) - 2 + d, 3, 3);
+      if (m.k == 'bite') q('#ffe14d', X(m.x) - 1, Y(m.y) - 18, 3, 8), q('#ffe14d', X(m.x) - 1, Y(m.y) - 8, 3, 3);
+    }
+    if (VM.ball) q('#f4f8ff', X(VM.ball.x) - 5, Y(VM.ball.y) - 10, 10, 10), q('#5a5a78', X(VM.ball.x) - 3, Y(VM.ball.y) - 6, 2, 2), q('#5a5a78', X(VM.ball.x) + 1, Y(VM.ball.y) - 6, 2, 2);
+    g.restore();
+  }]);
+  const m = VM.m;
+  if (m && m.k == 'glass') { const [mx, my] = vmXY(e), rx = mx + e.s * (m.a + 2) * RT, ry = my + m.b * RT; list.push([ry + 3, () => fig(rx, ry, -VM.fx, al * 0.7)]); }
+}
 const encDrw = (e) => e && e.on && e.need && ENC_DRAW[e.k];
  
 function encFloor(ox, oy) {
@@ -21946,10 +22236,10 @@ function linesOf(s, mw, sz) {
 }
  
 const LVF = { t: 9, list: [] };
-function lvShow(id, lv, pct) {
+function lvShow(id, lv, pct, pt) {
   const o = LVF.list.find((q) => q.id == id && q.t < 2.2);
-  if (o) (o.lv = lv), (o.pct += pct), (o.t = Math.min(o.t, 0.3));
-  else LVF.list.push({ id, lv, pct, t: 0 });
+  if (o) (o.lv = lv), (o.pt = pt), (o.pct += pct), (o.t = Math.min(o.t, 0.3));
+  else LVF.list.push({ id, lv, pct, pt, t: 0 });
   if (LVF.list.length > 3) LVF.list.shift();
 }
  
@@ -21997,6 +22287,7 @@ function lvPlates() {
       const neu = k == o.lv - 1;
       g.fillStyle = k >= o.lv ? UC('#2a2440') : neu && ((o.t * 7) | 0) % 2 == 0 && o.t < 1.4 ? '#ffffff' : neu ? hc(2) : hc();
       g.fillRect(x + 35 + k * 9, y + 19, 6, 4);
+      if (k == o.lv && o.pt) (g.fillStyle = ((o.t * 7) | 0) % 2 == 0 && o.t < 1.4 ? '#ffffff' : hc(2)), g.fillRect(x + 35 + k * 9, y + 21, 6, 2);
     }
     g.restore();
   });
@@ -23659,9 +23950,10 @@ function drawBuild2(x, y) {
       g.fillRect(X + 34 + k * 9, y + 15, 8, 7);
       g.fillStyle = k < w.lv ? (w.evo ? '#ffd34d' : c) : UC('#2a2440');
       g.fillRect(X + 35 + k * 9, y + 16, 6, 5);
+      if (k == w.lv && w.pt) (g.fillStyle = w.evo ? '#ffd34d' : c), g.fillRect(X + 35 + k * 9, y + 19, 6, 2);
     }
     T((z ? '' : Math.round(d) + ' (') + Math.round((d / all) * 100) + (z ? ' %' : ' %)'), X + 112, y + 22, 8, '#c9bfe0');
-    T(z ? '' + Math.round(d) : w.evo ? _('evolved', 'weiterentwickelt') : w.lv >= EVO_LV ? _('evolves on the next level', 'wandelt sich gleich') : _('evolves after step ', 'wandelt sich nach Stufe ') + EVO_LV, X + 34, y + 36, 8, w.evo ? '#b8923a' : '#8d99ae');
+    T(z ? '' + Math.round(d) : w.evo ? _('evolved', 'weiterentwickelt') : w.lv >= EVO_LV ? _('evolves on the next level', 'wandelt sich gleich') : _('evolves on step ', 'wandelt sich auf Stufe ') + EVO_LV, X + 34, y + 36, 8, w.evo ? '#b8923a' : '#8d99ae');
   });
   Object.keys(P.it || {}).filter((k) => PD[k]).slice(0, 4).forEach((k, i) => icon(PD[k].ic, x + 480 + i * 27, y + 6, 1.7));
 }
@@ -38665,6 +38957,7 @@ function draw() {
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
   featSorted(list, ox, oy);
   encSorted(list, ox, oy);
+  vmSorted(list, ox, oy);
   toySorted(list, ox, oy);
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
@@ -39043,10 +39336,11 @@ function wpCol(y) {
     for (let k = 0; k < 8; k++) {
       g.fillStyle = '#07050e';
       g.fillRect(21 + k * 5, v + 3, 5, 7);
-      g.fillStyle = w.evo ? '#ffd35a' : k < w.lv ? wCol(w.id) : UC('#2a2440');
+      g.fillStyle = k < w.lv ? (w.evo ? '#ffd35a' : wCol(w.id)) : UC('#2a2440');
       g.fillRect(22 + k * 5, v + 4, 3, 5);
+      if (k == w.lv && w.pt) (g.fillStyle = w.evo ? '#ffd35a' : wCol(w.id)), g.fillRect(22 + k * 5, v + 7, 3, 2); 
+      if (w.evo && k < w.lv) (g.fillStyle = '#fff6c8'), g.fillRect(22 + k * 5, v + 4, 3, 1);
     }
-    if (w.evo) (g.fillStyle = '#fff6c8'), g.fillRect(22, v + 4, 38, 1);
   });
   g.restore();
   return y + n * 15;
@@ -39127,18 +39421,18 @@ let ret = 'title',
   shopMsg = '';
  
 const ITEMS = [
-  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6% Chance: starker Aufstieg'], p: 60 },
-  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3% der Kills heilen ½ Herz'], p: 100 },
-  { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12% der Treffer'], p: 100 },
-  { k: 'mag', ic: 'mag', n: ['Magnet Ring', 'Magnetring'], d: ['Gems and coins from further', 'Kristalle, Gold von weiter weg'], p: 70 },
-  { k: 'crit', ic: 'dice', n: ['D20 Die', 'W20-Würfel'], d: ['+12% critical hits', '+12% kritische Treffer'], p: 90 },
-  { k: 'xp', ic: 'xp', n: ['Tomes', 'Folianten'], d: ['+15% experience', '+15% Erfahrung'], p: 90 },
-  { k: 'hp', ic: 'heal', n: ['Heart Potion', 'Heiltrank'], d: ['+1 heart', '+1 Herz'], p: 150 },
-  { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15% Schaden'], p: 130 },
-  { k: 'thorns', ic: 'thorns', n: ['Thorn Crown', 'Dornenkrone'], d: ['When hit: thorn burst', 'Bei Treffer: Dornenring'], p: 140 },
-  { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Run aufstehen'], p: 220 },
-  { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], get d() { return CHAR == 'brutus' ? ['Every axe blow echoes', 'Jeder Axthieb hallt nach'] : ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)']; }, p: 180 },
-  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12% der Kills explodieren'], p: 120 },
+  { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6% Chance: starker Aufstieg'], p: 250 },
+  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3% der Kills heilen ½ Herz'], p: 400 },
+  { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12% der Treffer'], p: 400 },
+  { k: 'mag', ic: 'mag', n: ['Magnet Ring', 'Magnetring'], d: ['Gems and coins from further', 'Kristalle, Gold von weiter weg'], p: 300 },
+  { k: 'crit', ic: 'dice', n: ['D20 Die', 'W20-Würfel'], d: ['+12% critical hits', '+12% kritische Treffer'], p: 350 },
+  { k: 'xp', ic: 'xp', n: ['Tomes', 'Folianten'], d: ['+15% experience', '+15% Erfahrung'], p: 350 },
+  { k: 'hp', ic: 'heal', n: ['Heart Potion', 'Heiltrank'], d: ['+1 heart', '+1 Herz'], p: 600 },
+  { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15% Schaden'], p: 500 },
+  { k: 'thorns', ic: 'thorns', n: ['Thorn Crown', 'Dornenkrone'], d: ['When hit: thorn burst', 'Bei Treffer: Dornenring'], p: 550 },
+  { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Run aufstehen'], p: 900 },
+  { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], get d() { return CHAR == 'brutus' ? ['Every axe blow echoes', 'Jeder Axthieb hallt nach'] : ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)']; }, p: 700 },
+  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12% der Kills explodieren'], p: 500 },
 ];
  
 for (const [k, c, w] of [['reroll', 120], ['ban', 100], ['hp', 80], ['dmg', 80], ['luck', 80], ['mag', 60], ['dash', 90], ['gold', 50], ['whet', 120], ['band', 100], ['slot', 300, 2]]) {
@@ -42299,7 +42593,7 @@ function albStep(dt) {
   rm.waves = [];
   rm.spawnT = 0;
   const e = spawnMon({ k: 'bm_alb', boss: ALB_I }, A.x, A.y);
-  if (e) (e.sum = 0.5), (bossAlive = true), (e.fx = P.x >= e.x ? 1 : -1);
+  if (e) (e.sum = 0.5), (bossAlive = true), (e.fx = P.x >= e.x ? 1 : -1), (e.mhp = e.hp = e.mhp * ({ kam: 1.25, brutus: 0.75 }[CHAR] || 1));
   startIntro(rm);
 }
  
