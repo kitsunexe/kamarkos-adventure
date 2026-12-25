@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.3</title>
+<title>Kamarkos' Adventures 25.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19907,17 +19907,16 @@ function midHint() {
   const e = E.find((e) => e.a && e.boss && !e.dy && (e.mid > 0 || e.diz > 0));
   if (!e || st != 'play') return;
   const s = e.diz > 0 ? _('DAZED: STRIKE NOW!', 'BENOMMEN: JETZT ZUSCHLAGEN!') : (P.sm || 0) >= 1 ? _('YOUR ULTIMATE BREAKS THE SHIELD', 'DEINE ULTIMATE BRICHT DEN SCHUTZ') : _('SHIELDED: DODGE THE FLOOR', 'GESCHÜTZT: WEICH DEM BODEN AUS');
-  g.fillStyle = 'rgba(13,10,26,.8)';
-  g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14);
-  T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
+  const wort = (sv.midN | 0) < 3, by = wort ? 78 : 66;
+  if (wort) (g.fillStyle = 'rgba(13,10,26,.8)'), g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14), T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
  
-  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0);
-  const bw = s.length * 8 + 16,
+  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0), e.diz > 0 && (sv.midN = (sv.midN | 0) + 1);
+  const bw = wort ? s.length * 8 + 16 : 90,
     f = Math.max(0, Math.min(1, (e.diz > 0 ? e.diz : e.mid) / e.midM));
   g.fillStyle = '#0d0a1a';
-  g.fillRect(W / 2 - bw / 2, 78, bw, 4);
+  g.fillRect(W / 2 - bw / 2, by, bw, 4);
   g.fillStyle = e.diz > 0 ? '#34d399' : '#c98a2a';
-  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, 79, Math.max(0, Math.round(bw * f) - 2), 2);
+  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, by + 1, Math.max(0, Math.round(bw * f) - 2), 2);
 }
  
  
@@ -25275,12 +25274,15 @@ brutus: ultPic(['....r..R.......', '....rr.R..r....', '..vv.rrRrr.vv..', '.vllv.
  
 const ulBay = (v, n, i, j) => { const t = Math.max(0, Math.min(0.999, v)) * n - 0.5, k = Math.floor(t), f = t - k; return Math.max(0, Math.min(n - 1, k + (f > 0.68 || (f > 0.32 && (i + j) & 1) ? 1 : 0))); };
  
+const ulGross = (a, z = 2) => { const c = document.createElement('canvas'); (c.width = a.width * z), (c.height = a.height * z); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(a, 0, 0, c.width, c.height); return c; };
+ 
 const ULS = new Map(), ULS_H = 48, ULS_C = ['#2a1c4c', '#46307a', '#6a48a4', '#9a78d0', '#cdb4ee', '#fbf4ff'];
 function ulStrahl(w) {
+  w >>= 1;
   if (ULS.has(w)) return ULS.get(w);
-  const R_ = Math.round(w * 1.35), im = mk(2 * R_ + 6, ULS_H, (c, r) => {
-    for (let j = 0; j < ULS_H; j++) {
-      const p = (j / ULS_H) * PI2, tear = (k) => 1.4 * Math.sin(p * 3 + k * 2.1) + 1.1 * Math.sin(p * 7 + k) + (bmdHash(j >> 1, k, 7311) - 0.5) * 2.6;
+  const N = ULS_H / 2, R_ = Math.round(w * 1.35), im = ulGross(mk(2 * R_ + 6, N, (c, r) => {
+    for (let j = 0; j < N; j++) {
+      const p = (j / N) * PI2, tear = (k) => 0.9 * Math.sin(p * 3 + k * 2.1) + 0.7 * Math.sin(p * 7 + k) + (bmdHash(j, k, 7311) - 0.5) * 1.6;
       const a = R_ - 1 + tear(0), b = R_ - 1 + tear(1);
       for (let i = -R_ - 2; i <= R_ + 2; i++) {
         const e = i < 0 ? a : b, d = Math.abs(i);
@@ -25290,12 +25292,12 @@ function ulStrahl(w) {
         r(ULS_C[ulBay(0.16 + u * 0.98 + s, 6, i + 90, j)], i + R_ + 3, j, 1, 1);
       }
     }
-  });
+  }));
   ULS.set(w, im);
   return im;
 }
 function ulBeam(X, top, bot, w) {
-  const im = ulStrahl(w), x = X - (im.width >> 1), o = Math.floor(P.t * 210) % ULS_H;
+  const im = ulStrahl(w), x = X - (im.width >> 1), o = (Math.floor(P.t * 105) * 2) % ULS_H;
   for (let y = top - ULS_H + o; y < bot; y += ULS_H) {
     const a = Math.max(0, top - y), h = Math.min(ULS_H, bot - y) - a;
     if (h > 0) g.drawImage(im, 0, a, im.width, h, x, y + a, im.width, h);
@@ -25304,49 +25306,51 @@ function ulBeam(X, top, bot, w) {
  
 const ULF = new Map();
 function ulFuss(w, f) {
+  w >>= 1;
   const k = w + '|' + f;
-  if (!ULF.has(k)) ULF.set(k, ol(mk(2 * w + 26, 24, (c, r) => {
-    const m = w + 13;
-    for (let i = -w - 10; i <= w + 10; i++) {
-      const u = 1 - Math.abs(i) / (w + 11), q = bmdHash((i + 60) >> 1, f, 7313), h = Math.round(3 + 15 * u * q * q + 2 * u), l = Math.round(1 + 3 * Math.sqrt(u));
-      for (let j = -h; j < l; j++) r(ULS_C[ulBay(0.3 + u * 0.5 + (j < 0 ? j / h : 0) * 0.35 + q * 0.2, 6, i + 90, j + 40)], m + i, 19 + j, 1, 1);
+  if (!ULF.has(k)) ULF.set(k, ulGross(ol(mk(2 * w + 14, 12, (c, r) => {
+    const m = w + 7;
+    for (let i = -w - 5; i <= w + 5; i++) {
+      const u = 1 - Math.abs(i) / (w + 6), q = bmdHash(i + 60, f, 7313), h = Math.round(1.5 + 7 * u * q * q + u), l = Math.round(0.6 + 1.5 * Math.sqrt(u));
+      for (let j = -h; j < l; j++) r(ULS_C[ulBay(0.3 + u * 0.5 + (j < 0 ? j / h : 0) * 0.35 + q * 0.2, 6, i + 90, j + 40)], m + i, 9 + j, 1, 1);
     }
-  })));
+  }))));
   return ULF.get(k);
 }
  
 const ULB = new Map(), ULB_C = [['#1c0a2e', '#3a1454', '#56207e', '#7a34b0'], ['#3a1454', '#56207e', '#8a3ad0', '#b878e8'], ['#6c2e98', '#a040e0', '#d49aff', '#f4e2ff']];
 function ulFetz(q, s, c) {
+  q = Math.max(1, Math.round(q / 2));
   const k = q * 100 + s * 10 + c;
   if (ULB.has(k)) return ULB.get(k);
   const n = q * 2 + 8, m = n >> 1, im = mk(n, n, (x, r) => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const a = i - m + 0.5, b = j - m + 0.5, d = Math.hypot(a, b), h = Math.atan2(b, a), e = q * (0.9 + 0.1 * Math.sin(h * 3 + s * 2.2) + 0.1 * Math.sin(h * 7 - s * 1.4)) + 0.6;
-      if (d < e) r(ULB_C[c][ulBay(0.52 - ((a + b) / (q + 1)) * 0.34 + (bmdHash(i >> 1, j >> 1, 7314 + s) - 0.5) * 0.4, 4, i, j)], i, j, 1, 1);
+      if (d < e) r(ULB_C[c][ulBay(0.52 - ((a + b) / (q + 1)) * 0.34 + (bmdHash(i, j, 7314 + s) - 0.5) * 0.25, 4, i, j)], i, j, 1, 1);
     }
-  }), v = { im, o: wutSil(ol(im), '#14051f') };
+  }), v = { im: ulGross(im), o: ulGross(wutSil(ol(im), '#14051f')) };
   ULB.set(k, v);
   return v;
 }
  
-const ULT_TAIL = [0, 1, 2].map((f) => ol(mk(62, 96, (c, r) => {
-  for (let i = -28; i <= 28; i++) {
-    const u = 1 - Math.abs(i) / 29, h = Math.round(20 + 34 * Math.sqrt(u) + 26 * u * Math.abs(Math.sin(i * 0.31 + f * 1.05)) + 8 * bmdHash((i + 40) >> 1, f, 7317));
-    for (let j = 0; j < h && j < 92; j++) r(['#1c0f38', '#2a1c4c', '#46307a', '#6a48a4', '#9a78d0'][ulBay(0.86 - (j / h) * 0.8 + (bmdHash((i + 40) >> 1, (j + f * 5) >> 3, 7318) - 0.5) * 0.3, 5, i + 40, j)], i + 31, 94 - j, 1, 1);
+const ULT_TAIL = [0, 1, 2].map((f) => ulGross(ol(mk(30, 48, (c, r) => {
+  for (let i = -14; i <= 13; i++) {
+    const u = 1 - Math.abs(i + 0.5) / 14.5, h = Math.round(10 + 17 * Math.sqrt(u) + 13 * u * Math.abs(Math.sin(i * 0.62 + f * 1.05)) + 4 * bmdHash(i + 40, f, 7317));
+    for (let j = 0; j < h && j < 46; j++) r(['#1c0f38', '#2a1c4c', '#46307a', '#6a48a4', '#9a78d0'][ulBay(0.86 - (j / h) * 0.8 + (bmdHash(i + 40, (j + f * 3) >> 2, 7318) - 0.5) * 0.3, 5, i + 40, j)], i + 15, 47 - j, 1, 1);
   }
-})));
+}))));
  
 const USW = new Map();
 function ultSickle(a, s, f) {
   const o = ((Math.round((a / PI2) * 8) % 8) + 8) % 8, k = o + '|' + s + '|' + f;
   if (USW.has(k)) return USW.get(k);
-  const Z = 156, c = document.createElement('canvas');
+  const Z = 78, c = document.createElement('canvas');
   c.width = c.height = Z;
   const x = c.getContext('2d'), im = x.createImageData(Z, Z), A = (o * PI2) / 8,
     C = [[255, 233, 168], [240, 162, 60], [214, 84, 34], [165, 48, 61], [84, 20, 34]],
     head = [-0.5, 0.7, 1.7, 1.9, 1.9][f], tail = [-1.9, -1.9, -1.7, -0.7, 0.5][f];
   for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
-    const dx = i - Z / 2 + 0.5, dy = (j - Z / 2 + 0.5) * 1.12, d = Math.hypot(dx, dy);
+    const dx = 2 * (i - Z / 2 + 0.5), dy = 2 * (j - Z / 2 + 0.5) * 1.12, d = Math.hypot(dx, dy);
     if (d < 24 || d > 77) continue;
     let q = Math.atan2(dy, dx) - A;
     q = Math.atan2(Math.sin(q), Math.cos(q)) * s;
@@ -25355,20 +25359,20 @@ function ultSickle(a, s, f) {
       lick = 4 * Math.sin(q * 11 + f * 2.1) + 3 * Math.sin(q * 23 - f * 1.3),
       ro = 74 + lick * 0.6 - (1 - u) * 6, ri = 71 - 46 * Math.pow(Math.sin(Math.min(1, u * 1.15) * 1.57), 0.8) + lick;
     if (d > ro || d < ri) continue;
-    const v = (ro - d) / Math.max(1, ro - ri), n = ulBay((v * 3.4 + (1 - u) * 2.2 + 0.1 + (bmdHash(i >> 2, j >> 2, 7315) - 0.5) * 0.7) / 5, 5, i, j), p = (j * Z + i) * 4;
+    const v = (ro - d) / Math.max(1, ro - ri), n = ulBay((v * 3.4 + (1 - u) * 2.2 + 0.1 + (bmdHash(i >> 1, j >> 1, 7315) - 0.5) * 0.7) / 5, 5, i, j), p = (j * Z + i) * 4;
     im.data[p] = C[n][0], im.data[p + 1] = C[n][1], im.data[p + 2] = C[n][2], im.data[p + 3] = 255;
   }
   x.putImageData(im, 0, 0);
-  const r = ol(c);
+  const r = ulGross(ol(c));
   USW.set(k, r);
   return r;
 }
  
 const ULT_MOON = (() =>
-  ol(mk(62, 62, (x, r) => {
+  ulGross(ol(mk(30, 30, (x, r) => {
     const K = [[-9, -8, 8], [11, 2, 6], [-4, 12, 7], [7, -15, 4], [-18, 5, 4], [15, 15, 4], [2, 0, 3]];
-    for (let j = -29; j < 29; j++) for (let i = -29; i < 29; i++) {
-      if (i * i + j * j > 28.4 * 28.4) continue;
+    for (let j = -29; j < 30; j += 2) for (let i = -29; i < 30; i += 2) {
+      if (i * i + j * j > 29 * 29) continue;
       const lit = (-i - j) / 40 + (((i * 7 + j * 13) & 7) / 7 - 0.5) * 0.28;
       let c = 0.62 + lit * 0.34;
       for (const [a, b, q] of K) {
@@ -25376,9 +25380,9 @@ const ULT_MOON = (() =>
         if (d < q) c -= i - a + (j - b) < -q * 0.3 ? 0.36 : 0.18;
         else if (d < q + 1.4 && i - a + (j - b) > 0) c += 0.16;
       }
-      r(['#2c2848', '#48426c', '#6e6690', '#9a92b4', '#c8c0d2', '#ece6e8'][ulBay(c, 6, i + 40, j + 40)], i + 31, j + 31, 1, 1);
+      r(['#2c2848', '#48426c', '#6e6690', '#9a92b4', '#c8c0d2', '#ece6e8'][ulBay(c, 6, (i + 40) >> 1, (j + 40) >> 1)], (i + 30) >> 1, (j + 30) >> 1, 1, 1);
     }
-  })))();
+  }))))();
  
 const ULT_STAG = [0, 1, 2, 3].map((f) =>
   ol(mk(50, 42, (x, r) => {
@@ -25589,7 +25593,7 @@ function ultScene() {
     heroAt(im, X, by, S, true);
     if (dr) draMist(X, y0 + 60, t);
     const s2 = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 0.12) / 0.26)), 3), tx = Math.round(W + 260 - 500 * s2 - t * 16) + 30;
-    g.drawImage(ufSym(ULT.h, 26), tx - 178, y0 + 38, 60, 60);
+    g.drawImage(ufSym(ULT.h, 45), tx - 174, y0 + 42);
     T(tl(D.n), tx - 116, y0 + 70, 24, '#fff');
     T(tl(CHARS[ULT.h].n && CHARS[ULT.h].n.map ? CHARS[ULT.h].n : [CHARS[ULT.h].n, CHARS[ULT.h].n]), tx - 116, y0 + 86, 8, C[2]);
   }
@@ -25615,7 +25619,7 @@ function ultPause(x, y) {
 const ULTB = { p: 0, im: {} };
 function ultWeave(im, h) {
   const C = [mixC(HK[h][1], '#0d0a1a', 0.45), mixC(HK[h][1], '#0d0a1a', 0.15), HK[h][1], mixC(HK[h][0], HK[h][1], 0.6)], w = im.width, H_ = im.height, c = mk(w, H_, (x) => x.drawImage(im, 0, 0)), x = c.getContext('2d'), D = x.getImageData(0, 0, w, H_).data;
-  for (let j = 0; j < H_; j++) for (let i = 0; i < w; i++) if (D[(j * w + i) * 4 + 3] > 128) (x.fillStyle = ufDot([C, 0.95 - (j / H_) * 0.75 + (h01(i >> 1, j >> 1, 5) - 0.5) * 0.12], i, j)), x.fillRect(i, j, 1, 1);
+  for (let j = 0; j < H_; j++) for (let i = 0; i < w; i++) if (D[(j * w + i) * 4 + 3] > 128) (x.fillStyle = ufDot([C, 0.95 - ((j >> 1) / (H_ >> 1)) * 0.75], i >> 1, j >> 1)), x.fillRect(i, j, 1, 1);
   return c;
 }
 function ultBadge(h, S) {
@@ -25939,98 +25943,6 @@ function treeUlt(k, N) {
  
  
  
- 
-const UFS = (() => {
-  const seg = (x, y, a, b, c, d) => { const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); return [Math.hypot(x - a - u * (c - a), y - b - u * (d - b)), u]; };
-  const poly = (x, y, P_) => { let k = false; for (let i = 0, j = P_.length - 1; i < P_.length; j = i++) { const [a, b] = P_[i], [c, d] = P_[j]; if (b > y != d > y && x < ((c - a) * (y - b)) / (d - b) + a) k = !k; } return k; };
-  const FIRE = ['#47121f', '#7c2230', '#a5303d', '#d2481e', '#f0842c'], IRON = ['#17121a', '#241c28', '#3a303e', '#5a4e5c'], WOOD = ['#38241b', '#5c331b', '#875b3e', '#a97a52'], BONE = ['#5c4a3a', '#8a7458', '#b8a27c', '#ddcca4'],
-    MOON = ['#2c2848', '#48426c', '#6e6690', '#9a92b4', '#c8c0d2', '#e8e2e4'], DUSK = ['#2a1c4c', '#46307a', '#6a48a4'], BLUE = ['#1c3468', '#2f5698', '#5a86c4', '#94b4da'], STONE = ['#4a4a52', '#74747a', '#a4a29c', '#d2cebe'],
-    LEAF = ['#18301a', '#2f652b', '#45873e', '#62a556', '#86c274'], HEART = ['#2a1042', '#481c6c', '#6c2e98', '#9446c0', '#b878d4'], MEAT = ['#3a0f18', '#64202a', '#8e3438', '#b85a50'];
- 
-  const kam = (X, Y, n) => {
-    (X *= 0.9), (Y *= 0.9);
-    const u = (X - Y) * 0.7071, v = (X + Y) * 0.7071;
-    if (u > -0.42 && u < 1.2) {
-      const w = u > 0.92 ? (1.2 - u) * 0.75 : 0.215 - (Math.abs(((u * 3.1 + 10) % 1) - 0.5) < 0.12 && v > 0 ? 0.06 : 0);
-      if (Math.abs(v) < w) return Math.abs(v + 0.02 + 0.03 * Math.sin(u * 11)) < 0.045 && u < 0.98 ? [['#a5303d', '#d2481e', '#ffb04a'], 0.95 - Math.abs(u - 0.2) * 0.75] : [IRON, v < -w + 0.075 ? 0.95 : 0.3 - v * 1.2];
-    }
-    const h = seg(Math.abs(v), u, 0, -0.5, 0.34, -0.46), h2 = seg(Math.abs(v), u, 0.34, -0.46, 0.44, -0.22);
-    if (h[0] < 0.09 || h2[0] < 0.065) return [BONE, h2[0] < 0.065 ? 0.8 : v < 0 ? 0.55 : 0.3];
-    if (u > -0.96 && u <= -0.5 && Math.abs(v) < 0.09) return [WOOD, Math.floor(u * 13) & 1 ? 0.25 : 0.7];
-    if (Math.hypot(u + 1.04, v) < 0.14) return [BONE, 0.7 - v * 3];
-    if (u > -0.34 && u < 0.98) {
-      const q = (u + (v < 0 ? 0 : 0.17) + 0.34) * 2.3, f = q - Math.floor(q), t = 0.21 + (0.36 - 0.17 * u) * f * (f < 0.75 ? 1 : (1 - f) * 4);
-      if (Math.abs(v) < t) return [FIRE, 1.05 - (Math.abs(v) - 0.17) * 2.6 + (n - 0.5) * 0.3];
-    }
-    return null;
-  };
- 
-  const qt = (X, Y, n) => {
-    const x = X + 0.14, y = Y - 0.14, d = Math.hypot(x, y), R = 0.76;
-    if (d < R) {
-      let v = 0.6 - (x + y) * 0.5 + (n - 0.5) * 0.2;
-      for (const [a, b, r] of [[-0.28, -0.2, 0.2], [0.24, 0.06, 0.17], [-0.14, 0.38, 0.16], [0.16, -0.44, 0.12], [-0.54, 0.16, 0.1]]) {
-        const e = Math.hypot(x - a, y - b);
-        if (e < r) v -= x - a + y - b < -r * 0.2 ? 0.42 : 0.2; else if (e < r + 0.07 && x - a + y - b > 0) v += 0.2;
-      }
-      return [MOON, v];
-    }
-    const u = (x - y) * 0.7071, w = (x + y) * 0.7071;
-    if (u > 0 && Math.abs(w) < 0.7) {
-      const L = 0.9 + 0.42 * Math.abs(Math.sin(w * 5.6 + 0.6)) * (1 - Math.abs(w) * 0.4);
-      if (u < L) return [DUSK, 0.9 - (d - R) * 2.2 + (n - 0.5) * 0.3];
-    }
-    return null;
-  };
- 
-  const juno = (X, Y, n) => {
-    for (const [a, b, k] of [[0.02, 0.14, 0.04], [-0.6, -0.08, 0.14], [0.62, -0.16, -0.1]]) {
-      const y = Y - b, x = X - a - (y - 0.2) * k, l = Math.abs(x);
-      if (y > 0.36 && y < 0.8 && l < (0.8 - y) * 0.62) return [STONE, x < -0.03 ? 0.9 : 0.35 + (n - 0.5) * 0.4];
-      if (y > 0.26 && y <= 0.4 && l < 0.1) return [WOOD, 0.1];
-      if (y > -0.52 && y <= 0.4 && l < 0.075) return [WOOD, (x < 0 ? 0.95 : 0.4) - (Math.floor(y * 9) & 1 ? 0.2 : 0)];
-      if (y > -0.98 && y < -0.3) {
-        const t = y - l * 0.6;
-        if (l < 0.06) return [WOOD, 0.85];
-        if (l < 0.25 && t > -0.98 && t < -0.44 && !(l > 0.16 && Math.abs(t + 0.7 + a * 0.1) < 0.05)) return [BLUE, (x < 0 ? 0.8 : 0.4) - (l > 0.17 ? 0.2 : 0) + (n - 0.5) * 0.3];
-      }
-    }
-    return null;
-  };
- 
-  const lux = (X, Y, n) => {
-    const x = Math.abs(X), y = Y;
-    if (Math.hypot((x - 0.19) / 0.8, y - 0.3) < 0.085) return [['#e6f4c0'], 1];
-    if (Math.hypot(x / 1.4, y - 0.86) < 0.11) return [['#17121a', '#2c2430'], x < 0.06 && y < 0.84 ? 0.9 : 0.2];
-    if (poly(x, y, [[-0.01, -0.02], [0.2, 0], [0.36, 0.18], [0.33, 0.44], [0.22, 0.66], [0.2, 0.9], [-0.01, 0.97]])) return [LEAF, (X < 0 ? 0.72 : 0.42) + (x < 0.09 ? 0.22 : 0) - (x > 0.24 ? 0.2 : 0) - (y > 0.62 ? 0.12 : 0) + (n - 0.5) * 0.34];
-    if (poly(x, y, [[0.28, 0.18], [0.44, 0.04], [0.8, 0.1], [0.62, 0.32], [0.34, 0.36]])) return [y > 0.17 && x < 0.62 ? WOOD : LEAF, y > 0.17 && x < 0.62 ? 0.5 : X < 0 ? 0.6 : 0.35];
-    for (const [a, b, c, d, r] of [[0.14, 0.04, 0.3, -0.22, 0.09], [0.3, -0.22, 0.64, -0.4, 0.08], [0.64, -0.4, 0.82, -0.98, 0.07], [0.33, -0.24, 0.27, -0.76, 0.065], [0.54, -0.36, 0.53, -0.94, 0.065], [0.7, -0.46, 0.99, -0.62, 0.06]]) {
-      if (X > 0 && a == 0.33) continue; 
-      const [e, u] = seg(x, y, a, b, c, d);
-      if (e < r) return n > 0.8 && y > -0.5 ? [LEAF, 0.7] : [BONE, (X < 0 ? 0.6 : 0.42) - y * 0.3 + (n - 0.5) * 0.2];
-    }
-    return null;
-  };
- 
-  const brutus = (X, Y, n) => {
-    const x = X + 0.02, y = Y - 0.14, a = x * 0.94 + y * 0.2, b = y - x * 0.16;
-    const q = Math.min(Math.hypot((a + 0.24) / 0.56, (b + 0.1) / 0.5), Math.hypot((a - 0.26) / 0.52, (b + 0.02) / 0.54), Math.hypot((a - 0.04) / (0.6 - Math.max(0, b) * 0.42), (b - 0.22) / 0.62));
-    for (const [c, d, e, f, r] of [[-0.06, -0.4, -0.16, -1.06, 0.14], [0.16, -0.4, 0.46, -0.94, 0.11], [-0.3, -0.36, -0.62, -0.8, 0.09]]) {
-      const [z, u] = seg(X, Y, c, d, e, f);
-      if (z < r && !(q < 0.95 && Y > -0.36)) return u > 0.93 ? [MEAT, 0] : [MEAT, 0.8 - (X - c - u * (e - c)) * 3 - (Math.floor(u * 5) & 1 ? 0.2 : 0)];
-    }
-    if (q < 1) {
-      const c = Math.min(seg(x, y, 0.06, -0.3, -0.08, -0.04)[0], seg(x, y, -0.08, -0.04, 0.12, 0.18)[0], seg(x, y, 0.12, 0.18, 0, 0.5)[0], seg(x, y, 0.12, 0.18, 0.36, 0.08)[0]);
-      if (c < 0.06) return [['#d2481e', '#ffb04a'], 0.9 - Math.abs(y) * 0.9];
-      if (c < 0.12) return [MEAT, 0.3];
-      if (Math.abs(seg(x, y, -0.5, -0.1, -0.24, 0.44)[0]) < 0.05 || seg(x, y, 0.5, -0.24, 0.42, 0.3)[0] < 0.045) return [MEAT, 0.62];
-      return [HEART, 0.68 - x * 0.45 - y * 0.42 - Math.max(0, q - 0.72) * 0.7 + (n - 0.5) * 0.3];
-    }
-    return null;
-  };
-  return { kam, qt, juno, lux, brutus };
-})();
- 
 const ufDot = ([C, v], i, j) => {
   const t = Math.max(0, Math.min(0.999, v)) * C.length - 0.5, k = Math.floor(t), f = t - k;
   return C[Math.max(0, Math.min(C.length - 1, k + (f > 0.68 || (f > 0.32 && (i + j) & 1) ? 1 : 0)))];
@@ -26038,10 +25950,23 @@ const ufDot = ([C, v], i, j) => {
 const UFC = new Map();
 const ufC = (k, f) => (UFC.has(k) || UFC.set(k, f()), UFC.get(k));
  
-const ufSym = (k, S) => ufC('s' + k + S, () => ol(mk(S + 4, S + 4, (c, r) => {
-  const R = S / 2;
-  for (let j = -2; j < S + 2; j++) for (let i = -2; i < S + 2; i++) { const q = UFS[k]((i + 0.5 - R) / R, (j + 0.5 - R) / R, h01(i >> 1, j, 7)); if (q) r(ufDot(q, i, j), i + 2, j + 2, 1, 1); }
-})));
+ 
+const UFR = {
+  kam: [{ k: '#241c28', K: '#5e5266', r: '#ff7a2a', o: '#d2481e', y: '#ffb04a', f: '#a5303d', b: '#ddcca4', B: '#8a7458', w: '#5c331b' },
+    ['............KKk', '........o..KKrk', '.......oo.KKrkk', '....o..oyKKrkk.', '....oo.oKKrkkf.', '..o.oyoKKrkkf..', '..oo.yKKrkkff..', '...oyKKrkkff...', '.b..KKrkkf..f..', '.bb.KrkkB......', '..bBbkkB.......', '...bBbB........', '..wwbBb........', '.ww...bb.......', 'bB.............', 'bb.............']],
+  qt: [{ w: '#e8e2e4', g: '#9a92b4', l: '#6e6690', D: '#6a48a4', d: '#46307a' },
+    ['.......d...d...', '......dd..dd.d.', '.....dDd.dDd.d.', '...ddDDDdDDddd.', '..wwwwwDDDDDd..', '.wwllwwwDDDDd..', 'wwwllwwwgDDd.d.', 'wwwwwwwwgDDddd.', 'wlwwwllwgDDd...', 'wwwwwllggDd....', 'wwllwwwggd.....', '.wllwwggg......', '..wwgggg.......', '...gggg........']],
+  juno: [{ b: '#5a86c4', B: '#2f5698', w: '#a97a52', s: '#d2cebe', S: '#74747a' },
+    ['......b.b......', '......bwb......', 'b.b...bwB...b.b', 'bwb...bwB...bwb', 'bwB...BwB...bwB', 'bwB....w....bwB', 'BwB....w....BwB', '.w.....w.....w.', '.w.....w.....w.', '.w.....w.....w.', 'ssS....w....ssS', 'ssS...ssS...ssS', '.S....ssS....S.', '......ssS......', '.......S.......']],
+  lux: [{ a: '#ddcca4', A: '#a08a64', g: '#62a556', G: '#45873e', d: '#2f652b', e: '#f4f8c0', k: '#241c28' },
+    ['a...a.....a...A', 'a.a.a.....a.A.A', 'aaa.a.....A.AAA', '.aa.a.....A.AA.', '..aaaa...AAAA..', '....aa...AA....', '.gg.ggggggG.GG.', 'gggggggggGGGGGG', '.dggggggGGGGGd.', '...geeggGeeG...', '...ggeggGeGG...', '....gggGGGG....', '....gggGGGd....', '.....ggGGd.....', '.....kkkkk.....', '......kkk......']],
+  brutus: [{ r: '#b85a50', R: '#7a2a34', v: '#9446c0', l: '#c48ae0', V: '#6c2e98', d: '#481c6c', o: '#ff9a3a', O: '#d2481e' },
+    ['.....rR........', '.rR..rR...rR...', '..rR.rR..rR....', '..rR.rR.rR.....', '..vvvrRrRvvv...', '.vllvvvvvvvvv..', 'vllvvvvoOvvvVV.', 'vlvvvvoOvvvvVV.', 'vvvvvvooOvvVVd.', 'vvvvvvvooOvVVd.', '.vvvvvvoOvVVd..', '.VvvvvvOvVVdd..', '..VVvvvvVVdd...', '...VVVVVddd....', '.....VVdd......']],
+};
+const ufSym = (k, S) => ufC('g' + k + Math.max(1, Math.round(S / 15)), () => {
+  const z = Math.max(1, Math.round(S / 15)), [C, L] = UFR[k], a = ol(mk(17, L.length + 2, (c, r) => L.forEach((q, j) => [...q].forEach((o, i) => o != '.' && r(C[o], i + 1, j + 1, 1, 1)))));
+  return ulGross(a, z);
+});
 const ufPut = (im, y) => g.drawImage(im, 204 - (im.width >> 1), y - (im.height >> 1));
 const ufBob = () => (opt.calm ? 0 : Math.round(Math.sin(P.t * 2.4)));
  
@@ -26052,7 +25977,7 @@ const ufGlow = (c, R) => ufC('g' + c + R, () => mk(R * 2 + 1, R * 2 + 1, (x) => 
 }));
  
 function treeUltSign(k) {
-  const F = HK[k], im = ufC('d' + k, () => { const a = ufSym(k, 34); return mk(a.width * 2, a.height * 2, (c) => ((c.imageSmoothingEnabled = false), c.drawImage(a, 0, 0, a.width * 2, a.height * 2))); }), y = 147 + ufBob(), x = 204 - (im.width >> 1), t = y - (im.height >> 1), s = ufC('t' + k, () => tint(im, F[0]));
+  const F = HK[k], im = ufSym(k, 60), y = 147 + ufBob(), x = 204 - (im.width >> 1), t = y - (im.height >> 1), s = ufC('t' + k, () => tint(im, F[0]));
   ufPut(ufGlow(F[0], 54), 147);
   for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(s, x + a, t + b);
   g.drawImage(im, x, t);
@@ -28593,17 +28518,7 @@ function drawMarks(ox, oy) {
     g.save();
     g.globalAlpha = Math.min(1, b.t / 0.12);
     tileSq(...tileOf(b.x, b.y), 0, 0, ox, oy, '#ff5032', 0.5, 0.9);
-    for (const [c, lw] of [
-      ['#ff2a2a', 4],
-      ['#ffd0c8', 2],
-    ]) {
-      g.strokeStyle = c;
-      g.lineWidth = lw;
-      g.beginPath();
-      g.moveTo(x + ((b.s % 7) - 3) * 5, y - 180);
-      for (let k = 1; k <= 7; k++) g.lineTo(x + (k == 7 ? 0 : (((b.s * (k + 3)) % 11) - 5) * 2.4), y - 180 + (180 * k) / 7);
-      g.stroke();
-    }
+    blitzFall(Math.round(x), Math.round(y), 180, ['#3a0610', '#e02a30', '#ffd0c8'], b.s | 0);
     g.restore();
   }
 }
@@ -29325,7 +29240,6 @@ function heroFrameFor(menu, ch, walk) {
   if (menu) return bwMusik(ch, songT(ch));
   return bwRuhe(ch, P.t + (walk ? 2.5 : 0));
 }
-const slashCol = (k) => ['rgba(255,150,60,.55)', 'rgba(255,225,160,.9)'].map((c) => (k ? c.replace('.55', '.4').replace('.9)', '.8)') : c));
 function featStartWeapons() {
   const h = CHARS[CHAR];
   for (const w of h.wp) {
@@ -31605,17 +31519,7 @@ function featTop(ox, oy) {
       y = b.y - oy + H / 2;
     g.save();
     g.globalAlpha = Math.min(1, b.t / 0.12);
-    for (const [c, lw] of [
-      ['#ffe14d', 4],
-      ['#ffffff', 2],
-    ]) {
-      g.strokeStyle = c;
-      g.lineWidth = lw;
-      g.beginPath();
-      g.moveTo(x + ((b.s % 7) - 3) * 5, y - 200);
-      for (let k = 1; k <= 7; k++) g.lineTo(x + (k == 7 ? 0 : (((b.s * (k + 3)) % 11) - 5) * 2.4), y - 200 + (200 * k) / 7);
-      g.stroke();
-    }
+    blitzFall(Math.round(x), Math.round(y), 200, ['#3a2408', '#ffc83a', '#fffbe0'], b.s | 0);
     g.restore();
   }
   if (FEAT.tint) {
@@ -39409,51 +39313,96 @@ function heroFrame() {
   return [kimg('g', kst('idle', t)), P.fx > 0 ? -1 : 1];
 }
  
-const SLG = new Uint8Array(160 * 160);
-function drawSlash(ox, oy, sw, col) {
-  if (!sw) return;
-  const p = sw.t / sw.m,
-    cx = P.x - ox + W / 2,
-    cy = P.y - oy + H / 2 - 4,
-    a0 = sw.a - sw.h,
-    a1 = sw.a + sw.h,
-    prog = 1 - p;
+const BLZ = [];
+function blitzGrob(P_, C, w, seed) {
+  const f = opt.calm ? 0 : Math.floor(P.t * 18), h = (a, b) => bmdHash(a, b, 7330 + seed) - 0.5;
+  let n = 0;
+  const put = (x, y, q) => { BLZ[n++] = Math.round(x / 2) * 2; BLZ[n++] = Math.round(y / 2) * 2; BLZ[n++] = q; },
+    line = (x0, y0, x1, y1, q0, q1) => { const m = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2)); for (let i = 0; i <= m; i++) put(x0 + ((x1 - x0) * i) / m, y0 + ((y1 - y0) * i) / m, i / m < 0.5 ? q0 : q1); };
+  for (let i = 0; i + 3 < P_.length; i += 2) {
+    const x0 = P_[i], y0 = P_[i + 1], dx = P_[i + 2] - x0, dy = P_[i + 3] - y0, l = Math.hypot(dx, dy) || 1, m = Math.max(1, Math.round(l / 13)), nx = -dy / l, ny = dx / l;
+    let px = x0, py = y0;
+    for (let k = 1; k <= m; k++) {
+      const u = k / m, o = k == m ? 0 : h(k + i * 31, f) * 17, x = x0 + dx * u + nx * o, y = y0 + dy * u + ny * o;
+      line(px, py, x, y, w, w);
  
-  const u0 = Math.max(0, prog - 0.5),
-    u1 = Math.min(1, prog * 1.6 + 0.25),
-    n = Math.max(8, Math.round(((a1 - a0) * (u1 - u0) * sw.r) / 1.6));
-  const gx = Math.round(cx / 2) - 80,
-    gy = Math.round(cy / 2) - 80;
-  let y0 = 160,
-    y1 = -1;
-  g.save();
-  g.globalAlpha = Math.min(1, p * 2.6);
-  for (let i = 0; i <= n; i++) {
-    const f = i / n,
-      a = a0 + (a1 - a0) * (u0 + (u1 - u0) * f),
-      th = Math.sin(Math.PI * Math.min(1, f * 0.9 + 0.05)) * (5 + sw.r * 0.13) * (0.4 + 0.6 * f) + 1,
-      ca = Math.cos(a),
-      sa = Math.sin(a);
-    for (let k = 0; k < th; k += 2) {
-      const x = Math.round((cx + ca * (sw.r - k)) / 2) - gx,
-        y = Math.round((cy + sa * (sw.r - k)) / 2) - gy;
-      if (x < 0 || y < 0 || x > 158 || y > 159) continue;
-      SLG[y * 160 + x] = k < 2 ? 1 : k < th * 0.55 ? 2 : 3;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
+      if (k < m && h(k + i * 17, f + 5) > 0.2) { const s = o > 0 ? 1 : -1, b = 9 + 10 * (h(k, f + 9) + 0.5); line(x, y, x + (dx / l) * b * 0.7 + nx * s * b, y + (dy / l) * b * 0.7 + ny * s * b, 1, 0); }
+      (px = x), (py = y);
     }
   }
-  for (let y = y0; y <= y1; y++)
-    for (let x = 0, q = y * 160; x < 159; x++) {
-      const c = SLG[q + x];
-      if (!c) continue;
-      let m = x;
-      while (SLG[q + m] == c) SLG[q + m++] = 0;
-      g.fillStyle = c == 1 ? '#fff' : col[c == 2 ? 1 : 0];
-      g.fillRect((gx + x) * 2, (gy + y) * 2, (m - x) * 2, 2);
-      x = m - 1;
+  for (let c = 0; c < 3; c++) {
+    g.fillStyle = C[c];
+    for (let i = 0; i < n; i += 3) {
+      const q = BLZ[i + 2] * 2 - c * 2 + 2;
+      if (q >= 0 && (q > 0 || c < 2)) { const z = Math.max(2, q * 2 - 2); g.fillRect(BLZ[i] - (z >> 1), BLZ[i + 1] - (z >> 1), z, z); }
     }
+  }
+}
+ 
+const blitzFall = (x, y, h, C, s) => blitzGrob([x + ((s % 7) - 3) * 5, y - h, x + (((s * 5) % 11) - 5) * 2, y - h * 0.5, x, y], C, 2, s % 97);
+ 
+const SCH = new Map(), SCH_C = {
+  glut: ['#47121f', '#8a2a2c', '#d2481e', '#f0a23c', '#ffe9a8'],
+  blut: ['#3a0a18', '#7c1028', '#c01a3c', '#f2605a', '#ffd6c0'],
+  stahl: ['#2a2c38', '#4a5064', '#7c8698', '#b4c0d0', '#eaf0f2'],
+  orange: ['#3a1c0a', '#7a3a10', '#c8641a', '#ffa040', '#ffe4ac'],
+};
+function schwBild(r, h, a, f, c) {
+  const k = r + '|' + h + '|' + a + '|' + f + '|' + c;
+  if (SCH.has(k)) return SCH.get(k);
+  r >>= 1;
+  if (SCH.size > 140) SCH.delete(SCH.keys().next().value);
+  const R_ = r + 5, Z = 2 * R_, cv_ = document.createElement('canvas');
+  cv_.width = cv_.height = Z;
+  const x = cv_.getContext('2d'), im = x.createImageData(Z, Z), A = (a / 24) * PI2, p = (f + 0.5) / 6, C = SCH_C[c].map((q) => [1, 3, 5].map((n) => parseInt(q.substr(n, 2), 16))),
+    v0 = Math.max(0, p - 0.45) * 1.15, v1 = Math.min(1, p * 1.6 + 0.25), full = h > 3, T_ = 3 + r * 0.18;
+  for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
+    const dx = i - R_ + 0.5, dy = j - R_ + 0.5, d = Math.hypot(dx, dy);
+    if (d > r + 1 || d < r - T_ - 5) continue;
+    let q = Math.atan2(dy, dx) - A;
+    q = Math.atan2(Math.sin(q), Math.cos(q));
+    const u = (q / h + 1) / 2, w = (u - v0) / (v1 - v0);
+    if (w < 0 || w > 1) continue;
+ 
+    const n = bmdHash(Math.round(q * r * 0.45), 3, 7320 + f), n2 = bmdHash(Math.round(q * r * 0.16), 5, 7321 + f), th = (T_ * Math.pow(w, 0.7) * Math.min(1, (1 - w) * (full ? 14 : 8) + 0.25)) * (0.62 + 0.4 * n2 + 0.22 * n) + 1, e = r - d;
+    if (e < (n > 0.8 && w < 0.7 ? 1 : 0) || e > th) continue;
+    const s = 0.12 + w * 0.62 + 0.42 * (1 - e / th) - 0.2 + (bmdHash(i, j, 7322) - 0.5) * 0.08, z = C[ulBay(s, 5, i, j)], o = (j * Z + i) * 4;
+    im.data[o] = z[0], im.data[o + 1] = z[1], im.data[o + 2] = z[2], im.data[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const b = ulGross(ol(cv_));
+  SCH.set(k, b);
+  return b;
+}
+function drawSlash(ox, oy, sw, c) {
+  if (!sw) return;
+  const p = Math.max(0, sw.t / sw.m), a = ((Math.round((sw.a / PI2) * 24) % 24) + 24) % 24, im = schwBild(Math.round(sw.r / 2) * 2, Math.round(sw.h * 10) / 10, a, Math.max(0, Math.min(5, Math.floor((1 - p) * 6))), c);
+  g.save();
+  g.globalAlpha = Math.min(1, p * 4) * fxA();
+  g.drawImage(im, Math.round(P.x - ox + W / 2) - (im.width >> 1), Math.round(P.y - oy + H / 2) - 4 - (im.height >> 1));
   g.restore();
+}
+ 
+const SCK = new Map(), SCK_C = [['#1a0628'], ['#46187a', '#6a28a8', '#8a3ad0'], ['#8a3ad0', '#b060ec', '#d49aff'], ['#e8c8ff', '#ffffff']];
+function scKugel(q, l) {
+  q = Math.max(l == 3 ? 0 : 1, Math.round(q / 2));
+  const k = q * 10 + l;
+  if (!SCK.has(k)) SCK.set(k, ulGross(mk(2 * q + 2, 2 * q + 2, (x, r) => {
+    for (let j = 0; j < 2 * q + 2; j++) for (let i = 0; i < 2 * q + 2; i++) {
+      const d = Math.hypot(i - q - 0.5, j - q - 0.5);
+      if (d < q + 0.45) r(SCK_C[l][ulBay(1.05 - d / (q + 1), SCK_C[l].length, i, j)], i, j, 1, 1);
+    }
+  })));
+  return SCK.get(k);
+}
+function blickBild(ox, oy, a, l, y0, z) {
+  const c = Math.cos(a), s = Math.sin(a), X = P.x - ox + W / 2, Y = y0 - oy + H / 2, f = Math.floor(P.t * 24);
+  g.globalAlpha = fxA();
+  for (let k = 0; k < 4; k++) for (let r = 4, i = 0; r < l; r += 3, i++) {
+    const n = bmdHash(i - f * 2, k && 1, 7325), q = Math.max(1, Math.round((k == 3 ? 1.1 : k == 2 ? 2.6 + n * 1.2 : 4.4 + n * 2.6) * z + (k ? 0 : 1))), im = scKugel(q, k);
+    g.drawImage(im, Math.round((X + c * r) / 2) * 2 - (im.width >> 1), Math.round((Y + s * r) / 2) * 2 - (im.height >> 1));
+  }
+  g.globalAlpha = 1;
 }
  
 const EYE_Y = 17; 
@@ -39775,17 +39724,12 @@ function brutGround(ox, oy) {
 function brutAir(ox, oy) {
   if (CHAR != 'brutus') return;
   for (const w of P.wp) {
-    if (w.id == 'axe' && w.sw) drawSlash(ox, oy, w.sw, w.sw.ec ? [HK.brutus[1], HK.brutus[2]] : w.evo ? [HK.brutus[1], HK.brutus[0]] : ['#6a7488', '#c8d4e4']);
+    if (w.id == 'axe' && w.sw) drawSlash(ox, oy, w.sw, w.sw.ec || w.evo ? 'orange' : 'stahl');
     if (w.id != 'eye' || !(w.bm > 0)) continue;
     const y0 = P.y - EYE_Y, wide = (1 + tk('eyeWide')) * (w.evo ? 1.4 : 1) * Math.min(1, w.bm * 8);
     for (const o of eyeBeams(w)) {
       const a = w.ba + o, c = Math.cos(a), s = Math.sin(a), l = eyeEnd(a, w.bl);
-      for (const [col, z, al] of [['#5a1c9a', 6, 0.5], ['#a03cf0', 4, 0.8], ['#e0a8ff', 2, 1], ['#ffffff', 1, 1]]) {
-        g.fillStyle = col;
-        g.globalAlpha = al * fxA();
-        const n = Math.max(1, Math.round(z * wide + (z > 2 ? Math.sin(P.t * 40) : 0)));
-        for (let r = 3; r < l; r += 2) g.fillRect(Math.round(P.x + c * r - ox + W / 2) - n, Math.round(y0 + s * r - oy + H / 2) - n, n * 2, n * 2);
-      }
+      blickBild(ox, oy, a, l, y0, wide);
       g.globalAlpha = 1;
       if (R() < 0.6) spark(P.x + c * l, y0 + s * l, R() < 0.5 ? '#c070ff' : '#f0d8ff', 1);
     }
@@ -40422,9 +40366,9 @@ function drawHero(ox, oy) {
   if (bwSolo()) bwNotenK(Math.round(P.x - ox + W / 2), Math.round(P.y - oy + H / 2) - 20);
   for (const w of P.wp)
     if (w.id == 'blade') {
-      const c = w.evo ? ['rgba(200,20,50,.75)', 'rgba(255,120,110,.95)'] : null;
-      drawSlash(ox, oy, w.sw, c || slashCol(0));
-      drawSlash(ox, oy, w.sw2, c || slashCol(1));
+      const c = w.evo ? 'blut' : 0;
+      drawSlash(ox, oy, w.sw, c || 'glut');
+      drawSlash(ox, oy, w.sw2, c || 'glut');
       if (c) for (const q of [w.sw, w.sw2]) if (q) drawSlash(ox, oy, { ...q, r: q.r * 0.62, a: q.a + 0.5 }, c);
     }
 }
@@ -40488,7 +40432,10 @@ function shotPic(f, col, big, fr, a) {
   if (SHOT_C.size > 900) SHOT_C.clear();
   let R0 = SHOT[f].r[fr];
  
-  for (let i = 0; i < big; i++) {
+  if (big > 2) {
+    const n = R0.length, w = R0[0].length, z = big > 4 ? 2 : 0, H_ = z ? n * 2 : n + big, W_ = z ? w * 2 : w + big;
+    R0 = Array.from({ length: H_ }, (_q, j) => Array.from({ length: W_ }, (_p, i) => R0[Math.floor((j * n) / H_)][Math.floor((i * w) / W_)]).join(''));
+  } else for (let i = 0; i < big; i++) {
     const m = R0[0].length >> 1,
       n = R0.length >> 1;
     R0 = R0.map((s) => s.slice(0, m) + s[m] + s.slice(m));
@@ -40732,27 +40679,9 @@ function draw() {
     if (o.a) {
       const px = o.sx - ox + W / 2,
         py = o.sy - oy + H / 2;
-      for (const [c, lw] of [
-        [hc(), o.ev ? 7 : 4],
-        [o.ev ? '#ffffff' : hc(2), o.ev ? 3 : 2],
-      ]) {
-        g.strokeStyle = c;
-        g.lineWidth = lw;
-        g.beginPath();
-        g.moveTo(px, py);
-        let qx = px,
-          qy = py;
-        for (let i = 0; i < o.n; i++) {
-          const nx = o.p[i * 2] - ox + W / 2,
-            ny = o.p[i * 2 + 1] - oy + H / 2,
-            j = (((i * 7 + ((P.t * 30) | 0)) % 5) - 2) * 3;
-          g.lineTo((qx + nx) / 2 + j, (qy + ny) / 2 - j);
-          g.lineTo(nx, ny);
-          qx = nx;
-          qy = ny;
-        }
-        g.stroke();
-      }
+      const L = [px, py];
+      for (let i = 0; i < o.n; i++) L.push(o.p[i * 2] - ox + W / 2, o.p[i * 2 + 1] - oy + H / 2);
+      blitzGrob(L, [mixC(hc(1), '#0d0a1a', 0.6), hc(), o.ev ? '#ffffff' : hc(2)], o.ev ? 2 : 1, 3);
     }
   for (const p of PT)
     if (p.a) {
