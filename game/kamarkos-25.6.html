@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.4</title>
+<title>Kamarkos' Adventures 25.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19907,17 +19907,16 @@ function midHint() {
   const e = E.find((e) => e.a && e.boss && !e.dy && (e.mid > 0 || e.diz > 0));
   if (!e || st != 'play') return;
   const s = e.diz > 0 ? _('DAZED: STRIKE NOW!', 'BENOMMEN: JETZT ZUSCHLAGEN!') : (P.sm || 0) >= 1 ? _('YOUR ULTIMATE BREAKS THE SHIELD', 'DEINE ULTIMATE BRICHT DEN SCHUTZ') : _('SHIELDED: DODGE THE FLOOR', 'GESCHÜTZT: WEICH DEM BODEN AUS');
-  g.fillStyle = 'rgba(13,10,26,.8)';
-  g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14);
-  T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
+  const wort = (sv.midN | 0) < 3, by = wort ? 78 : 66;
+  if (wort) (g.fillStyle = 'rgba(13,10,26,.8)'), g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14), T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
  
-  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0);
-  const bw = s.length * 8 + 16,
+  if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0), e.diz > 0 && (sv.midN = (sv.midN | 0) + 1);
+  const bw = wort ? s.length * 8 + 16 : 90,
     f = Math.max(0, Math.min(1, (e.diz > 0 ? e.diz : e.mid) / e.midM));
   g.fillStyle = '#0d0a1a';
-  g.fillRect(W / 2 - bw / 2, 78, bw, 4);
+  g.fillRect(W / 2 - bw / 2, by, bw, 4);
   g.fillStyle = e.diz > 0 ? '#34d399' : '#c98a2a';
-  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, 79, Math.max(0, Math.round(bw * f) - 2), 2);
+  g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, by + 1, Math.max(0, Math.round(bw * f) - 2), 2);
 }
  
  
@@ -25341,6 +25340,66 @@ const ULT_TAIL = [0, 1, 2].map((f) => ulGross(ol(mk(30, 48, (c, r) => {
   }
 }))));
  
+ 
+const IFX = [];
+let IFX_P = null;
+ULB_C.push(['#a5303d', '#f0842c', '#ffc83a', '#fff3c0'], ['#47121f', '#a5303d', '#d2481e', '#f0842c'], ['#1a1218', '#2c2028', '#443038', '#5c4448'], ['#3a0610', '#7c1028', '#c01a3c', '#f2605a']);
+const IFX_H = ulGross(ol(mk(9, 8, (c, r) => ['.aa.bb.', 'awaabbb', 'aaaabbb', '.aabbb.', '..abb..', '...b...'].forEach((q, j) => [...q].forEach((o, i) => o != '.' && r({ a: '#f2605a', b: '#b8203c', w: '#ffd6c0' }[o], i + 1, j + 1, 1, 1))))));
+const IFX_W = Array.from({ length: 16 }, (_q, a) => {
+  const R0 = ['.aa......', '..bba....', '...bwba..', '....bwwa.', '.aa..bwwa', '...bbbwwa', '.aa..bwwa', '....bwwa.', '...bwba..', '..bba....', '.aa......'], t = (a * Math.PI) / 8, co = Math.cos(t), si = Math.sin(t), S = 16;
+  return ulGross(ol(mk(S, S, (c, r) => {
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+      const X = x + 0.5 - S / 2, Y = y + 0.5 - S / 2, q = (R0[Math.floor(-X * si + Y * co + 5.5)] || '')[Math.floor(X * co + Y * si + 4.5)];
+      if (q && q != '.') r({ a: '#7c8aa4', b: '#b8c8dc', w: '#f0f4f8' }[q], x, y, 1, 1);
+    }
+  })));
+});
+function itemZeig(k) {
+  IFX.push({ k: 'icon', im: actIcon(k), t: 0, m: 0.9 });
+  if (k == 'potion') for (let i = 0; i < 7; i++) IFX.push({ k: 'herz', x: P.x + (i - 3) * 9, y: P.y + 4 - ((i * 7) % 5) * 3, t: -i * 0.05, m: 0.8 });
+  if (k == 'blood') ifxBall(P.x, P.y - 4, 16, 9, 6, 0.5);
+  if (k == 'shadow') ifxBall(P.x, P.y - 4, 30, 14, 0, 0.55), (IFX.mantel = P);
+}
+ 
+function ifxBall(x, y, r, n, c, m) {
+  for (let i = 0; i < n; i++) IFX.push({ k: 'ball', x, y, a: i * 2.4, r: r * (0.35 + 0.65 * Math.sqrt((i + 0.5) / n)), s: i % 3, q: 6 + ((i * 5) % 6), c, t: -(i % 4) * 0.02, m: m * (0.75 + 0.25 * ((i * 3) % 5) / 4) });
+}
+function ifxDraw(ox, oy) {
+  const X0 = W / 2 - ox, Y0 = H / 2 - oy, dt = st == 'play' ? FDT : 0;
+  if (IFX_P !== P) (IFX_P = P), (IFX.length = 0), (WARD.t = 0), (MIRR.t = 0), (BEES.length = 0), (BACK.length = 0), (IFX.mantel = null);
+  if (IFX.mantel === P) {
+    if (!(P.cloak > 0)) IFX.mantel = null;
+    else for (let p = 0; p < 2; p++) for (let i = 0; i < 16; i++) {
+ 
+      const w = P.t * (1.1 + (i % 3) * 0.25) + i * 0.618, u = w % 1, v = ulFetz(Math.max(2, Math.round((6 - u * 5) * Math.min(1, P.cloak * 1.5))), i % 3, i & 1), im = p ? v.im : v.o;
+      g.drawImage(im, Math.round(P.x + X0 + (bmdHash(i, Math.floor(w), 7340) - 0.5) * 34) - (im.width >> 1), Math.round(P.y + Y0 + 11 - u * 36) - (im.height >> 1));
+    }
+  }
+  for (let p = 0; p < 2; p++) for (const q of IFX) {
+    if (q.k != 'ball' || q.t < 0) continue;
+    const u = q.t / q.m, d = q.r * (1 - Math.pow(1 - u, 3)), z = Math.round(q.q * (u < 0.15 ? 0.5 + u * 3.4 : 1.15 - (u - 0.15) * 1.05)), v = ulFetz(Math.max(2, z), q.s, q.c >= 0 ? q.c : u < 0.28 ? 3 : u < 0.6 ? 4 : 5), im = p ? v.im : v.o;
+    g.drawImage(im, Math.round(q.x + X0 + Math.cos(q.a) * d) - (im.width >> 1), Math.round(q.y + Y0 + Math.sin(q.a) * d * 0.85 - u * u * 12) - (im.height >> 1));
+  }
+  for (let i = IFX.length - 1; i >= 0; i--) {
+    const q = IFX[i];
+    if ((q.t += dt) >= q.m) { IFX.splice(i, 1); continue; }
+    if (q.t < 0) continue;
+    const u = q.t / q.m;
+    if (q.k == 'herz') (g.globalAlpha = Math.min(1, (1 - u) * 4)), g.drawImage(IFX_H, Math.round(q.x + X0 + Math.sin(q.t * 7 + q.x) * 3 - IFX_H.width / 2), Math.round(q.y + Y0 - u * 38 - IFX_H.height / 2));
+    if (q.k == 'icon') {
+      const w = q.im.width * 2, h = q.im.height * 2;
+      g.globalAlpha = Math.min(1, (1 - u) * 5);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(q.im, Math.round(P.x + X0) - (w >> 1), Math.round(P.y + Y0 - 24 - h - 10 * (1 - Math.pow(1 - Math.min(1, u * 3), 3))), w, h);
+    }
+    g.globalAlpha = 1;
+  }
+}
+function gustDraw(q, x, y) {
+  const a = (Math.round((Math.atan2(q.vy, q.vx) * 8) / Math.PI) + 16) % 16, im = IFX_W[a];
+  g.drawImage(im, x - (im.width >> 1), y - (im.height >> 1));
+}
+ 
 const USW = new Map();
 function ultSickle(a, s, f) {
   const o = ((Math.round((a / PI2) * 8) % 8) + 8) % 8, k = o + '|' + s + '|' + f;
@@ -28519,17 +28578,7 @@ function drawMarks(ox, oy) {
     g.save();
     g.globalAlpha = Math.min(1, b.t / 0.12);
     tileSq(...tileOf(b.x, b.y), 0, 0, ox, oy, '#ff5032', 0.5, 0.9);
-    for (const [c, lw] of [
-      ['#ff2a2a', 4],
-      ['#ffd0c8', 2],
-    ]) {
-      g.strokeStyle = c;
-      g.lineWidth = lw;
-      g.beginPath();
-      g.moveTo(x + ((b.s % 7) - 3) * 5, y - 180);
-      for (let k = 1; k <= 7; k++) g.lineTo(x + (k == 7 ? 0 : (((b.s * (k + 3)) % 11) - 5) * 2.4), y - 180 + (180 * k) / 7);
-      g.stroke();
-    }
+    blitzFall(Math.round(x), Math.round(y), 180, ['#3a0610', '#e02a30', '#ffd0c8'], b.s | 0);
     g.restore();
   }
 }
@@ -30765,8 +30814,8 @@ function useItem2(k) {
       if (!e.boss && !e.mini) plungeSmash(e, dx / d, dy / d);
     }
     for (let i = 150; i < PR.length; i++) if (PR[i].a && Math.hypot(PR[i].x - P.x, PR[i].y - P.y) < 150) (spark(PR[i].x, PR[i].y, '#dfe6f2', 2), (PR[i].a = 0));
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI2 + Math.random() * 0.2;
+    for (let i = 0; i < 15; i++) {
+      const a = (i / 15) * PI2 + Math.random() * 0.2;
       BACK.push({ gust: 1, x: P.x + Math.cos(a) * 14, y: P.y + Math.sin(a) * 12, vx: Math.cos(a), vy: Math.sin(a), v: 240 + Math.random() * 120, t: 0.5 + Math.random() * 0.15 });
     }
     shake = Math.max(shake, 4 * opt.shake);
@@ -30882,6 +30931,7 @@ function item2Top(ox, oy) {
     const x = Math.round(q.x + X0), y = Math.round(q.y + Y0);
     g.save();
     g.globalAlpha = Math.min(1, q.t * 4);
+    if (q.gust) { gustDraw(q, x, y); g.restore(); continue; }
  
     const n = q.gust ? 7 : 6;
     for (let i = n; i >= 0; i--) {
@@ -31021,10 +31071,11 @@ function useActive() {
     muSting('altar');
   } else if (k == 'dice') {
     P.rareNext = (P.rareNext | 0) + 2;
-    num(P.x, P.y - 22, _('LUCK IS WITH YOU', 'DAS GLÜCK IST MIT DIR'), '#4de3ff', true);
+    num(P.x, P.y - 22, _('LUCK +2', 'GLÜCK +2'), '#4de3ff');
     sfx.gem();
   }
   useItem2(k);
+  itemZeig(k);
   ACTS.ch = 0;
   tipDone('item');
   sv.st.acts = (sv.st.acts | 0) + 1;
@@ -31045,7 +31096,7 @@ function markFx(m) {
   const fl = DG ? DG.fl : 0;
   for (const e of E) if (e.a && !e.dy && !e.under && inTiles(e.x, e.y + e.foot, m.x, m.y, 2)) hitE(e, (e.boss ? 0.6 : 1) * (60 + 22 * fl), 'bomb', (e.x - m.x) * 3, (e.y - m.y) * 3);
   breakNear(m.x, m.y, 48);
-  ringFx(m.x, m.y, 40, '#ffb347');
+  ifxBall(m.x, m.y - 4, 44, 26, -1, 0.75);
   spark(m.x, m.y, '#ffb347', 18);
   spark(m.x, m.y, '#fff3c0', 8);
   shake = Math.max(shake, 7 * opt.shake);
@@ -31525,22 +31576,13 @@ function featGround(ox, oy) {
  
 function featTop(ox, oy) {
   item2Top(ox, oy);
+  ifxDraw(ox, oy);
   for (const b of TBOLT) {
     const x = b.x - ox + W / 2,
       y = b.y - oy + H / 2;
     g.save();
     g.globalAlpha = Math.min(1, b.t / 0.12);
-    for (const [c, lw] of [
-      ['#ffe14d', 4],
-      ['#ffffff', 2],
-    ]) {
-      g.strokeStyle = c;
-      g.lineWidth = lw;
-      g.beginPath();
-      g.moveTo(x + ((b.s % 7) - 3) * 5, y - 200);
-      for (let k = 1; k <= 7; k++) g.lineTo(x + (k == 7 ? 0 : (((b.s * (k + 3)) % 11) - 5) * 2.4), y - 200 + (200 * k) / 7);
-      g.stroke();
-    }
+    blitzFall(Math.round(x), Math.round(y), 200, ['#3a2408', '#ffc83a', '#fffbe0'], b.s | 0);
     g.restore();
   }
   if (FEAT.tint) {
@@ -39334,6 +39376,34 @@ function heroFrame() {
   return [kimg('g', kst('idle', t)), P.fx > 0 ? -1 : 1];
 }
  
+const BLZ = [];
+function blitzGrob(P_, C, w, seed) {
+  const f = opt.calm ? 0 : Math.floor(P.t * 18), h = (a, b) => bmdHash(a, b, 7330 + seed) - 0.5;
+  let n = 0;
+  const put = (x, y, q) => { BLZ[n++] = Math.round(x / 2) * 2; BLZ[n++] = Math.round(y / 2) * 2; BLZ[n++] = q; },
+    line = (x0, y0, x1, y1, q0, q1) => { const m = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2)); for (let i = 0; i <= m; i++) put(x0 + ((x1 - x0) * i) / m, y0 + ((y1 - y0) * i) / m, i / m < 0.5 ? q0 : q1); };
+  for (let i = 0; i + 3 < P_.length; i += 2) {
+    const x0 = P_[i], y0 = P_[i + 1], dx = P_[i + 2] - x0, dy = P_[i + 3] - y0, l = Math.hypot(dx, dy) || 1, m = Math.max(1, Math.round(l / 13)), nx = -dy / l, ny = dx / l;
+    let px = x0, py = y0;
+    for (let k = 1; k <= m; k++) {
+      const u = k / m, o = k == m ? 0 : h(k + i * 31, f) * 17, x = x0 + dx * u + nx * o, y = y0 + dy * u + ny * o;
+      line(px, py, x, y, w, w);
+ 
+      if (k < m && h(k + i * 17, f + 5) > 0.2) { const s = o > 0 ? 1 : -1, b = 9 + 10 * (h(k, f + 9) + 0.5); line(x, y, x + (dx / l) * b * 0.7 + nx * s * b, y + (dy / l) * b * 0.7 + ny * s * b, 1, 0); }
+      (px = x), (py = y);
+    }
+  }
+  for (let c = 0; c < 3; c++) {
+    g.fillStyle = C[c];
+    for (let i = 0; i < n; i += 3) {
+      const q = BLZ[i + 2] * 2 - c * 2 + 2;
+      if (q >= 0 && (q > 0 || c < 2)) { const z = Math.max(2, q * 2 - 2); g.fillRect(BLZ[i] - (z >> 1), BLZ[i + 1] - (z >> 1), z, z); }
+    }
+  }
+}
+ 
+const blitzFall = (x, y, h, C, s) => blitzGrob([x + ((s % 7) - 3) * 5, y - h, x + (((s * 5) % 11) - 5) * 2, y - h * 0.5, x, y], C, 2, s % 97);
+ 
 const SCH = new Map(), SCH_C = {
   glut: ['#47121f', '#8a2a2c', '#d2481e', '#f0a23c', '#ffe9a8'],
   blut: ['#3a0a18', '#7c1028', '#c01a3c', '#f2605a', '#ffd6c0'],
@@ -40425,7 +40495,10 @@ function shotPic(f, col, big, fr, a) {
   if (SHOT_C.size > 900) SHOT_C.clear();
   let R0 = SHOT[f].r[fr];
  
-  for (let i = 0; i < big; i++) {
+  if (big > 2) {
+    const n = R0.length, w = R0[0].length, z = big > 4 ? 2 : 0, H_ = z ? n * 2 : n + big, W_ = z ? w * 2 : w + big;
+    R0 = Array.from({ length: H_ }, (_q, j) => Array.from({ length: W_ }, (_p, i) => R0[Math.floor((j * n) / H_)][Math.floor((i * w) / W_)]).join(''));
+  } else for (let i = 0; i < big; i++) {
     const m = R0[0].length >> 1,
       n = R0.length >> 1;
     R0 = R0.map((s) => s.slice(0, m) + s[m] + s.slice(m));
@@ -40669,27 +40742,9 @@ function draw() {
     if (o.a) {
       const px = o.sx - ox + W / 2,
         py = o.sy - oy + H / 2;
-      for (const [c, lw] of [
-        [hc(), o.ev ? 7 : 4],
-        [o.ev ? '#ffffff' : hc(2), o.ev ? 3 : 2],
-      ]) {
-        g.strokeStyle = c;
-        g.lineWidth = lw;
-        g.beginPath();
-        g.moveTo(px, py);
-        let qx = px,
-          qy = py;
-        for (let i = 0; i < o.n; i++) {
-          const nx = o.p[i * 2] - ox + W / 2,
-            ny = o.p[i * 2 + 1] - oy + H / 2,
-            j = (((i * 7 + ((P.t * 30) | 0)) % 5) - 2) * 3;
-          g.lineTo((qx + nx) / 2 + j, (qy + ny) / 2 - j);
-          g.lineTo(nx, ny);
-          qx = nx;
-          qy = ny;
-        }
-        g.stroke();
-      }
+      const L = [px, py];
+      for (let i = 0; i < o.n; i++) L.push(o.p[i * 2] - ox + W / 2, o.p[i * 2 + 1] - oy + H / 2);
+      blitzGrob(L, [mixC(hc(1), '#0d0a1a', 0.6), hc(), o.ev ? '#ffffff' : hc(2)], o.ev ? 2 : 1, 3);
     }
   for (const p of PT)
     if (p.a) {
