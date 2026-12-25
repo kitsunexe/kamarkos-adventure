@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.7</title>
+<title>Kamarkos' Adventures 20.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9041,6 +9041,51 @@ function waveGems() {
     for (let j = -3 - pop; j <= 3 + pop; j++) (g.fillStyle = j < 0 || (on && ((P.t * 3) | 0) % 2) ? c[0] : c[1]), g.fillRect(x + 3 - (3 + pop - Math.abs(j)), 27 + j, 2 * (3 + pop - Math.abs(j)) + 1, 1);
   }
 }
+ 
+const GD_HINT = {
+  foreman: ['Veins of gold tear up the floor. After his charge he stands open.', 'Goldadern reißen den Boden auf. Nach seinem Vorstoß steht er offen.'],
+  seraph: ['Dives down in a shower of golden feathers. Step aside when he glows.', 'Stürzt in einem Schauer goldener Federn herab. Leuchtet er, geh zur Seite.'],
+  hound: ['Leaps straight ahead and cannot turn. Let him rush past.', 'Springt geradeaus und kann nicht wenden. Lass ihn ins Leere laufen.'],
+  brute: ['Strikes the floor, and the wave runs on. Keep your distance.', 'Schlägt auf den Boden, und die Welle läuft weiter. Halt Abstand.'],
+  magma: ['Glows before he leaps. His claws reach further than you think.', 'Glüht auf, bevor er springt. Seine Krallen reichen weiter, als du denkst.'],
+  doorman: ['Locks you in and strikes the middle. Look for the edge.', 'Sperrt dich ein und schlägt in die Mitte. Such den Rand.'],
+  siren: ['Five shards at a time. There is room for you between them.', 'Fünf Splitter auf einmal. Dazwischen ist Platz für dich.'],
+  gargoyle: ['Swoops at the place where you stood. So do not stay there.', 'Stürzt sich dorthin, wo du eben standest. Bleib also nicht stehen.'],
+  peacock: ['A hundred eyes, five shots. Come too close and he backs away.', 'Hundert Augen, fünf Schüsse. Kommst du ihm nah, weicht er zurück.'],
+  hierophant: ['Calls fire in a fan. Up close it is easier to slip past.', 'Ruft Feuer in einem Fächer. Weiter weg sind die Lücken größer.'],
+  slimeking: ['Wherever he lands, slime flies in all directions.', 'Wo er landet, spritzt Schleim in alle Richtungen.'],
+  mothermaw: ['The mother of all raptors. She leaps the moment she glows.', 'Die Mutter aller Raptoren. Leuchtet sie auf, springt sie sofort.'],
+  grubqueen: ['Claws like knives, straight at you. Step aside, not back.', 'Klauen wie Messer, immer geradeaus. Weich zur Seite aus, nicht nach hinten.'],
+  tarrex: ['Tar drips from his jaws. He charges straight ahead.', 'Teer tropft aus seinem Maul. Er stürmt immer geradeaus.'],
+  suet: ['Leaps with his war hammer. Where he lands, the floor gets slippery.', 'Springt mit dem Kriegshammer. Wo er landet, wird der Boden rutschig.'],
+  gristle: ['His cleaver flies, and it comes back. Mind your back.', 'Sein Hackbeil fliegt, und es kommt zurück. Pass auf deinen Rücken auf.'],
+  taster: ['Has tasted every dish. After the belch he throws himself at you.', 'Hat jedes Gericht gekostet. Nach dem Rülpser wirft er sich auf dich.'],
+};
+GD_HINT.hierophant[0] = 'Calls fire in a fan. Further away the gaps are wider.';
+ 
+function gdCard(rm) {
+  const e = E.find((q) => q.a && q.mini), m = e && MONK[e.k];
+  if (!m || FIGHT !== rm) return;
+  const id = 'g_' + e.k, n = sv.tips[id] | 0, d = n < 3 ? lines(tl(GD_HINT[e.k] || m.desc), 40).slice(0, 3) : null, t = d ? 3 + d.length : 2.6;
+  if (n < 3) sv.tips[id] = n + 1;
+  roomBanner = { t, m: t, s: tl(m.name).toUpperCase(), c: ROOM_COL.mini, gd: e.k, dl: d || [] };
+}
+ 
+const gdSoon = (rm) => later(1.3, () => (roomBanner && roomBanner.d && roomBanner.t > 0.2 ? later(roomBanner.t, () => gdCard(rm)) : gdCard(rm)));
+function gdDraw(b) {
+  const im = bossFace(b.gd), n = Math.max(b.s.length, ...b.dl.map((s) => s.length)), w = n * 8 + 62, h = Math.max(38, 24 + b.dl.length * 11), x = Math.round(W / 2 - w / 2), y = 38,
+    r = (c, a, q, i, j) => ((g.fillStyle = c), g.fillRect(a, q, i, j));
+ 
+  const Z = ZOOM(), hid = [P, ...E.filter((e) => e.a && e.mini)].some((o) => Math.abs((o.x - CAM.x) * Z + W / 2 - W / 2) < w / 2 + 12 && (o.y - CAM.y) * Z + H / 2 - 24 * Z < y + h);
+  b.al = b.al === undefined ? 1 : b.al + ((hid ? 0.35 : 1) - b.al) * Math.min(1, FDT * 7);
+  g.globalAlpha *= b.al;
+  r('rgba(8,6,18,.82)', x, y, w, h);
+  r(b.c, x, y, 2, h);
+  r('#0d0a14', x + 8, y + 3, 32, 32), r(b.c, x + 9, y + 4, 30, 30), r('#1c1226', x + 10, y + 5, 28, 28);
+  if (im) g.drawImage(im, x + 10, y + 5);
+  T(b.s, x + 50, y + (b.dl.length ? 14 : 23), 8, b.c);
+  b.dl.forEach((s, i) => T(s, x + 50, y + 27 + i * 11, 8, '#fff6c8'));
+}
 function drawRoomBanner() {
   if (EVOB.list.length) return;
   if (!roomBanner || roomBanner.t <= 0) return;
@@ -9048,6 +9093,7 @@ function drawRoomBanner() {
   const a = Math.min(1, roomBanner.t * 2, ((roomBanner.m || 2.4) - roomBanner.t) * 4);
   g.save();
   g.globalAlpha = Math.max(0, a);
+  if (roomBanner.gd) return gdDraw(roomBanner), g.restore();
   g.fillStyle = 'rgba(8,6,18,.7)';
   const bw = roomBanner.d ? Math.max(260, roomBanner.d.length * 8 + 24) : 260;
   const by = E.some((e) => e.a && e.boss) ? 92 : 29; 
@@ -13585,6 +13631,7 @@ function startFight(rm) {
   envStart(rm);
   toyStart(rm);
   rm.spawnT = 0.55;
+  if (rm.type == 'mini') gdSoon(rm);
   shake = 3 * opt.shake;
  
   if (rm.type == 'boss') {
@@ -13656,7 +13703,7 @@ function updateRoom(dt) {
   prevT += dt;
   if (!z.named && zT > 0.3) {
     z.named = true;
-    if (ROOM_NAME[z.type] && z.type != 'elite') roomBanner = { t: 2.4, s: tl(ROOM_NAME[z.type]), c: ROOM_COL[z.type], ...roomHelp(z) };
+    if (ROOM_NAME[z.type] && z.type != 'elite' && (z.type != 'mini' || !FIGHT || !roomBanner || !roomBanner.gd)) roomBanner = { t: 2.4, s: tl(ROOM_NAME[z.type]), c: ROOM_COL[z.type], ...roomHelp(z) };
     if (z.type == 'altar') {
       muSting('altar');
       if (!z.deal) z.deal = shuffle(offerPool()).slice(0, 2).map((o, i) => ((o.r = 2), { o, x: (z.x0 + (i ? 19 : 11)) * RT + 8, y: (z.y0 + 9) * RT + 8, taken: false }));
@@ -29297,7 +29344,7 @@ const blasN = (L) => 2 + (L >= 3) + (L >= 5) + (L >= 8),
  
 function qshot(src, a, v, d, life, r) {
   const q = shoot(P.x + Math.cos(a) * 12, P.y - 3 + Math.sin(a) * 6, Math.cos(a) * v, Math.sin(a) * v, d, life, src);
-  if (q) ((q.ho = 0), (q.r = r));
+  if (q) ((q.ho = 0), (q.r = r), (q.tier = shotTier(src)));
   return q;
 }
  
@@ -29386,6 +29433,7 @@ function qtHit(p, e) {
 }
  
 function qtShot(p, x, y) {
+  if (shotDraw(p, x, y)) return;
   const v = Math.hypot(p.vx, p.vy) || 1,
     ux = p.vx / v,
     uy = p.vy / v,
@@ -29561,7 +29609,7 @@ function junoUpd(dt) {
         q = shoot(P.x + Math.cos(w.la) * 12, P.y - 4 + Math.sin(w.la) * 6, Math.cos(w.la) * v, Math.sin(w.la) * v, pipeD(w.lv) * B('pipe') * (w.amb || 1), 0.8 * (1 + tk('wa_pipe')), 'pipe');
       if (q) {
         w.sn = (w.sn | 0) + 1;
-        Object.assign(q, { ho: 0, r: 4, pc: 1 + tk('pipePierce'), ev: w.evo ? 1 : 0, thorn: 0, amb: w.amb > 1 ? 1 : 0, sprout: tk('pipeSprout') && w.sn % tk('pipeSprout') == 0 ? 1 : 0 });
+        Object.assign(q, { ho: 0, r: 4, tier: shotTier('pipe'), pc: 1 + tk('pipePierce'), ev: w.evo ? 1 : 0, thorn: 0, amb: w.amb > 1 ? 1 : 0, sprout: tk('pipeSprout') && w.sn % tk('pipeSprout') == 0 ? 1 : 0 });
       }
       w.sal--;
       w.st = 0.075;
@@ -29610,6 +29658,7 @@ function junoBlock() {
   return true;
 }
 function junoShot(p, x, y) {
+  if (shotDraw(p, x, y)) return;
   const im = p.thorn ? JUNO_THORN : JUNO_SEED[p.ev ? 1 : 0];
   g.save();
   g.translate(Math.round(x), Math.round(y));
@@ -29718,6 +29767,87 @@ function junoAir(ox, oy) {
  
 const junoPic = (pal, rows) => ol(mk(rows[0].length, rows.length, (x, r) => rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (pal[s[i]]) r(pal[s[i]], i, j, 1, 1); })));
 const JUNO_PAL = { a: '#6b3b1f', b: '#c99437', c: '#f2da5e', G: '#45873e', L: '#7fc46a', g: '#2f652b', r: '#e07a35', w: '#fff6e0', s: '#cfd8c4' };
+ 
+const shotTier = (id) => {
+  const w = P.wp.find((q) => q.id == id);
+  return !w ? 0 : w.evo ? 3 : w.lv >= 8 ? 2 : w.lv >= 4 ? 1 : 0;
+};
+ 
+const shotTurn = (S, f) =>
+  Array.from({ length: 16 }, (_q, n) => {
+    const a = (n * Math.PI) / 8, c = Math.cos(a), s = Math.sin(a), M = S >> 1, at = {};
+    for (let y = 1; y < S - 1; y++)
+      for (let x = 1; x < S - 1; x++) {
+        const k = f((x - M) * c + (y - M) * s, -(x - M) * s + (y - M) * c, x - M, y - M);
+        if (k) at[y * S + x] = k;
+      }
+    return mk(S, S, (g) => {
+      g.fillStyle = '#0d0a1a';
+      for (const q in at) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.fillRect((q % S) + i, ((q / S) | 0) + j, 1, 1);
+      for (const q in at) ((g.fillStyle = at[q]), g.fillRect(q % S, (q / S) | 0, 1, 1));
+    });
+  });
+ 
+const shotMoon = (r) => shotTurn(r * 2 + 5, (u, v) => {
+  const d = Math.hypot(u, v), h = Math.hypot(u + r * 0.62, v);
+  return d > r + 0.3 || h < r * 0.78 ? 0 : d > r - 0.9 ? HK.qt[0] : '#fbf4ff';
+});
+const SHT_MOON = [null, shotMoon(4), shotMoon(6), shotTurn(17, (u, v, x, y) => {
+  const d = Math.hypot(x, y);
+  return d > 6.3 ? 0 : (Math.hypot(x + 2, y + 1) < 1.6 || Math.hypot(x - 2, y - 3) < 1.1) ? '#c2a45a' : x + y > 4.5 ? '#c2a45a' : x + y > 0.5 ? '#f0dc78' : '#fff6c8';
+})];
+ 
+const shotStar = (r, c) => [0, 1].map((tw) => mk(r * 2 + 5, r * 2 + 5, (g) => {
+  const M = r + 2, at = [];
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const i = Math.abs(x), j = Math.abs(y), l = tw && i && j ? 0 : r;
+      if ((i + 1) * (j + 1) <= r + 1 + (tw ? 1 : 0) && i + j <= Math.max(l, r - 1)) at.push([x, y, i + j < 1 ? '#ffffff' : i + j < r * 0.55 ? c[2] : i + j < r ? c[1] : c[0]]);
+    }
+  g.fillStyle = '#0d0a1a';
+  for (const [x, y] of at) (g.fillRect(M + x - 1, M + y, 3, 1), g.fillRect(M + x, M + y - 1, 1, 3));
+  for (const [x, y, k] of at) ((g.fillStyle = k), g.fillRect(M + x, M + y, 1, 1));
+}));
+const SHT_STAR = [null, shotStar(3, ['#c2a45a', '#f0dc78', '#fff6c8']), shotStar(4, ['#c2a45a', '#f0dc78', '#fff6c8']), shotStar(5, ['#e07a35', '#ffd86a', '#fff6c8'])];
+ 
+const shotSeed = (l, b, evo) => shotTurn(l * 2 + 7, (u, v) => {
+  const w = b * Math.sqrt(Math.max(0, 1 - ((u - 1) / l) ** 2)), i = Math.abs(v);
+  if (u > 1 - l * 0.8 && i <= w) return u > l * 0.72 ? '#fff6c8' : evo && Math.abs(((u + 20) % 3) - 1) < 0.6 ? '#7a3a1c' : v < -w * 0.25 ? '#e8c060' : v > w * 0.45 ? '#8b5a24' : '#c99437';
+  if (evo && u > -l * 0.3 && u < l * 0.5 && i <= w + 1.7 && Math.abs(((u + 20) % 3) - 1) < 0.6) return '#fff6c8';
+  if (u <= 1 - l * 0.8 && u > -l - 1.5 && i < 0.6 + (-u - l * 0.55) * 0.75) return i < 0.6 ? '#8b5a24' : evo ? '#d8452e' : HK.juno[0];
+  return 0;
+});
+const SHT_SEED = [null, shotSeed(5, 1.9), shotSeed(6, 2.6), shotSeed(7, 2.9, 1)];
+ 
+function shotTail(ux, uy, x, y, n, s, c) {
+  if (lowLv() > 1) n >>= 1;
+  const a = g.globalAlpha;
+  for (let k = n; k > 0; k--) {
+    const z = Math.max(1, Math.round(s * (1 - k / (n + 1))));
+    g.globalAlpha = a * (1 - k / (n + 2));
+    g.fillStyle = c[k > n / 2 ? 0 : 1];
+    g.fillRect(Math.round(x - ux * (k * 3 + 2) - z / 2), Math.round(y - uy * (k * 3 + 2) - z / 2), z, z);
+  }
+  g.globalAlpha = a;
+}
+function shotDraw(p, x, y) {
+  const b = p.thorn || p.src == 'turret' ? 0 : p.tier | 0;
+  if (!b) return false;
+  const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, n = ((Math.round((Math.atan2(uy, ux) / PI2) * 16) % 16) + 16) % 16;
+  let im;
+  if (p.src == 'blaster') {
+    shotTail(ux, uy, x, y, 3 + b * 2, 2 + b * 2, b > 2 ? ['#c2a45a', '#f0dc78'] : [HK.qt[1], HK.qt[0]]);
+    im = SHT_MOON[b][n];
+  } else if (p.src == 'scatter') {
+    shotTail(ux, uy, x, y, 1 + b * 2, 1 + b, b > 2 ? ['#e07a35', '#ffd86a'] : ['#c2a45a', '#f0dc78']);
+    im = SHT_STAR[b][((time * 14 + p.vx) | 0) & 1];
+  } else {
+    shotTail(ux, uy, x - ux * 6, y - uy * 6, 1 + b * 2, 1 + b, p.amb ? ['#5a9a4a', '#a8e08a'] : b > 2 ? ['#d8452e', '#e8c060'] : ['#8b5a24', '#e8c060']);
+    im = SHT_SEED[b][n];
+  }
+  g.drawImage(im, Math.round(x) - (im.width >> 1), Math.round(y) - (im.height >> 1));
+  return true;
+}
 const JUNO_SEED = [junoPic(JUNO_PAL, ['.G.bb..', 'GLabbcb', '.G.ab..']), junoPic(JUNO_PAL, ['.r.bb.c.', 'rcabbccw', '.r.ab.c.'])];
 const JUNO_THORN = junoPic(JUNO_PAL, ['ab...', 'gbbcw', 'ab...']);
 const JUNO_POUCH = junoPic({ ...JUNO_PAL, R: '#97332f' }, ['.L.aa.', '..RRr.', '.abba.', 'abbcba', 'aabbba', '.aaaa.']);
