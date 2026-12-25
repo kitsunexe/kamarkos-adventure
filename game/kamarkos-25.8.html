@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.6</title>
+<title>Kamarkos' Adventures 25.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8415,8 +8415,16 @@ function swClear(rm) {
       for (let i = -1; i <= 1; i++) if (G[y + 2] && (G[y + 2][x + i] == 'p' || rm.props[rk(x + i, y + 2)])) return false;
       return !mine.some((s) => [s.p, s.q].some((q) => q && Math.abs(q[0] - rm.x0 - x) < 4 && Math.abs(q[1] - rm.y0 - y) < 4));
     },
+ 
+    ways = Object.keys(rm.doorT || {}).map((k) => [...k.split(',').map(Number), rm.doorT[k]]),
+    onWay = (x, y) => ways.some(([a, b, d]) => (d == 'l' || d == 'r' ? Math.abs(b - y) < 1 : Math.abs(a - x) < 1)),
     move = (s, n) => {
       const p = s[n], a = p[0] - rm.x0, b = p[1] - rm.y0;
+      if (s.k == 'way') {
+        s[n] = null;
+        for (let r = 0; r <= 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) == r && air(a + i, b + j) && !onWay(a + i, b + j)) return void (s[n] = [rm.x0 + a + i, rm.y0 + b + j]);
+        s[n] = p;
+      }
       s[n] = null;
       for (let r = 0; r <= 7; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) == r && air(a + i, b + j)) return void (s[n] = [rm.x0 + a + i, rm.y0 + b + j]);
       s[n] = p;
@@ -23107,6 +23115,32 @@ function finDraw(q, k, x, y) {
   }
 }
  
+ 
+function strahlGrob(x, y, an, l, b, c, seed) {
+  const ca = Math.cos(an), sa = Math.sin(an), flat = Math.abs(ca) > Math.abs(sa), m = Math.max(Math.abs(ca), Math.abs(sa)), n = Math.round((l * m) / 4);
+  g.fillStyle = c;
+  for (let i = 1; i <= n; i++) {
+ 
+    if (i > n * 0.7 && bmdHash(i, seed, 3) % 100 > ((n - i) / (n * 0.3)) * 100 + 15) continue;
+    const u = (i * 4) / m, w = Math.max(2, Math.round((u * b * 2) / m / 2) * 2), X = Math.round((x + ca * u) / 2) * 2, Y = Math.round((y + sa * u) / 2) * 2;
+    flat ? g.fillRect(X - 2, Y - (w >> 1), 4, w) : g.fillRect(X - (w >> 1), Y - 2, w, 4);
+  }
+}
+ 
+const RGC = new Map();
+function ringGrob(r, w, c, ry = r) {
+  const k = r + '|' + w + '|' + c + '|' + ry;
+  if (!RGC.has(k)) {
+    const R_ = Math.round(r / 2), Q = Math.round(ry / 2), v = Math.max(1, Math.round(w / 2));
+    RGC.set(k, ulGross(mk(R_ * 2 + 1, Q * 2 + 1, (x, q) => {
+      const inn = (i, j, d) => (i / (R_ + 0.35 - d)) ** 2 + (j / (Q + 0.35 - d)) ** 2 <= 1;
+      for (let j = -Q; j <= Q; j++) for (let i = -R_; i <= R_; i++) if (inn(i, j, 0) && !(w && Q - v > -0.3 && inn(i, j, v))) q(c, i + R_, j + Q, 1, 1);
+    })));
+  }
+  return RGC.get(k);
+}
+const ringPut = (im, x, y) => g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2));
+ 
 function finGlow(ox, oy) {
   for (const q of MXK) {
     if (!q.boss || q.dg !== DG) continue;
@@ -23121,10 +23155,7 @@ function finGlow(ox, oy) {
         const an = i * 2.4 + 0.4 + f * 0.35, l = 24 + o * 120, b = (1.5 + o * 6) / 100;
         for (const [m, c, al] of [[1, q.c, 0.3], [0.45, '#fffbe8', 0.55]]) {
           g.globalAlpha = al * Math.min(1, o * 2) * (opt.calm ? 0.5 : 1);
-          g.fillStyle = c;
-          g.beginPath();
-          g.moveTo(x, y), g.lineTo(x + Math.cos(an - b * m) * l, y + Math.sin(an - b * m) * l), g.lineTo(x + Math.cos(an + b * m) * l, y + Math.sin(an + b * m) * l);
-          g.fill();
+          strahlGrob(x, y, an, l * (m < 1 ? 0.9 : 1), b * m, c, i);
         }
       }
     } else if (f < 1.16) {
@@ -27660,11 +27691,7 @@ function drawWisp(x, y, t, a) {
   g.fillStyle = '#ff9aa8';
   g.fillRect(X - 1, Y + 2, 2, 1);
  
-  g.strokeStyle = '#ffe14d';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(X, Y - 12, 7, 2.5, 0, 0, PI2);
-  g.stroke();
+  ringPut(ringGrob(8, 2, '#ffe14d', 4), X, Y - 12);
   g.restore();
 }
  
@@ -31473,7 +31500,7 @@ function updTips(dt) {
 function drawTip() {
   if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
-  const L = lines(TIP_TX[TIP.k](), touch ? 46 : 56), 
+  const L = lines(TIP_TX[TIP.k](), TIP.k == 'rift' ? 34 : touch ? 46 : 56), 
     w = Math.max(...L.map((q) => q.length)) * 8 + 20,
     h = 8 + L.length * 12,
     y = TIP.k == 'rift' ? 90 : H - 22 - h;
@@ -34829,28 +34856,13 @@ function drawTouch() {
   if (UI.cur) UI.sticks();
   else if (stick.a) {
     g.globalAlpha = 0.9;
-    g.strokeStyle = 'rgba(255,255,255,.35)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(stick.ox, stick.oy, SR, 0, PI2);
-    g.stroke();
-    g.fillStyle = 'rgba(13,10,26,.25)';
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,.45)';
-    g.beginPath();
-    g.arc(stick.ox + stick.x * SR, stick.oy + stick.y * SR, 14, 0, PI2);
-    g.fill();
+    ringPut(ringGrob(SR, 0, 'rgba(13,10,26,.25)'), stick.ox, stick.oy);
+    ringPut(ringGrob(SR, 4, 'rgba(255,255,255,.35)'), stick.ox, stick.oy);
+    ringPut(ringGrob(14, 0, 'rgba(255,255,255,.45)'), stick.ox + stick.x * SR, stick.oy + stick.y * SR);
   } else {
     g.globalAlpha = 0.3;
-    g.strokeStyle = '#fff';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(hx(74), H - 70, SR, 0, PI2);
-    g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.5)';
-    g.beginPath();
-    g.arc(hx(74), H - 70, 12, 0, PI2);
-    g.fill();
+    ringPut(ringGrob(SR, 2, '#ffffff'), hx(74), H - 70);
+    ringPut(ringGrob(12, 0, 'rgba(255,255,255,.5)'), hx(74), H - 70);
   }
   g.restore();
  
