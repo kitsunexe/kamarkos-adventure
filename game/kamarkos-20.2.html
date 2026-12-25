@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.0</title>
+<title>Kamarkos' Adventures 20.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4052,6 +4052,7 @@ function luxSeed(e) {
   if (CHAR != 'lux' || e.boss || !(e.fz > 0 || e.sl > 0)) return;
   if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
   BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
+  ownAdd('lux');
   sfx.bloom(e.x, e.y);
   if (tk('blHeal') && P.hp < P.max && ++P.blN % 12 == 0) {
     P.hp = Math.min(P.max, P.hp + 0.5);
@@ -4171,6 +4172,7 @@ function luxUpd(dt) {
       P.lxB = 2.1;
       if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
       BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
+      ownAdd('lux');
       sfx.bloom(e.x, e.y);
     }
   }
@@ -6200,7 +6202,16 @@ function gqUpd(dt) {
 }
 const gqRoot = (z) => inTiles(MOUND.x, MOUND.y, z.x, z.y, 1 + Math.max(1, Math.floor(z.r / RT)));
  
+function ownAdd(k, v = 1) {
+  if (CHAR != k || PRAC) return;
+  const o = (sv.st.own = sv.st.own || {});
+  o[k] = (o[k] | 0) + v;
+}
+const ownN = (k) => () => ((sv.st.own || {})[k] | 0);
+ 
 function gqKill(e) {
+  if (P.hp > 0 && P.hp <= 2) ownAdd('kam');
+  if (QMK.e === e) ownAdd('qt');
   if (golemOn(CHAR) || !MOUND || MOUND.ok || MOUND.out != null || !gqBy(e.x, e.y + e.foot)) return;
   const w = gqStep(CHAR).w;
   if (w == 'kill' || (w == 'marked' && QMK.e === e)) gqAdd(1);
@@ -6351,6 +6362,7 @@ function tiEnter(rm) {
   TI.room = rm;
   TI.dg = DG;
   TI.l = [];
+  TI.food = null;
   if (!rm || rm.st == 1 || !['path', 'check', 'fountain', 'start', 'arena'].includes(rm.type) || (rm.type == 'arena' && rm.st != 2)) return;
   const green = rm.pal == 'heldenhain' || rm.pal == 'grotte',
     ks = green ? ['glow', 'toad'] : TI_OF[bioOf().k] || TI_OF.crypt,
@@ -6364,6 +6376,188 @@ function tiEnter(rm) {
       TI.l.push({ k: kind, x, y, z: kind == 'glow' ? 10 + tiR() * 12 : 0, fx: tiR() < 0.5 ? 1 : -1, t: tiR() * 9, m: 'idle', mt: 1 + tiR() * 2, vx: 0, vy: 0, al: 0 });
       break;
     }
+  tiScene(rm);
+}
+ 
+ 
+const TIF = {
+  cheese: ['..hh...', '.hWWhh.', 'hWWWWWh', 'yyoyyoy', 'yoyyyyy'],
+  bone: ['bb...bb', 'bWWWWWb', 'bb...bb'],
+  crumb: ['w..h', '.hw.', 'h..w'],
+};
+const TIF_C = { h: '#f6d878', W: '#fff0b8', y: '#e0ac3c', o: '#a8741c', b: '#d8ccb0', w: '#c89a5c' };
+const tifIm = {};
+function tifPic(k) {
+  if (tifIm[k]) return tifIm[k];
+  const q = TIF[k];
+  return (tifIm[k] = ol(mk(q[0].length, q.length, (x, r) => q.forEach((l, j) => [...l].forEach((c, i) => c != '.' && r(TIF_C[c], i, j, 1, 1))))));
+}
+ 
+function tiNear(rm, x, y, a, b) {
+  for (let t = 0; t < 16; t++) {
+    const w = tiR() * PI2, d = a + tiR() * (b - a), X = x + Math.cos(w) * d, Y = y + Math.sin(w) * d * 0.7;
+    if (roomAt(Math.floor(X / RT), Math.floor(Y / RT)) === rm && boxFree(X, Y - 1, 6, 3, 'h') && Math.hypot(X - P.x, Y - P.y) > 80) return [X, Y];
+  }
+  return null;
+}
+const tiNew = (k, x, y, o) => TI.l.push({ k, x, y, z: k == 'glow' ? 10 + tiR() * 10 : 0, fx: tiR() < 0.5 ? 1 : -1, t: tiR() * 9, m: 'idle', mt: 1 + tiR() * 2, vx: 0, vy: 0, al: 0, ...o });
+function tiScene(rm) {
+  TI.food = null;
+  const q = TI.l[0];
+  if (!q || rm.type == 'arena' || tiR() > 0.62) return;
+  if (q.k == 'rat') {
+    if (tiR() < 0.3) {
+      q.slp = 1;
+      return;
+    }
+    for (let i = TI.l.length; i < 3; i++) {
+      const s = tiNear(rm, q.x, q.y, 24, 60);
+      if (s) tiNew('rat', ...s);
+    }
+    const s = tiNear(rm, q.x, q.y, 34, 60);
+    if (s) TI.food = { k: tiR() < 0.7 ? 'cheese' : 'bone', x: s[0], y: s[1], by: null, n: 1 };
+  } else if (q.k == 'toad') {
+    for (let i = 0; i < 4; i++) {
+      const s = tiNear(rm, q.x, q.y, 16, 46);
+      if (s) tiNew('glow', ...s);
+    }
+  } else if (q.k == 'glow') {
+    const s = tiNear(rm, q.x, q.y, 14, 34);
+    if (s) tiNew('toad', ...s);
+  } else if (q.k == 'raven') {
+    const s = tiNear(rm, q.x, q.y, 14, 34);
+    if (s) TI.food = { k: 'crumb', x: s[0], y: s[1], by: null, n: 7 };
+  } else if (q.k[0] == 'b') q.ball = 1;
+}
+ 
+function tiGo(q, x, y, v, dt) {
+  const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, v * dt), nx = q.x + (dx / d) * s, ny = q.y + (dy / d) * s;
+  q.m = 'walk';
+  q.mt = 0.2;
+  if (Math.abs(dx) > 1) q.fx = dx > 0 ? 1 : -1;
+  const fx = boxFree(nx, q.y - 1, 4, 2, 'h'), fy = boxFree(q.x, ny - 1, 4, 2, 'h');
+  if (fx) q.x = nx;
+  if (fy) q.y = ny;
+  return fx || fy;
+}
+ 
+function tiPlay(q, dt) {
+  const F = TI.food;
+  if (q.slp) return (q.m = 'idle'), (q.mt = 1), true;
+  if (q.k == 'rat' && F && F.n > 0) {
+    if (F.by && (TI.l.indexOf(F.by) < 0 || F.by.m == 'away')) return false;
+    if (!F.by) {
+      if (Math.hypot(F.x - q.x, F.y - q.y) < 7) ((F.by = q), (q.run = 2.5 + tiR() * 2), (q.ta = tiR() * PI2), tiCall(q, 0.5));
+      else if (!tiGo(q, F.x, F.y, 36 + TI.l.indexOf(q) * 6, dt)) return false;
+      return true;
+    }
+    if (F.by === q) {
+ 
+      q.run -= dt;
+      q.ta += Math.sin(q.t * 2) * 2.2 * dt;
+      if (!tiGo(q, q.x + Math.cos(q.ta) * 20, q.y + Math.sin(q.ta) * 14, 58, dt) || !boxFree(q.x + Math.cos(q.ta) * 8, q.y - 1 + Math.sin(q.ta) * 6, 4, 2, 'h')) q.ta += 1.8 + tiR();
+      const o = q.run < 0 && TI.l.find((r) => r !== q && r.k == 'rat' && Math.hypot(r.x - q.x, r.y - q.y) < 13);
+      if (o) ((F.by = o), (o.run = 2 + tiR() * 2), (o.ta = Math.atan2(o.y - q.y, o.x - q.x)), (q.off = 0.7), (q.fx = o.x > q.x ? 1 : -1), tiCall(o, 0.5));
+      return true;
+    }
+    if ((q.off = (q.off || 0) - dt) > 0) return (q.m = 'idle'), true;
+    return tiGo(q, F.by.x - F.by.fx * 9, F.by.y + (TI.l.indexOf(q) % 2 ? 4 : -4), 62, dt);
+  }
+  if (q.k == 'toad') {
+    if (q.glw > 0) q.glw -= dt;
+    if (q.tg) {
+      const T_ = q.tg;
+      T_.t += dt;
+      if (T_.t > 0.11 && !T_.hit) {
+        T_.hit = 1;
+        const i = TI.l.indexOf(T_.o);
+        if (i >= 0) T_.o.al = 0, T_.o.m = 'away';
+        q.glw = 3.2;
+        tiCall(q, 0.4);
+      }
+      if (T_.t > 0.3) ((q.tg = null), (q.cdT = 3.5 + tiR() * 4));
+      q.m = 'idle';
+      return true;
+    }
+    if ((q.cdT = (q.cdT == null ? 1.5 + tiR() * 2 : q.cdT) - dt) > 0) return false;
+    const o = TI.l.find((r) => r.k == 'glow' && r.m != 'away' && r.al > 0.8 && Math.abs(r.x - q.x) > 8 && Math.abs(r.x - q.x) < 44 && Math.abs(r.y - q.y) < 26);
+    if (o) ((q.fx = o.x > q.x ? 1 : -1), (q.tg = { o, t: 0, x: o.x, y: o.y - o.z }), (q.m = 'idle'));
+    return !!o;
+  }
+  if (q.k == 'raven' && F && F.k == 'crumb') {
+    if (F.n <= 0) return false;
+    const d = Math.hypot(F.x - q.x, F.y - q.y);
+    q.hp = (q.hp || 0) + dt;
+    if (d > 11) {
+ 
+      if (q.hp % 0.62 < 0.2) return (q.jmp = Math.sin(((q.hp % 0.62) / 0.2) * Math.PI) * 4), tiGo(q, F.x, F.y, 52, dt);
+      return (q.jmp = 0), (q.m = 'idle'), true;
+    }
+    q.jmp = 0;
+    q.m = 'idle';
+    q.fx = F.x > q.x ? 1 : -1;
+    q.pk = (q.pk || 0) + dt;
+    if (q.pk > 0.8) ((q.pk = 0), F.n--);
+    return true;
+  }
+  return false;
+}
+function tiFood(L, ox, oy) {
+  const F = TI.food;
+  if (TI.dg !== DG || !F || F.n <= 0) return;
+  const at = (x, y, u) => {
+    const im = tifPic(F.k), X = Math.round(x - ox + W / 2), Y = Math.round(y - oy + H / 2);
+    if (X < -20 || X > W + 20 || Y < -20 || Y > H + 40) return;
+    if (F.k == 'crumb') {
+      g.fillStyle = '#d8a868';
+      for (let i = 0; i < F.n; i++) g.fillRect(X - 5 + ((i * 7) % 11), Y - 3 + ((i * 5) % 6), i % 3 ? 1 : 2, 1);
+    } else g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - u);
+  };
+  if (!F.by) L.push([F.y - 2, () => at(F.x, F.y, 0)]);
+  else if (TI.l.includes(F.by) && F.by.m != 'away') L.push([F.by.y + 0.5, () => at(F.by.x + F.by.fx * 10, F.by.y, 1)]);
+  else F.n = 0;
+}
+ 
+function tiMore(q, x, y) {
+  if (q.ball) {
+    const r = 4, X = x + q.fx * 8, a = q.m == 'idle' ? q.rol || 0 : (q.rol = (q.rol || 0) + FDT * 7 * q.fx), c = TI_BUG[q.k.split(':')[1]] || TI_BUG.gold;
+    tiDisc(X, y - r, r + 1, '#0d0a1a');
+    tiDisc(X, y - r, r, q.k == 'bug:gold' ? '#a87a24' : '#5a4636');
+    g.fillStyle = c.B;
+    for (const o of [0, 2.1, 4.2]) g.fillRect(Math.round(X + Math.cos(a + o) * 2.2), Math.round(y - r + Math.sin(a + o) * 2.2), 1, 1);
+    g.fillStyle = c.W;
+    g.fillRect(X - 2, y - r - 2, 1, 1);
+  }
+  if (q.tg) {
+    const u = q.tg.t < 0.12 ? q.tg.t / 0.12 : Math.max(0, 1 - (q.tg.t - 0.12) / 0.18), x0 = x + q.fx * 5, y0 = y - 5, X = x + (q.tg.x - q.x), Y = y + (q.tg.y - q.y), n = Math.round(Math.hypot(X - x0, Y - y0) * u);
+    for (let i = 0; i <= n; i++) {
+      const p = n ? i / Math.hypot(X - x0, Y - y0) : 0;
+      g.fillStyle = i >= n - 1 ? '#ff9ab0' : '#d85a78';
+      g.fillRect(Math.round(x0 + (X - x0) * p), Math.round(y0 + (Y - y0) * p), i >= n - 1 ? 2 : 1, i >= n - 1 ? 2 : 1);
+    }
+  }
+  if (q.glw > 0) {
+    g.save();
+    g.globalAlpha = Math.min(1, q.glw) * (0.55 + 0.35 * Math.sin(q.t * 9));
+    g.fillStyle = '#e8ff90';
+    g.fillRect(x - 2, y - 4, 4, 2), g.fillRect(x - 1, y - 5, 2, 1);
+    g.restore();
+  }
+  if (q.slp && q.m == 'idle')
+    for (let i = 0; i < 2; i++) {
+      const u = (q.t * 0.45 + i * 0.5) % 1, X = Math.round(x + q.fx * 6 + u * 7 + Math.sin(u * 7) * 2), Y = Math.round(y - 11 - u * 13);
+      g.save();
+      g.globalAlpha = Math.min(1, u * 4, (1 - u) * 3);
+      for (const [c, d] of [['#0d0a1a', 1], ['#e8e4ff', 0]]) (g.fillStyle = c), g.fillRect(X + d, Y + d, 4, 1), g.fillRect(X + 2 + d, Y + 1 + d, 1, 1), g.fillRect(X + 1 + d, Y + 2 + d, 1, 1), g.fillRect(X + d, Y + 3 + d, 4, 1);
+      g.restore();
+    }
+}
+function tiDisc(x, y, r, c) {
+  g.fillStyle = c;
+  for (let j = -r; j <= r; j++) {
+    const w = Math.round(Math.sqrt(Math.max(0, (r + 0.35) * (r + 0.35) - j * j)) - 0.35);
+    g.fillRect(x - w, y + j, w * 2 + 1, 1);
+  }
 }
  
 function tiListen(q, i, dt) {
@@ -6453,6 +6647,8 @@ function tiUpd(dt) {
       continue;
     }
  
+    if ((q.m == 'idle' || q.m == 'walk') && !FIGHT && d > (q.k == 'toad' ? 40 : 72) && tiPlay(q, dt)) continue;
+ 
     if (q.m == 'idle' || q.m == 'walk') {
       if (d < { rat: 58, raven: 66, toad: 34 }[q.k] || (d < 36 && q.k[0] == 'b') || FIGHT) {
         const a = Math.atan2(dy, dx) + (tiR() - 0.5) * 0.9,
@@ -6520,9 +6716,9 @@ function tiDraw(q, ox, oy) {
     return;
   }
   const rv = q.k == 'raven',
-    f = rv ? (mv && !q.ear ? 2 + (((q.t * 11) | 0) & 1) : q.t % 2.6 < 0.35 ? 1 : 0) : mv ? ((q.t * (q.k == 'toad' ? 5 : 12)) | 0) & 1 : 0,
+    f = rv ? (mv && !q.ear && q.m != 'walk' ? 2 + (((q.t * 11) | 0) & 1) : (q.pk > 0 ? q.pk > 0.55 : q.t % 2.6 < 0.35) ? 1 : 0) : mv ? ((q.t * (q.k == 'toad' ? 5 : 12)) | 0) & 1 : 0,
     im = tiPic(q.k, f),
-    hop = q.nod ? (((soloBeat() + (TI.l.indexOf(q) % 2) * 0.5) % 1) < 0.3 ? 2 : 0) : q.k == 'toad' && mv ? Math.abs(Math.sin(q.t * 8)) * 6 : q.z;
+    hop = q.nod ? (((soloBeat() + (TI.l.indexOf(q) % 2) * 0.5) % 1) < 0.3 ? 2 : 0) : q.k == 'toad' && mv ? Math.abs(Math.sin(q.t * 8)) * 6 : q.z + (q.m == 'walk' ? q.jmp || 0 : 0);
   if (q.z < 30) shadow(x, y, q.k[0] == 'b' ? 3 : 5, 1, 0.3 * al);
   g.save();
   g.globalAlpha = al;
@@ -6530,6 +6726,7 @@ function tiDraw(q, ox, oy) {
   if (q.fx < 0) g.scale(-1, 1);
   g.drawImage(im, -(im.width >> 1), -im.height + 1);
   g.restore();
+  tiMore(q, x, y);
 }
 function tiLight(CS, X0, Y0) {
   if (TI.dg !== DG) return;
@@ -29178,6 +29375,7 @@ function junoPipe(w) {
  
   w.amb = P.amb ? 2 + tk('ambush') : 1;
   if (P.amb) num(P.x, P.y - 34, _('AMBUSH', 'HINTERHALT'), HK.juno[2]);
+  if (P.amb) ownAdd('juno');
   P.amb = 0;
   P.castT = 0.32;
   P.af = Math.cos(w.la) >= 0 ? 1 : -1;
@@ -35915,6 +36113,7 @@ function brutEat() {
   if (P.hp < P.max) num(P.x, P.y - 24, v >= 1 ? '+1' : v >= 0.5 ? '+½' : '+¼', HK.brutus[2]);
   P.hp = Math.min(P.max, P.hp + v);
   P.satT = BRF.sat + tk('satLong');
+  ownAdd('brutus');
   P.eatT = 0.75;
   brutCrumb(5);
   if (tk('roastBoom')) brutQuake(P.x, P.y + 7, 2, 18 + 4 * lvl);
@@ -36793,6 +36992,7 @@ function draw() {
   list.push([P.y + 8.9, () => drawComps(ox, oy, false)]);
   if (GO) list.push([GO.y + 9, () => golemDraw(ox, oy)]);
   if (TI.dg === DG) for (const q of TI.l) list.push([q.y + (q.z > 20 ? 40 : 0), () => tiDraw(q, ox, oy)]);
+  tiFood(list, ox, oy);
   if (MOUND && MOUND.p === P) list.push([MOUND.y, () => gqDraw(ox, oy)]);
   list.push([
     P.y + 9,
@@ -40526,6 +40726,12 @@ A_.push(
   { k: 'pure', n: ['Without a Scratch', 'Ohne Kratzer'], d: ['Beat a boss unhurt', 'Besiege einen Boss ohne Treffer'], goal: 1, rew: 60, cur: bossPure },
   { k: 'pure5', n: ['Five Crowns', 'Fünf Kronen'], d: ['Beat 5 different bosses unhurt', '5 Bosse ohne Treffer besiegen'], goal: 5, rew: 150, cur: bossPure },
   { k: 'plans', n: ['Every Kind of Fight', 'Alle Kampfarten'], d: ['Win every kind of fight once', 'Gewinne jede Kampfart einmal'], goal: Object.keys(PLANS).length, rew: 200, cur: plansWon },
+  { k: 'o_kam', n: ['The Last String', 'Die letzte Saite'], d: ['Kamarkos: 50 foes on 2 hearts', 'Kamarkos: 50 Gegner mit 2 Herzen'], goal: 50, rew: 100, cur: ownN('kam') },
+  { k: 'o_qt', n: ['Crosshair', 'Fadenkreuz'], d: ['QT-314: fell 500 marked foes', 'QT-314: erlege 500 Markierte'], goal: 500, rew: 100, cur: ownN('qt') },
+  { k: 'o_juno', n: ['Out of Nowhere', 'Aus dem Nichts'], d: ['Juno: 100 shots out of hiding', 'Juno: 100 Schüsse aus Tarnung'], goal: 100, rew: 100, cur: ownN('juno') },
+  { k: 'o_lux', n: ['Green Thumb', 'Grüner Daumen'], d: ['Lux: 1000 thorn blooms', 'Lux: 1000 Dornenblüten'], goal: 1000, rew: 100, cur: ownN('lux') },
+  { k: 'o_brutus', n: ['Second Helping', 'Nachschlag'], d: ['Brutus: eat 150 roasts', 'Brutus: iss 150 Braten'], goal: 150, rew: 100, cur: ownN('brutus') },
+  { k: 'golems', n: ['Down to Earth', 'Erdverbunden'], d: ['Wake all five mud golems', 'Wecke alle fünf Dreck-Golems'], goal: CK_.length, rew: 150, cur: () => CK_.filter(golemOn).length },
 );
 function bossRecord(e) {
   const t = FIGHT && FIGHT.t0 != null ? time - FIGHT.t0 : 0,
@@ -40724,7 +40930,7 @@ function drawHist() {
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
 }
  
-const ACH_IC = { plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
+const ACH_IC = { o_kam: 'a_saite', o_qt: 'moon', o_juno: 'pipe', o_lux: 'bloom', o_brutus: 'roast', golems: 'seed', plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
 function drawAch() {
   titleBG();
   const got = A_.filter((a) => sv.ach['a_' + a.k]).length;
@@ -40742,7 +40948,12 @@ function drawAch() {
     box(x, y, cw, ch, done ? '#e2b13c' : UC('#4a3a7a'), done ? 'rgba(40,32,12,.92)' : null);
     g.save();
     g.globalAlpha = done ? 1 : 0.45;
-    icon(ACH_IC[a.k] || 'trophy', x + 6, y + 5, 2);
+ 
+    const hd = a.k.startsWith('o_') && headOf(a.k.slice(2));
+    if (hd) {
+      const q = Math.min(1, 28 / hd.height, 26 / hd.width);
+      g.drawImage(hd, Math.round(x + 19 - (hd.width * q) / 2), Math.round(y + 17 - (hd.height * q) / 2), Math.round(hd.width * q), Math.round(hd.height * q));
+    } else icon(ACH_IC[a.k] || 'trophy', x + 6, y + 5, 2);
     g.restore();
     if (done) icon('trophy', x + 23, y + 20, 1);
     T(tl(a.n), x + 36, y + 13, 8, done ? '#ffe14d' : '#fff');
