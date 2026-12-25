@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 23.7</title>
+<title>Kamarkos' Adventures 23.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -19011,12 +19011,12 @@ const ALB_M = {
   ],
 };
 bbBoss('alb', {
-  col: '#e03a34',
+  col: '#ffb84a',
   third: ['LOOK DOWN', 'SIEH NACH UNTEN'],
   cd: 2.1,
   tick: albTick,
   half(e) {
-    bmRing(e, 16, 80, { r: 4, col: '#e03a34', b: { slow: 1 } });
+    bmRing(e, 16, 80, { r: 4, col: '#ffb84a', b: { slow: 1 } });
   },
   moves: (e, c, q) => (ALB_M[CHAR] || ALB_M.kam)(e, c, q),
  
@@ -19028,8 +19028,8 @@ bbBoss('alb', {
  
   go3(e, c) {
     const q = e.q, f = albWord(), n = (ALB_W[CHAR] || '...').length, d = n > 4 ? 0.22 : 0.4;
-    for (let i = 1; i <= n; i++) c.then(i * d, () => e.q === q && c.zone((x, y) => f(x, y) == i, 1, 0.5, '#ff5a3a'));
-    c.then(n * d + 1.3, () => e.q === q && c.zone((x, y) => !f(x, y), 2, 0.5, '#8a1428'));
+    for (let i = 1; i <= n; i++) c.then(i * d, () => e.q === q && c.zone((x, y) => f(x, y) == i, 1, 0.5, '#ffa830'));
+    c.then(n * d + 1.3, () => e.q === q && c.zone((x, y) => !f(x, y), 2, 0.5, '#ff7a1e'));
   },
 });
  
@@ -19085,10 +19085,10 @@ function albEcho(e) {
     bmStrike(e, bmSq(x, y + e.foot, 0), ALB_ECHO, { show: 1, fn: () => {
       if (!bmLive(e, q)) return;
       const w = Math.atan2(P.y - y, P.x - x);
-      for (let i = 0; i < n; i++) bmShot(e, w + (i - (n - 1) / 2) * 0.32, 135, { ox: x - e.x, oy: y - e.y, r: 4, col: '#ff5a3a' });
+      for (let i = 0; i < n; i++) bmShot(e, w + (i - (n - 1) / 2) * 0.32, 135, { ox: x - e.x, oy: y - e.y, r: 4, col: '#ffc46a' });
     } });
-  } else if (CHAR == 'brutus') bmStrike(e, mbHero(2), ALB_ECHO + 0.1, { boom: 1, col: '#e03a34' });
-  else bmStrike(e, bbLine(o, a, 14), ALB_ECHO, { beam: 1, col: '#e03a34', slow: CHAR == 'lux' ? 1 : 0 });
+  } else if (CHAR == 'brutus') bmStrike(e, mbHero(2), ALB_ECHO + 0.1, { boom: 1, col: '#ffb84a' });
+  else bmStrike(e, bbLine(o, a, 14), ALB_ECHO, { beam: 1, col: '#ffb84a', slow: CHAR == 'lux' ? 1 : 0 });
 }
  
 function albTick(e, dt, c, q) {
@@ -21902,7 +21902,11 @@ function drawBigProp(X, Y, kind, x, y, pal) {
   if (up == null) g.fillRect(X + 8 - (w >> 1) - 1, Y + 13, w + 3, 4);
   g.globalAlpha = A[1] > 28 ? propFade(x, y, w, A[1]) : 1;
   const n = y * RW + x, cx = X + 8 - (w >> 1) - 1, cy = Y + 16 - A[1] - 1 - (up || 0);
-  if (!lzSwing(c, cx, cy, n, up != null)) g.drawImage(c, cx, cy);
+  const rd = DG && DG.alb ? albRed() : 0;
+  if (!lzSwing(rd >= 1 ? albRedPic(c) : c, cx, cy, n, up != null)) {
+    if (rd < 1) g.drawImage(c, cx, cy);
+    if (rd > 0) (g.globalAlpha *= rd), g.drawImage(albRedPic(c), cx, cy);
+  }
   g.globalAlpha = 1;
   if (PR_LIVE[kind]) {
     LZF = lzFire(n);
@@ -26893,7 +26897,7 @@ function bossRoomTick() {
     if (BRL.e !== e || p < BRL.p) (BRL.p = p), (BRL.k = p);
     else if (p > BRL.p) (BRL.p = p), (BRL.t = P.t);
     BRL.e = e;
-    BRL.rgb = hexRgb(wutCol(e));
+    BRL.rgb = hexRgb(e.k == 'bm_alb' ? '#e03a34' : wutCol(e));
   }
   if (!e) BRL.e = null;
  
@@ -33437,9 +33441,9 @@ function drawCompTab() {
     const C = COMP[k],
       lv = cmLv(k),
       x = 24 + i * 306,
-      y = 90,
+      y = 102,
       w = 290,
-      h = 196,
+      h = 170,
       t = P.t;
     box(x, y, w, h, lv ? C.c : '#5a4a8a');
     shadow(x + 62, y + 118, 26, 5, 0.4);
@@ -33461,29 +33465,6 @@ function drawCompTab() {
       g.fillRect(x + 128 + p * 18, y + 57, 14, 6);
     }
     wrap(tl(C.d), x + 128, y + 84, w - 140);
-    const L = Math.max(1, lv),
-      st1 =
-        k == 'ruby'
-          ? _('Fireball ', 'Feuerball ') +
-            rubyDmg(L).toFixed(1) +
-            '  ' +
-            rubyCd(L).toFixed(1) +
-            's'
-          : _('Scratch ', 'Kratzer ') +
-            luvDmg(L).toFixed(1) +
-            _('  eats every ', '  frisst alle ') +
-            luvCd(L).toFixed(1) +
-            's';
-    T(st1, x + 14, y + h - 56, 8, '#ff9a4d');
-    if (k == 'luvil')
-      T(
-        _('Spits ', 'Spuckt ') + luvMeal(L) + _(' eaten shots back', ' Schüsse gesammelt aus'),
-        x + 14,
-        y + h - 42,
-        8,
-        '#8d99ae',
-      );
-    else T(_('Sets enemies on fire', 'Setzt Gegner in Brand'), x + 14, y + h - 42, 8, '#8d99ae');
     const lab =
       lv >= CMAX
         ? _('MAX LEVEL', 'MAX STUFE')
@@ -39764,12 +39745,12 @@ function lines(s, n) {
  
 const lagOn = (k) => ((sv.lg || {})[k] | 0) == 1; 
 const LAGD = {
-  kerzen: { p: 250, n: ['Candle Sconces', 'Wandkerzen'], d: ['Warm light beside the shelf', 'Warmes Licht am Regal'] },
-  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all five', 'In den Farben der fünf'] },
-  wurm: { p: 550, n: ['Fireflies', 'Glühwürmchen'], d: ['They like it by the fire', 'Sie mögen es am Feuer'] },
-  matte: { p: 750, n: ['Great Rug', 'Großer Teppich'], d: ['Nobody sits on stone', 'Niemand sitzt auf Stein'] },
-  mond: { p: 1000, n: ['Moon Window', 'Mondfenster'], d: ['The moon looks in', 'Der Mond schaut herein'] },
-  feuer: { p: 1500, n: ["Hero's Fire", 'Heldenfeuer'], d: ['Burns in your colour', 'Brennt in deiner Farbe'] },
+  kerzen: { p: 250, n: ['Candle Sconces', 'Wandkerzen'] },
+  kette: { p: 400, n: ['String of Lights', 'Lichterkette'] },
+  wurm: { p: 550, n: ['Fireflies', 'Glühwürmchen'] },
+  matte: { p: 750, n: ['Great Rug', 'Großer Teppich'] },
+  mond: { p: 1000, n: ['Moon Window', 'Mondfenster'] },
+  feuer: { p: 1500, n: ["Hero's Fire", 'Heldenfeuer'] },
 };
 const lagR = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h));
 const lagGlow = (rgb, x, y, r, a) => {
@@ -39901,9 +39882,8 @@ function lagTab() {
       for (const im of [CFS.back, Q[n], CFS.front]) g.drawImage(im, Math.round(m - CFW), y + 56 - CFH * 2 + 6, CFW * 2, CFH * 2);
     }
     g.restore();
-    T(tl(D.n), x + 6, y + 68, 8, '#fff');
-    T(tl(D.d), x + 6, y + 80, 8, '#c9bfe0');
-    T(v == 1 ? _('SET UP', 'AUFGESTELLT') : v ? _('PUT AWAY', 'WEGGERÄUMT') : D.p + ' MP', x + 6, y + 94, 8, v == 1 ? '#ffe14d' : v ? '#7dff8a' : can ? '#ffe14d' : '#8d99ae');
+    T(tl(D.n), x + 6, y + 71, 8, '#fff');
+    T(v == 1 ? _('SET UP', 'AUFGESTELLT') : v ? _('PUT AWAY', 'WEGGERÄUMT') : D.p + ' MP', x + 6, y + 87, 8, v == 1 ? '#ffe14d' : v ? '#7dff8a' : can ? '#ffe14d' : '#8d99ae');
     BTN.push({
       x, y, w, h,
       fn: () => {
@@ -39991,7 +39971,6 @@ function drawShop() {
       box(x, 78, 28, 28, it ? '#ffe14d' : '#5a4a8a');
       if (it) icon(it.ic, x + 3, 81, 2);
     }
-    T(_('Tap: buy / put on / take off', 'Tippen: kaufen / anlegen / ablegen'), W - 24, 92, 8, '#a29bc4', 'right');
     ITEMS.forEach((it, i) => {
       const x = 24 + (i % 4) * 150,
         y = 112 + ((i / 4) | 0) * 64,
@@ -40035,9 +40014,7 @@ function drawShop() {
       });
     });
   }
- 
   if (sv.upBack) (shopMsg = _('No more upgrades: ' + sv.upBack + ' MP came back', 'Keine Verbesserungen mehr: ' + sv.upBack + ' MP zurück')), (sv.upBack = 0), save();
-  if (!shopMsg && shopTab == 1 && (sv.st.runs | 0) < 6) T(_('Every run brings you MP, even one you lose.', 'Jeder Lauf bringt dir MP, auch ein verlorener.'), W / 2, 312, 8, '#a29bc4', 'center');
   T(shopMsg, W / 2, 310, 8, '#fff', 'center');
   mpBox();
   mpFly();
@@ -42912,10 +42889,22 @@ function albFloor(ox, oy) {
   if (r <= 0) return;
   const A = DG.alb, X = Math.round(W / 2 - ox), Y = Math.round(H / 2 - oy);
   g.save();
+ 
   g.globalCompositeOperation = 'multiply';
   g.globalAlpha = r;
-  g.fillStyle = '#b8505a';
+  g.fillStyle = '#c4343e';
   g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = r * 0.3;
+  g.fillStyle = '#8a1624';
+  g.fillRect(0, 0, W, H);
+ 
+  g.globalCompositeOperation = 'lighter';
+  for (const e of E) if (e.a && !e.dy && e.k == 'bm_alb') {
+    const k = r * (e.sum > 0 ? 0.6 : 1), t = opt.calm ? 0 : Math.sin(P.t * 3) * 3, c = e.q && e.q.echo, u = c ? time - c.t0 : 9;
+    glowAt('255,54,44', e.x + X, e.y + Y - 4, 74 + t, 0.5 * k), glowAt('255,120,70', e.x + X, e.y + Y - 8, 40 + t, 0.28 * k);
+    if (u < 1.2) glowAt('255,54,44', c.x + X, c.y + Y - 4, 62, 0.42 * k * Math.min(1, u * 5, (1.2 - u) * 5));
+  }
   g.restore();
   albEchoDraw(ox, oy);
   if (A.s != 1) return;
@@ -42933,6 +42922,21 @@ function albFloor(ox, oy) {
  
   if (q > 0.2 && q < 0.8) for (let j = 0; j < 12; j++) (g.fillStyle = j & 1 ? '#7a1426' : '#0e0712'), g.fillRect(Math.round(fx + ((bx - fx) * j) / 12 + Math.sin(t * 9 + j) * 2), Math.round(fy + ((by - fy) * j) / 12), 2, 2);
   g.restore();
+}
+ 
+const ALB_RP = new WeakMap();
+function albRedPic(im) {
+  let c = ALB_RP.get(im);
+  if (c) return c;
+  c = document.createElement('canvas');
+  (c.width = im.width), (c.height = im.height);
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0);
+  for (const [m, q, a] of [['color', '#b02838', 0.9], ['multiply', '#d88890', 1]]) (x.globalCompositeOperation = m), (x.globalAlpha = a), (x.fillStyle = q), x.fillRect(0, 0, c.width, c.height);
+  (x.globalAlpha = 1), (x.globalCompositeOperation = 'destination-in');
+  x.drawImage(im, 0, 0);
+  ALB_RP.set(im, c);
+  return c;
 }
 let ALB_SH = null;
 function albShade() {
