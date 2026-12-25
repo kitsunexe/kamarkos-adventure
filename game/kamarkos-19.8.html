@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.6</title>
+<title>Kamarkos' Adventures 19.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6761,7 +6761,7 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
       P(X, Y, 16, 16, '#07080b'); if (hs(x, y, 292) < 0.3) P(X + 4, Y + 6, 6, 4, 'rgba(255,120,40,.15)'); for (let i = 0; i < 4; i++) { P(X + i * 4, Y, 1, 16, '#4a4e58'); P(X, Y + i * 4, 16, 1, '#5a5e68'); P(X + i * 4, Y + i * 4, 1, 1, '#8a909c'); }
     } else if (fp === 'carpet') { 
       const L = fpAt(x - 1, y) === 'carpet', Rr = fpAt(x + 1, y) === 'carpet', U = fpAt(x, y - 1) === 'carpet', Dn = fpAt(x, y + 1) === 'carpet';
-      P(X, Y, 16, 16, '#8a1a22'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x * 4 + i + y * 4 + j) % 4 === 0) P(X + i * 4 + 1, Y + j * 4 + 1, 2, 2, '#a82a32');
+      P(X, Y, 16, 16, pal.carpet ? pal.carpet[0] : '#8a1a22'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x * 4 + i + y * 4 + j) % 4 === 0) P(X + i * 4 + 1, Y + j * 4 + 1, 2, 2, pal.carpet ? pal.carpet[1] : '#a82a32');
       const G = '#d4a43a', G2 = '#8a6a1a'; if (!U) { P(X, Y, 16, 2, G); P(X, Y + 2, 16, 1, G2); } if (!Dn) { P(X, Y + 13, 16, 1, G2); P(X, Y + 14, 16, 2, G); } if (!L) { P(X, Y, 2, 16, G); P(X + 2, Y, 1, 16, G2); } if (!Rr) { P(X + 13, Y, 1, 16, G2); P(X + 14, Y, 2, 16, G); }
     } else
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { 
@@ -8079,6 +8079,7 @@ function placeRoom(rm) {
   spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
+  quietHome(rm);
   springGarden(rm);
   isles(rm);
   for (let y = 0; y < rm.h; y++) for (let x = 0; x < rm.w; x++) if (mine(x0 + x, y0 + y)) S.grid[y0 + y][x0 + x] = rm.grid[y][x];
@@ -19442,9 +19443,9 @@ function drawStall(X, Y) {
   g.fillRect(cx - 33, by - 2, 66, 5);
   g.drawImage(STALL_BACK, cx - 33, by - 52);
   g.drawImage(TRADER[f], cx - 16, by - 46 + 1);
-  g.drawImage(STALL_DESK, cx - 30, by - 20);
+  g.drawImage(quietPic('desk', STALL_DESK), cx - 30, by - 20);
   g.drawImage(DESK_STUFF, cx - 25, by - 30);
-  g.drawImage(STALL_ROOF, cx - 36, by - 60);
+  g.drawImage(quietPic('roof', STALL_ROOF), cx - 36, by - 60);
  
   for (const i of [-29, 27]) {
     const s = Math.round(Math.sin(P.t * 1.6 + i));
@@ -19489,7 +19490,7 @@ function drawAltar(X, Y) {
     by = Y + 16;
   g.fillStyle = 'rgba(0,0,0,.4)';
   g.fillRect(cx - 28, by - 2, 56, 4);
-  g.drawImage(ALTAR_PIC, cx - 30, by - 41);
+  g.drawImage(quietPic('altar', ALTAR_PIC), cx - 30, by - 41);
   for (const i of [-15, 14]) {
     const f = ((P.t * 9 + i) | 0) & 1;
     g.fillStyle = '#d8391f';
@@ -24011,6 +24012,187 @@ function rastSorted(list, ox, oy) {
  
  
  
+ 
+const QUIET = {
+  crypt: {
+    cloth: ['#33354e', '#53587c', '#8a90b8'], sign: ['.####.', '######', '#.##.#', '######', '.####.', '.#..#.'],
+    shop: { p: 'burgsaal', w: ['shelf', 'coffin', 'urn', 'bookpile'], c: ['skulls', 'pots'], l: 'candelabra', b: 'bench', f: 'planks' },
+    altar: { p: 'kettenkerker', s: ['#2c1a24', '#46303c', '#6c4c58'], st: 'statue_demon' },
+  },
+  pride: {
+    cloth: ['#1a2a66', '#2e4698', '#5a7ad0'], sign: ['#.##.#', '#.##.#', '######', '######', '......', '######'],
+    shop: { p: 'ordenshalle', w: ['statue_gold', 'shelf', 'shield', 'rack'], c: ['urn', 'pots'], l: 'candelabra', b: 'bench', f: 'marble' },
+    altar: { p: 'marmorhoehle', s: ['#6a6474', '#a09aa8', '#d8d4e0'], st: 'statue_knight_gold', cf: 'throne', ca: 'candelabra', gr: 'statue_broken_marble' },
+  },
+  greed: {
+    cloth: ['#7a3c08', '#b8641a', '#e8963a'], sign: ['.####.', '######', '##..##', '##..##', '######', '.####.'],
+    shop: { p: 'wuestentempel', w: ['gems', 'crates', 'jar', 'cart'], c: ['sacks', 'jar'], l: 'lantern', b: 'cactus', f: 'planks' },
+    altar: { p: 'ordenshalle', s: ['#5a380c', '#9a6a1c', '#d8a83a'], st: 'statue_demon_gold', cf: 'gems', gr: 'gems' },
+  },
+  wrath: {
+    cloth: ['#7a1626', '#a8263a', '#d8485a'], sign: ['..#...', '.##...', '.###.#', '####.#', '######', '.####.'],
+    shop: { p: 'glutschmiede', w: ['anvil', 'rack', 'helmet', 'crates'], c: ['crate', 'barrel'], l: 'brazier', b: 'redcrystal', f: 'grate' },
+    altar: { p: 'wrathkeep', s: ['#2a1210', '#4e221c', '#8a3c26'], st: 'statue_demon_crimson', cf: 'anvil', ca: 'redcrystal', gr: 'rack' },
+  },
+  lust: {
+    cloth: ['#7a1a5a', '#b03084', '#e060b0'], sign: ['##..##', '######', '######', '.####.', '..##..', '......'],
+    shop: { p: 'lustpal', w: ['shelf', 'cauldron_violet', 'jar', 'bed'], c: ['jar', 'urn'], l: 'brazier_violet', b: 'mushrooms', f: 'checker' },
+    altar: { p: 'purpurfleisch', s: ['#3a1434', '#662856', '#a04a88'], st: 'statue_demon_marble', cf: 'bed', ca: 'cauldron_violet', gr: 'mushrooms', br: 'brazier_violet' },
+  },
+  gluttony: {
+    cloth: ['#3c5a14', '#5c8a24', '#90bc48'], sign: ['.###..', '#####.', '#####.', '.####.', '...###', '....##'],
+    shop: { p: 'glutfort', w: ['meathooks', 'barrels', 'butcherblock', 'pots'], c: ['barrel', 'sacks'], l: 'lantern', b: 'table_feast', f: 'checker' },
+    altar: { p: 'glutcave', s: ['#2c2a14', '#504a24', '#86804a'], st: 'glutton', cf: 'butcherblock', gr: 'meathooks' },
+  },
+  envy: {
+    cloth: ['#14503a', '#24805a', '#50b888'], sign: ['..##..', '..##..', '.####.', '######', '######', '.####.'],
+    shop: { p: 'ahnengruft', w: ['shelf', 'coffin', 'crate_broken', 'bookpile'], c: ['skulls', 'urn'], l: 'candles', b: 'bench', f: 'planks' },
+    altar: { p: 'styxtower', s: ['#10281e', '#22483a', '#44806a'], st: 'statue_demon_jade', ca: 'candles' },
+  },
+  sloth: {
+    cloth: ['#24507a', '#3c7cb0', '#78b8e8'], sign: ['#.##.#', '.####.', '##..##', '##..##', '.####.', '#.##.#'],
+    shop: { p: 'glutlarder', w: ['shelf', 'crystal', 'crates', 'barrels'], c: ['crate', 'sacks'], l: 'lantern', b: 'crystal', f: 'planks' },
+    altar: { p: 'kristallhoehle', s: ['#203448', '#3c607c', '#84b4d0'], st: 'statue_broken_marble', ca: 'crystal', gr: 'stalagmite', br: 'lantern' },
+  },
+  abyss: {
+    cloth: ['#2a1450', '#4a2888', '#8458d0'], sign: ['......', '.####.', '##..##', '#.##.#', '##..##', '.####.'],
+    shop: { p: 'verderbnis', w: ['shelf', 'statue_demon_obsidian', 'bookpile', 'crystal'], c: ['skulls', 'bones'], l: 'violetfire', b: 'bookpile', f: 'marble' },
+    altar: { p: 'obsidianturm', s: ['#1a1028', '#32204e', '#5e3e90'], st: 'statue_demon_obsidian', ca: 'cauldron_violet', gr: 'violetfire', br: 'brazier_violet' },
+  },
+};
+ 
+for (const k in QUIET)
+  for (const t of ['shop', 'altar'])
+    BMD_PALS['ruhe_' + t + '_' + k] = Object.assign({}, BMD_PALS[QUIET[k][t].p], { carpet: [mixQ(QUIET[k].cloth[0], 0.12), mixQ(QUIET[k].cloth[1], 0.18)] });
+function mixQ(c, t) {
+  return '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
+}
+function quietHome(rm) {
+  if (FEAT.tower || (rm.type != 'shop' && rm.type != 'altar')) return;
+  const k = (BIOMES[FEAT.bio] || BIOMES.crypt).k, Q = QUIET[k] && QUIET[k][rm.type];
+  if (!Q) return;
+  rm.pal = 'ruhe_' + rm.type + '_' + k;
+  for (const key in rm.props) {
+    const o = rm.props[key], [x, y] = key.split(',').map(Number);
+    if (rm.type == 'altar') {
+      const n = o.startsWith('statue_demon') ? Q.st : { coffin: Q.cf, cauldron: Q.ca, tombstone: Q.gr, brazier: Q.br }[o];
+      if (n) rm.props[key] = n;
+    } else if (y < 2 || o == 'table' || o == 'standside') continue; 
+    else if (o == 'lantern' || o == 'candelabra') rm.props[key] = Q.l;
+    else if (o == 'bench') rm.props[key] = Q.b;
+    else if (y == 2) rm.props[key] = Q.w[((x < 15 ? x - 4 : 26 - x + 4) >> 1) & 3];
+    else rm.props[key] = Q.c[x + y & 1];
+  }
+  if (rm.type == 'shop' && Q.f != 'planks') for (const key in rm.fpat) if (rm.fpat[key] == 'planks') rm.fpat[key] = Q.f;
+}
+ 
+const QPIC = {};
+const quietOf = () => (FEAT.tower ? null : QUIET[bioOf().k]);
+function quietPic(name, im) {
+  const Q = quietOf();
+  if (!Q) return im;
+  const id = name + bioOf().k;
+  if (QPIC[id]) return QPIC[id];
+  const c = document.createElement('canvas');
+  c.width = im.width;
+  c.height = im.height;
+  const q = c.getContext('2d');
+  q.drawImage(im, 0, 0);
+  const D = q.getImageData(0, 0, c.width, c.height), a = D.data,
+    rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+    from = (name == 'altar' || name == 'plinth' ? BLOODST : ['#7a1626', '#a8263a', '#d8485a']).map(rgb),
+    to = (name == 'altar' || name == 'plinth' ? QUIET[bioOf().k].altar.s : Q.cloth).map(rgb);
+ 
+  for (let i = 0; i < a.length; i += 4) {
+    if (!a[i + 3]) continue;
+    let b = -1, bd = 34;
+    from.forEach((f, j) => {
+      const s = (a[i] + a[i + 1] + a[i + 2]) / (f[0] + f[1] + f[2]), d = Math.abs(a[i] - f[0] * s) + Math.abs(a[i + 1] - f[1] * s) + Math.abs(a[i + 2] - f[2] * s) + Math.abs(s - 1) * 90;
+      if (d < bd) (bd = d), (b = j);
+    });
+    if (b < 0) continue;
+    const s = (a[i] + a[i + 1] + a[i + 2]) / (from[b][0] + from[b][1] + from[b][2]);
+    for (let n = 0; n < 3; n++) a[i + n] = Math.min(255, to[b][n] * s);
+  }
+  q.putImageData(D, 0, 0);
+  if (name == 'desk') {
+ 
+    const x0 = 27, y0 = 4;
+    for (let y = 0; y < 8; y++) for (let x = -1; x < 7; x++) (q.fillStyle = Q.cloth[1]), q.fillRect(x0 + x, y0 + y - 1, 1, 1);
+    Q.sign.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch != '#') return;
+      q.fillStyle = y < 2 ? '#fff6c0' : y < 4 ? '#ffd35a' : '#c98a2a';
+      q.fillRect(x0 + x, y0 + y, 1, 1);
+    }));
+  }
+  return (QPIC[id] = c);
+}
+ 
+const RAST_BED = {};
+function rastBed(k) {
+  if (RAST_BED[k]) return RAST_BED[k];
+  const [c, d, l] = HK[k] || HK.kam, m = mixC(c, d, 0.55);
+  return (RAST_BED[k] = ol(mk(34, 17, (x, r) => {
+    r(m, 1, 2, 31, 13), r(d, 1, 13, 31, 2);
+    for (const i of [11, 18, 25]) r(d, i, 2, 2, 13), r(mixC(c, l, 0.3), i + 2, 2, 1, 11);
+    for (let j = 0; j < 13; j++) for (let i = 9; i < 32; i++) if (bedRnd(i, j, 71) > 0.86) r(d, i, 2 + j, 1, 1);
+    for (let j = 2; j < 15; j += 2) r(l, 32, j, 1, 1);
+ 
+    r('#b8ac94', 1, 2, 7, 13), r('#e2d8c0', 2, 3, 4, 10), r('#fff6e0', 2, 3, 2, 4), r('#8a7e68', 7, 3, 1, 11);
+  })));
+}
+const RAST_OWN = {
+ 
+  kam: (r) => {
+    r('#1c1820', 8, 9, 6, 19), r('#38323e', 8, 9, 2, 19), r('#c22036', 11, 10, 1, 5), r('#ff8a3a', 12, 14, 1, 5), r('#c22036', 11, 18, 1, 6), r('#ffd35a', 12, 15, 1, 2);
+    r('#6a4426', 10, 1, 2, 6), r('#a8784a', 10, 1, 1, 6), r('#8a8494', 4, 7, 14, 2), r('#c9c3d2', 4, 7, 14, 1), r('#c22036', 9, 0, 4, 2), r('#5a4632', 5, 26, 12, 3), r('#7c6246', 6, 26, 8, 1);
+  },
+ 
+  qt: (r) => {
+    r('#4a4e62', 2, 16, 18, 12), r('#7a8098', 2, 16, 18, 2), r('#343848', 2, 26, 18, 2), r('#a56bf0', 2, 20, 18, 2), r('#dcc4ff', 3, 20, 4, 1), r('#d8b04a', 9, 19, 4, 5), r('#fff6c0', 9, 19, 2, 1);
+    r('#8a8ea2', 7, 12, 8, 2), r('#8a8ea2', 6, 13, 2, 3), r('#8a8ea2', 14, 13, 2, 3), r('#b8bccc', 17, 6, 1, 10), r('#ff5a6a', 16, 3, 3, 3), r('#ffc0c8', 16, 3, 1, 1);
+  },
+ 
+  juno: (r) => {
+    for (const [x, y] of [[4, 9], [9, 7], [14, 10]]) r('#3f9a4a', x, y - 5, 1, 5), r('#6fd06a', x + 2, y - 6, 1, 6), r('#3f9a4a', x + 4, y - 4, 1, 4), r('#e8762a', x, y, 5, 9), r('#ffa85a', x, y, 2, 7), r('#b0501a', x + 3, y + 3, 2, 1);
+    r('#74482a', 1, 16, 20, 12), r('#a06b3e', 1, 16, 20, 2);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) r(i + j & 1 ? '#c08a54' : '#5a3620', 1 + i * 4, 18 + j * 2, 4, 2);
+    r('#4a2b18', 2, 26, 18, 2);
+  },
+ 
+  lux: (r) => {
+    r('#5a4632', 3, 24, 16, 4), r('#7c6246', 4, 24, 12, 1), r('#4a3320', 10, 12, 2, 13), r('#2f7a3c', 5, 14, 5, 3), r('#5fbe58', 5, 14, 4, 1), r('#2f7a3c', 12, 17, 6, 3), r('#5fbe58', 13, 17, 4, 1), r('#2f7a3c', 6, 20, 4, 2);
+    for (const [x, y, c] of [[8, 5, '#ff6a7a'], [2, 10, '#ffd35a'], [15, 11, '#f0a8ff']]) r(c, x, y + 2, 6, 2), r(c, x + 2, y, 2, 6), r('#fff6e0', x + 2, y + 2, 2, 2);
+  },
+ 
+  brutus: (r) => {
+    r('#8a7e68', 2, 24, 18, 4), r('#c8bca0', 2, 24, 18, 1), r('#7a3a1c', 4, 13, 12, 11), r('#a8562a', 5, 13, 9, 9), r('#d8884a', 6, 14, 4, 3), r('#5a2810', 5, 22, 10, 2);
+    r('#e8e0c8', 15, 10, 3, 5), r('#fff6e0', 16, 7, 4, 4), r('#e8e0c8', 14, 8, 3, 2), r('#e8e0c8', 1, 21, 6, 2), r('#fff6e0', 0, 20, 2, 4);
+  },
+};
+const RAST_PIC = {};
+const rastOwn = (k) => RAST_PIC[k] || (RAST_PIC[k] = ol(mk(22, 29, (x, r) => (RAST_OWN[k] || RAST_OWN.kam)(r))));
+function rastFloor(ox, oy) {
+  if (!rastHere()) return;
+  const o = DG.rast;
+  g.globalAlpha = Math.min(1, o.t / 0.5);
+  g.drawImage(rastBed(o.c), Math.round(o.x - ox + W / 2) - 76, Math.round(o.y - oy + H / 2) - 10);
+  g.globalAlpha = 1;
+}
+function rastThing(list, ox, oy) {
+  if (!rastHere()) return;
+  const o = DG.rast, x = Math.round(o.x - ox + W / 2) + 30, y = Math.round(o.y - oy + H / 2) - 13;
+  list.push([o.y - 13, () => {
+    const im = rastOwn(o.c);
+    shadow(x, y, 11, 3, 0.34 * Math.min(1, o.t / 0.5));
+    g.globalAlpha = Math.min(1, o.t / 0.5);
+    g.drawImage(im, x - (im.width >> 1), y - im.height + 2);
+    g.globalAlpha = 1;
+  }]);
+}
+ 
+ 
+ 
 const SLP_R = 48, 
   SLP = { dg: null, L: [] }; 
 Object.assign(BM_SIGN, { wake: ['..#..', '..#..', '..#..', '.....', '..#..'] });
@@ -24588,7 +24770,7 @@ function drawRoom(ox, oy) {
   drawDoors(X0, Y0);
   for (const z of VR) {
     if (z.rift) drawRift(X0 + z.rift[0], Y0 + z.rift[1], 0.45, BMD_PALS[z.pal]);
-    if (z.wisp) drawShrine(X0 + z.wisp.x, Y0 + z.wisp.y - (z.enc ? 24 : 0), z.wisp);
+    if (z.wisp) drawShrine(X0 + z.wisp.x, Y0 + z.wisp.y - (z.enc ? (z.enc.k == 'plates' ? 36 : 24) : 0), z.wisp);
     if (z.wisp && z.wisp.t < 1.5) drawAngel(X0 + z.wisp.x, Y0 + z.wisp.y - z.wisp.t * z.wisp.t * 60, P.t, 1 - z.wisp.t / 1.5);
     if (z.spring && !z.used) {
       g.save();
@@ -24606,7 +24788,7 @@ function drawRoom(ox, oy) {
           y = Y0 + s2.y;
         g.fillStyle = 'rgba(0,0,0,.35)';
         g.fillRect(x - 10, y + 5, 20, 4);
-        g.drawImage(PLINTH, Math.round(x) - 13, Math.round(y) - 2);
+        g.drawImage(quietPic('plinth', PLINTH), Math.round(x) - 13, Math.round(y) - 2);
         if (s2.taken) continue;
         const I = offerInfo(s2.o),
           b = Math.round(Math.sin(P.t * 3 + s2.x) * 1.5);
@@ -24634,7 +24816,7 @@ function drawRoom(ox, oy) {
           y = Y0 + s2.y;
         g.fillStyle = 'rgba(0,0,0,.35)';
         g.fillRect(x - 9, y + 5, 18, 4);
-        g.drawImage(CRATE, Math.round(x) - 13, Math.round(y) - 1);
+        g.drawImage(quietPic('crate', CRATE), Math.round(x) - 13, Math.round(y) - 1);
         if (s2.sold) continue;
         const im = s2.k == 'act' ? actIcon(s2.ak) : s2.k == 'heal' || s2.k == 'heart' ? LOOT.heart : s2.k == 'level' ? LOOT.chest : s2.k == 'swap' ? null : LOOT[s2.k] || PKS[s2.k],
           near = s2 === tipOf,
@@ -35414,7 +35596,7 @@ function chgRun(dt, mx, my) {
  
     P.dashHit.add(e);
     const s = dx * -P.dvy + dy * P.dvx >= 0 ? 1 : -1, k = 190 + 150 * u;
-    hitE(e, chgD() * (0.6 + 0.6 * u), 'charge', (P.dvx * 0.75 - P.dvy * s * 0.65) * k, (P.dvy * 0.75 + P.dvx * s * 0.65) * k);
+    hitE(e, chgD() * (0.6 + 0.6 * u) + chgX(), 'charge', (P.dvx * 0.75 - P.dvy * s * 0.65) * k, (P.dvy * 0.75 + P.dvx * s * 0.65) * k);
     spark(e.x, e.y, '#fff', 4);
     snd('hit', e.x, e.y, 0.9);
   }
@@ -35425,6 +35607,8 @@ function chgRun(dt, mx, my) {
   if (w < l * 0.35 && CHG.t > 0.04) return chgEnd(null);
   if (P.dash <= 0) chgEnd(null, 1);
 }
+ 
+const chgX = () => (pl('dashx') ? 20 + 15 * pl('dashx') : 0);
 const chgD = () => (10 + 3.2 * lvl) * (1 + (P.satT > 0 ? BRF.rage : 0));
  
 function chgEnd(e, free) {
@@ -35436,7 +35620,8 @@ function chgEnd(e, free) {
   P.inv = Math.max(P.inv, 0.35);
   if (CHG.way < 14) return;
   const x = P.x + P.dvx * 12, y = P.y + 7 + P.dvy * 10;
-  if (e) hitE(e, chgD() * (0.8 + 1.6 * u), 'charge', P.dvx * 90, P.dvy * 90), (e.sl = Math.max(e.sl || 0, 1.2));
+  if (e && !(P.dashHit && P.dashHit.has(e))) P.dashHit && P.dashHit.add(e);
+  if (e) hitE(e, chgD() * (0.8 + 1.6 * u) + chgX(), 'charge', P.dvx * 90, P.dvy * 90), (e.sl = Math.max(e.sl || 0, 1.2));
   brutQuake(x, y, u > 0.8 ? 3 : u > 0.35 ? 2 : 1, chgD() * (free ? 0.5 : 0.7) * (0.5 + u), 'charge');
   shake = Math.max(shake, (free ? 2.5 : 4 + 3 * u) * opt.shake);
   buzz(0.2, 0.5 + 0.5 * u, [30, 20, 50]);
@@ -36399,6 +36584,7 @@ function draw() {
   towerWindow(ox, oy);
   kfDraw(ox, oy);
   encFloor(ox, oy);
+  rastFloor(ox, oy);
   fmGround(ox, oy);
   echGround(ox, oy);
   dashFloor(ox, oy);
@@ -36435,6 +36621,7 @@ function draw() {
   fmSorted(list, ox, oy);
   echSorted(list, ox, oy);
   rastSorted(list, ox, oy);
+  rastThing(list, ox, oy);
   sleepSorted(list, ox, oy);
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
