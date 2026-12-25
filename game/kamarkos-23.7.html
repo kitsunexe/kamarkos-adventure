@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 23.5</title>
+<title>Kamarkos' Adventures 23.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3541,6 +3541,7 @@ function hitE(e, d, src, kx, ky, elem) {
     else if (src == 'lash') d *= 0.85;
     else if (src == 'blade') d *= 1.25;
     d = midHit(e, d, src);
+    if (e.k == 'bm_alb') d = albHold(e, d);
     if (e.mid > 0) return;
   }
   e.hp -= d;
@@ -3573,7 +3574,7 @@ function hitE(e, d, src, kx, ky, elem) {
     hitSnd(1);
   } else hitSnd(0);
   if (e.hp <= 0) {
-    if (!(e.bm && bmDown(e, src))) killE(e);
+    if (!((e.bm || e.k == 'bm_alb') && bmDown(e, src))) killE(e);
   } else if (e.bm) bmAfter(e);
 }
 function killE(e) {
@@ -9507,7 +9508,7 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K0 = FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K0 = FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
     K = avPick(K0, 'e', (k) => k, 3);
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
@@ -9541,8 +9542,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' || e.k == 'domino' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -12252,6 +12253,34 @@ const VM_SHOW = {
     },
   },
 };
+ 
+const vmThrough = (f) => ({
+  sig: (e) => (e.v.cd > 0 ? 1 : 0), ok: f,
+  way(e) {
+    const v = e.v, s = P.x <= v.x ? 1 : -1;
+    return [{ x: v.x - s * 44, y: v.y + 2 }, { x: v.x - s * 30, y: v.y + 2 }, { x: v.x, y: v.y + 2, v: 230, roll: 1, f: () => vmFlash(v.x, v.y, 30) }, { x: v.x + s * 34, y: v.y + 2, v: 230, roll: 1, w: 0.4 }];
+  },
+});
+Object.assign(VM_SHOW, {
+  t_bell: vmThrough((e) => !(e.v.cd > 0)),
+  t_prism: vmThrough((e) => e.v.n >= 2 && !(e.v.cd > 0)),
+  t_ball: {
+    sig: (e) => (Math.hypot(e.v.vx, e.v.vy) > 40 ? 1 : 0), ok: (e) => Math.hypot(e.v.vx, e.v.vy) < 5,
+    way(e) {
+      const v = e.v, s = P.x <= v.x ? 1 : -1;
+      return [{ x: v.x - s * 48, y: v.y + 2 }, { x: v.x - s * 36, y: v.y + 2 }, { x: v.x - s * 13, y: v.y + 2, v: 230, roll: 1, w: 0.6, f: () => (VM.ball = { x: v.x, y: v.y, vx: s * 210, to: v.x + s * 90, o: 1 }) }];
+    },
+  },
+});
+function vmToyUpd(dt) {
+  const v = FIGHT && CUR && CUR.toy, k = v && 't_' + v.k;
+  if (!v || !VM_SHOW[k] || (!(VM.e && VM.e.v === v) && ((sv.vm && sv.vm[v.k]) | 0) >= 2)) return void (VM.e && VM.e.v && (VM.a = Math.max(0, VM.a - dt * 4)));
+  if (v.t < 0.8) return;
+  const e = VM.e && VM.e.v === v ? VM.e : { k, v, n: 0 }, was = VM.e === e ? VM.sg : 0;
+  vmUpd(e, dt);
+  if (VM.sg > was) ((sv.vm = sv.vm || {})[v.k] = (sv.vm[v.k] | 0) + 1), (e.n = 9);
+  if (e.n > 1) VM.w = 9; 
+}
 function vmFlash(x, y, w) {
   VM.fl.push([x, y, w, 0]);
 }
@@ -12268,7 +12297,7 @@ function vmReset() {
 }
 function vmUpd(e, dt) {
   const D = VM_SHOW[e.k];
-  if (!D || CUR.encDone) return void (VM.a = Math.max(0, VM.a - dt * 4));
+  if (!D || (!e.v && CUR.encDone)) return void (VM.a = Math.max(0, VM.a - dt * 4));
   const sg = D.sig(e);
   if (VM.e !== e) (VM.e = e), (VM.sg = sg), (VM.a = 0), (VM.fl = []), vmReset(), (VM.w = sv.enc && sv.enc[e.k] ? VM_BACK : D.first || 0.9);
  
@@ -12287,7 +12316,7 @@ function vmUpd(e, dt) {
  
   if (VM.end) {
     VM.mv = 0;
-    if ((VM.a = Math.max(0, VM.a - dt * 2.5)) <= 0) vmReset(), (VM.w = 1.1);
+    if ((VM.a = Math.max(0, VM.a - dt * 2.5)) <= 0) vmReset(), (VM.w = e.v ? 2.5 : 1.1), e.v && e.n++;
     return;
   }
   VM.a = Math.min(1, VM.a + dt * 3);
@@ -12305,6 +12334,7 @@ function vmUpd(e, dt) {
     if (D.hold && D.hold(e)) return void (VM.mv = 0);
     const [x, y] = q.go ? q.go() : [q.x, q.y];
     VM.mv = !VM.fd && x != null ? vmTo(x, y, q.v || VM_V, dt) : 0;
+    VM.roll = q.roll && VM.mv ? 0.1 : 0;
     if (!VM.mv) {
       if (!VM.fd) (VM.fd = 1), (VM.t = 0), q.f && q.f();
       if ((VM.t += dt) >= (q.w || 0)) VM.i++, (VM.fd = 0);
@@ -12348,8 +12378,8 @@ function vmPic(f) {
   return c;
 }
 function vmSorted(list, ox, oy) {
-  const e = CUR && CUR.enc;
-  if (!e || VM.e !== e || (VM.a <= 0 && !VM.fl.length)) return;
+  const e = CUR && VM.e;
+  if (!e || (e.v ? CUR.toy !== e.v : CUR.enc !== e) || (VM.a <= 0 && !VM.fl.length)) return;
   const X = (x) => Math.round(x - ox + W / 2), Y = (y) => Math.round(y - oy + H / 2), A = VM.a, T_ = P.t;
   const q = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(x, y, w, h));
   const fig = (x, y, fx, al) => {
@@ -12383,6 +12413,7 @@ function vmSorted(list, ox, oy) {
     g.globalAlpha = A * 0.95;
     if (VM.h == 'fire') q('#ff9a3c', x - 2, y - 47, 5, 5), q('#ffe28a', x - 1, y - 49 - (Math.floor(T_ * 9) & 1), 3, 6);
     if (VM.h == 'chick') { const l = VM.tr[Math.max(0, VM.tr.length - 3)] || [VM.x, VM.y]; q('#fff0c0', X(l[0]) - 3, Y(l[1]) - 6, 7, 6), q('#fff0c0', X(l[0]) - 1, Y(l[1]) - 9, 5, 4), q('#e8903a', X(l[0]) + (VM.fx > 0 ? 4 : -3), Y(l[1]) - 7, 2, 1); }
+    if (VM.h == 'stone') q('#0d0a1a', x - 4, y - 53, 9, 14), q('#f4f8ff', x - 3, y - 52, 7, 12);
     if (VM.h == 'veg') { const im = VM.e.k == 'soup' && VM.e.W[VM.e.n]; im && q('#f4f8ff', x - 3, y - 50, 7, 7); }
     const m = VM.m;
     if (m && (m.k == 'rod' || m.k == 'bite')) {
@@ -12391,12 +12422,193 @@ function vmSorted(list, ox, oy) {
       q('#ff5a5a', X(m.x) - 1, Y(m.y) - 2 + d, 3, 3);
       if (m.k == 'bite') q('#ffe14d', X(m.x) - 1, Y(m.y) - 18, 3, 8), q('#ffe14d', X(m.x) - 1, Y(m.y) - 8, 3, 3);
     }
-    if (VM.ball) q('#f4f8ff', X(VM.ball.x) - 5, Y(VM.ball.y) - 10, 10, 10), q('#5a5a78', X(VM.ball.x) - 3, Y(VM.ball.y) - 6, 2, 2), q('#5a5a78', X(VM.ball.x) + 1, Y(VM.ball.y) - 6, 2, 2);
+    if (VM.ball) q('#f4f8ff', X(VM.ball.x) - 5, Y(VM.ball.y) - 10, 10, 10), VM.ball.o || (q('#5a5a78', X(VM.ball.x) - 3, Y(VM.ball.y) - 6, 2, 2), q('#5a5a78', X(VM.ball.x) + 1, Y(VM.ball.y) - 6, 2, 2));
     g.restore();
   }]);
   const m = VM.m;
   if (m && m.k == 'glass') { const [mx, my] = vmXY(e), rx = mx + e.s * (m.a + 2) * RT, ry = my + m.b * RT; list.push([ry + 3, () => fig(rx, ry, -VM.fx, al * 0.7)]); }
 }
+ 
+ 
+ENC_N.domino = { n: ['THE LONG ROW', 'DIE LANGE REIHE'], d: ['Fill the gaps, then nudge the first stone', 'Füll die Lücken und stoß den ersten Stein an'], c: '#c8d4f0' };
+const DOM_N = 21, DOM_G = 8.4, DOM_NOTE = [48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+const DOM_C = [['#4a4e66', '#7a80a0', '#a8b0cc', '#dfe6fa'], ['#54485a', '#86768c', '#b4a4b8', '#ece0ee'], ['#445450', '#728a80', '#a0bcac', '#dcf0e2']];
+const DOM_PIC = new Map();
+ 
+function domPic(v, a) {
+  const id = v + '|' + a;
+  if (DOM_PIC.has(id)) return DOM_PIC.get(id);
+  const C = DOM_C[v], w = 7, h = 14, W0 = 24, H0 = 18, bx = 5, by = 16, t = (a / 6) * 1.42, cs = Math.cos(t), sn = Math.sin(t);
+  const at = (x, y) => {
+ 
+    if (x < 0 || y < 0 || x >= w || y >= h || (y == h - 1 && (x < 2 || x > 4)) || (y == h - 2 && (x < 1 || x > 5))) return 0;
+    if (y < 2) return x == 0 ? C[1] : C[0];
+    if ((x == 3 && y > 5 && y < 11) || (y == 9 && x > 1 && x < 5)) return C[0]; 
+    if (x == 0 || y >= h - 2) return C[3];
+    if (x == w - 1) return C[0];
+    return (x * 5 + y * 3 + v) % 7 == 0 ? C[1] : C[2];
+  };
+  const im = ol(mk(W0, H0, (g_, r) => {
+    for (let j = 0; j < H0; j++)
+      for (let i = 0; i < W0; i++) {
+ 
+        const X = i + 0.5 - bx - w, Y = by - j - 0.5, x = X * cs - Y * sn, y = X * sn + Y * cs, c = at(Math.floor(x + w), Math.floor(y));
+        if (c) r(c, i, j, 1, 1);
+      }
+  }));
+  DOM_PIC.set(id, im);
+  return im;
+}
+ENCF.domino = {
+  go(e, z) {
+    const X = e.x * RT + 8, Y = e.y * RT + 8, s = P.x <= X ? 1 : -1, n = 3 + Math.min(2, DG.fl), w = R() * 6, G = [];
+    Object.assign(e, { px: X, py: Y, s, c: null, m: 'set', w: 0, i: -1, bell: 0, no: 0, tries: 0, need: n, n: 0 });
+ 
+    for (let q = 0; q < 200 && G.length < n; q++) { const k = 3 + ((R() * (DOM_N - 6)) | 0); if (!G.some((g_) => Math.abs(g_ - k) < 3)) G.push(k); }
+    e.need = G.length;
+    e.S = [];
+    for (let i = 0; i < DOM_N; i++) e.S.push({ x: X + s * (i - (DOM_N - 1) / 2) * DOM_G - s * 5, y: Y + Math.round(Math.sin(i * 0.42 + w) * 13), up: G.includes(i) ? 0 : 1, gap: G.includes(i) ? 1 : 0, a: 0, v: (i * 7 + (w * 3 | 0)) % 3, d: 1 });
+ 
+    e.L = G.map((k, i) => ({ x: X + (i - (G.length - 1) / 2) * 40 + (R() - 0.5) * 12, y: Y + (i & 1 ? 33 : -31) + (R() - 0.5) * 6, v: (i * 2 + 1) % 3, on: 1 }));
+  },
+  tip(e, i) {
+    (e.m = 'run'), (e.i = i), (e.w = 0), e.tries++;
+    e.k0 = i;
+  },
+  upd(e, dt, z) {
+    const fy = P.y + 7;
+    e.no = Math.max(0, e.no - dt);
+    for (const q of e.S) {
+      const to = q.dn ? 6 : 0;
+      q.a += Math.max(-dt * 22, Math.min(dt * 34, to - q.a));
+      if (q.pop > 0) q.pop -= dt;
+    }
+    if (e.m == 'run') {
+      if ((e.w -= dt) > 0) return;
+      const q = e.S[e.i];
+      if (e.i >= DOM_N) {
+ 
+        (e.bell = 0.01), (e.m = 'over');
+        encNote(84, 1.4), encNote(91, 1.2, 0.6);
+        later(0.35, () => !z.encDone && encEnd(e, z, true, e.px, e.py + 4));
+        return;
+      }
+      if (!q.up) {
+        (e.m = 'back'), (e.w = 0.9);
+        num(q.x, q.y - 22, '?', '#c8d4f0', true);
+        return;
+      }
+      (q.dn = 1), encNote(DOM_NOTE[e.i], 0.16, 0.8), snd('keg', q.x, q.y, 0.35, 1.5 + e.i * 0.03);
+      e.i++, (e.w = 0.055);
+      return;
+    }
+    if (e.m == 'back') {
+ 
+      if ((e.w -= dt) > 0) return;
+      for (let i = e.i - 1; i >= 0; i--) if (e.S[i].dn) return (e.S[i].dn = 0), void (e.w = 0.03);
+      if ((e.w -= dt) < -0.25) (e.m = 'set'), (e.no = 0.4);
+      return;
+    }
+    if (e.m != 'set') return;
+    if (e.bell) return;
+ 
+    if (!e.c) {
+      const l = e.L.find((q) => q.on && Math.hypot(q.x - P.x, q.y - fy) < 13);
+      if (l) (l.on = 0), (e.c = l), encNote(64, 0.2), spark(P.x, P.y - 12, '#dfe6fa', 4), (e.no = 0.15);
+    } else {
+      const q = e.S.filter((a) => !a.up).sort((a, b) => Math.hypot(a.x - P.x, a.y - fy) - Math.hypot(b.x - P.x, b.y - fy))[0];
+      if (q && Math.hypot(q.x - P.x, q.y - fy) < 13) {
+        (q.up = 1), (q.v = e.c.v), (q.pop = 0.25), (e.c = null), e.n++, (e.no = 0.35);
+        snd('keg', q.x, q.y, 0.7, 0.9), encNote([60, 64, 67, 72, 76][e.n - 1] || 76, 0.35);
+        for (let i = 0; i < 5; i++) spark(q.x + (R() - 0.5) * 10, q.y, '#a8a4bc', 1);
+        return;
+      }
+    }
+    if (e.no > 0) return;
+ 
+    const f = e.S[0];
+    if (!e.c && Math.hypot(f.x - P.x, f.y - fy) < 11) return this.tip(e, 0);
+    if (P.dash > 0) { const k = e.S.findIndex((q) => q.up && Math.hypot(q.x - P.x, q.y - fy) < 9); if (k > 0) this.tip(e, k), (e.part = 1); }
+  },
+};
+ENC_DRAW.domino = {
+  floor(e, ox, oy) {
+    const X = (x) => Math.round(x + W / 2 - ox), Y = (y) => Math.round(y + H / 2 - oy), done = CUR.encDone;
+ 
+    g.save();
+    const T_ = new Set();
+    for (const q of e.S) T_.add(Math.floor(q.x / RT) + ',' + Math.floor(q.y / RT));
+    for (const k of T_) {
+      const [a, b] = k.split(',').map(Number), x = X(a * RT), y = Y(b * RT);
+      g.globalAlpha = done ? 0.35 : 0.8;
+      (g.fillStyle = '#23263a'), g.fillRect(x, y, 16, 16), (g.fillStyle = '#343850'), g.fillRect(x + 1, y + 1, 14, 14), (g.fillStyle = '#3e4360'), g.fillRect(x + 1, y + 1, 14, 1), g.fillRect(x + 1, y + 1, 1, 14);
+      (g.fillStyle = '#2a2d44'), g.fillRect(x + 3 + ((a * 5 + b) & 7), y + 5 + ((a + b * 3) & 7), 2, 1);
+    }
+    g.globalAlpha = 1;
+ 
+    if (!done) for (const q of e.S) if (!q.up) {
+      const x = X(q.x), y = Y(q.y), u = 0.55 + (opt.calm ? 0 : 0.3 * Math.sin(P.t * 4 + q.x));
+      g.globalAlpha = e.c ? Math.min(1, u + 0.3) : u;
+      g.fillStyle = '#ffe28a';
+      g.fillRect(x - 5, y - 3, 10, 1), g.fillRect(x - 5, y + 2, 10, 1), g.fillRect(x - 5, y - 3, 1, 6), g.fillRect(x + 4, y - 3, 1, 6);
+    }
+    g.restore();
+  },
+  sorted(e, list, ox, oy) {
+    const X = (x) => Math.round(x + W / 2 - ox), Y = (y) => Math.round(y + H / 2 - oy), pic = (v, a, x, y, s) => {
+      const im = domPic(v, a);
+      g.save();
+      g.translate(x, y);
+      if (s < 0) g.scale(-1, 1);
+      g.drawImage(im, -9 - ((im.width - 24) >> 1), -16 - ((im.height - 18) >> 1));
+      g.restore();
+    };
+    const all = e.n >= e.need;
+    e.S.forEach((q, i) => {
+      if (!q.up) return;
+      list.push([q.y + 1, () => {
+        shadow(X(q.x), Y(q.y), 5, 2, 0.3);
+        pic(q.v, Math.max(0, Math.min(6, Math.round(q.a))), X(q.x), Y(q.y) - (q.pop > 0 ? Math.round(Math.sin((q.pop / 0.25) * Math.PI) * 5) : 0), e.s);
+ 
+        if (!i && e.m == 'set' && all) {
+          const x = X(q.x), y = Y(q.y) - 25 - (Math.floor(P.t * 4) & 1) * 2;
+          (g.fillStyle = '#0d0a1a'), g.fillRect(x - 5, y - 2, 11, 4), g.fillRect(x - 3, y + 2, 7, 2), g.fillRect(x - 1, y + 4, 3, 2);
+          (g.fillStyle = '#ffe28a'), g.fillRect(x - 4, y - 1, 9, 2), g.fillRect(x - 2, y + 1, 5, 2), g.fillRect(x, y + 3, 1, 2);
+        }
+      }]);
+    });
+    for (const l of e.L) if (l.on) list.push([l.y - 3, () => { shadow(X(l.x) + 2, Y(l.y), 8, 2, 0.3); pic(l.v, 6, X(l.x) - 6, Y(l.y) + 1, 1); if (Math.floor(P.t * 2 + l.x) % 3 == 0) (g.fillStyle = '#ffffff'), g.fillRect(X(l.x) + 2, Y(l.y) - 6, 1, 3), g.fillRect(X(l.x) + 1, Y(l.y) - 5, 3, 1); }]);
+    if (e.c) list.push([P.y + 9.2, () => pic(e.c.v, 0, X(P.x), Y(P.y) - 36 + (Math.floor(P.t * 6) & 1), 1)]);
+ 
+    const L = e.S[DOM_N - 1], bx = L.x + e.s * 17, by = L.y;
+    list.push([by + 1, () => {
+      if (e.bell) e.bell += FDT;
+      const x = X(bx), y = Y(by), q = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(x + a, y + b, w, h)), sw = e.bell && e.bell < 1.6 ? Math.round(Math.sin(e.bell * 16) * 3 * (1 - e.bell / 1.6)) : 0;
+      shadow(x, y + 1, 9, 2, 0.35);
+      q('#0d0a1a', -9, -27, 4, 29), q('#0d0a1a', 6, -27, 4, 29), q('#0d0a1a', -10, -30, 21, 5);
+      q('#7a5230', -8, -26, 2, 27), q('#7a5230', 7, -26, 2, 27), q('#a87a48', -8, -26, 1, 27), q('#a87a48', 7, -26, 1, 27), q('#7a5230', -9, -29, 19, 3), q('#a87a48', -9, -29, 19, 1);
+      q('#0d0a1a', -1 + sw, -26, 3, 3), q('#0d0a1a', -4 + sw, -23, 9, 9), q('#0d0a1a', -5 + sw, -16, 11, 4), q('#0d0a1a', -1 + sw * 2, -12, 3, 3);
+      q('#c8921c', -3 + sw, -22, 7, 8), q('#ffd34d', -3 + sw, -22, 3, 8), q('#fff4a0', -2 + sw, -21, 1, 5), q('#c8921c', -4 + sw, -15, 9, 2), q('#ffd34d', -4 + sw, -15, 5, 1), q('#8a5a14', 3 + sw, -21, 1, 7), q('#ecc040', sw * 2, -11, 1, 1);
+    }]);
+  },
+  light(e, Ls, CS, X0, Y0) {
+    Ls.push([X0 + e.px, Y0 + e.py, 112]);
+    const L = e.S[DOM_N - 1];
+    CS.push(['255,220,120', X0 + L.x + e.s * 17, Y0 + L.y - 16, 16, e.bell ? 0.6 : 0.3]);
+    if (!CUR.encDone) for (const q of e.S) if (!q.up) CS.push(['255,226,138', X0 + q.x, Y0 + q.y, 9, 0.35]);
+  },
+};
+VM_SHOW.domino = {
+  sig: (e) => e.n * 9 + (e.c ? 1 : 0) + e.tries * 99, ok: (e) => e.m == 'set',
+  way(e) {
+    const f = e.S[0], tap = [{ x: f.x - e.s * 30, y: f.y + 3 }, { x: f.x - e.s * 9, y: f.y + 3, w: 0.7, f: () => (vmFlash(f.x, f.y - 6, 18), (VM.ball = { x: f.x, y: f.y, vx: e.s * 260, to: e.S[DOM_N - 1].x, o: 1 })) }];
+    if (e.n >= e.need) return tap;
+    const near = (L, x, y) => L.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], l = e.c || near(e.L.filter((q) => q.on), P.x, P.y + 7);
+    if (!l) return null;
+    const q = near(e.S.filter((a) => !a.up), e.c ? P.x : l.x, e.c ? P.y + 7 : l.y), put = { x: q.x, y: q.y + 4, f: () => ((VM.h = 0), vmFlash(q.x, q.y - 5, 16)), w: 0.5 };
+    return e.c ? [{ x: P.x, y: P.y + 7, f: () => (VM.h = 'stone') }, { w: 0.1, f: () => (VM.h = 'stone') }, put] : [{ x: l.x - 26, y: l.y + 4 }, { x: l.x, y: l.y + 3, f: () => (VM.h = 'stone'), w: 0.2 }, put];
+  },
+};
 const encDrw = (e) => e && e.on && e.need && ENC_DRAW[e.k];
  
 function encFloor(ox, oy) {
@@ -12786,6 +12998,7 @@ function toyUpd(dt) {
   else if (v.k == 'ball') ballUpd(v, rm, dt);
   else if (v.k == 'prism') prismUpd(v, dt);
   else shroomUpd(v, dt);
+  vmToyUpd(dt);
 }
 function bellUpd(v, dt) {
   if (v.cd > 0 && (v.cd -= dt) <= 0 && FIGHT) snd('toy_ding', v.x, v.y);
@@ -16347,6 +16560,7 @@ function bmAfter(e) {
 }
  
 function bmDown(e, src) {
+  if (e.k == 'bm_alb') return albAgain(e);
   if (e.k != 'bm_skeleton' || e.q.re || e.kid || BM_FIRE[src] || !FIGHT || (FIGHT.type == 'boss' && !bossAlive)) return false;
   e.q.re = 1;
   e.hp = e.mhp * 0.4;
@@ -18799,7 +19013,8 @@ const ALB_M = {
 bbBoss('alb', {
   col: '#e03a34',
   third: ['LOOK DOWN', 'SIEH NACH UNTEN'],
-  cd: 2.4,
+  cd: 2.1,
+  tick: albTick,
   half(e) {
     bmRing(e, 16, 80, { r: 4, col: '#e03a34', b: { slow: 1 } });
   },
@@ -18812,11 +19027,95 @@ bbBoss('alb', {
   },
  
   go3(e, c) {
-    const f = albWord(), n = (ALB_W[CHAR] || '...').length, d = n > 4 ? 0.22 : 0.4;
-    for (let i = 1; i <= n; i++) c.then(i * d, () => c.zone((x, y) => f(x, y) == i, 1, 0.5, '#ff5a3a'));
-    c.then(n * d + 1.3, () => c.zone((x, y) => !f(x, y), 2, 0.5, '#8a1428'));
+    const q = e.q, f = albWord(), n = (ALB_W[CHAR] || '...').length, d = n > 4 ? 0.22 : 0.4;
+    for (let i = 1; i <= n; i++) c.then(i * d, () => e.q === q && c.zone((x, y) => f(x, y) == i, 1, 0.5, '#ff5a3a'));
+    c.then(n * d + 1.3, () => e.q === q && c.zone((x, y) => !f(x, y), 2, 0.5, '#8a1428'));
   },
 });
+ 
+const ALB_HP = { kam: 1.75, juno: 1.25, brutus: 0.7 }, 
+  ALB_UP2 = 0.28, 
+  ALB_ECHO = 0.95; 
+ 
+function albHold(e, d) {
+  const stop = !e.midD ? 0.5 : e.midD == 1 ? 0.27 : 0;
+  return stop && e.mid <= 0 ? Math.max(0, Math.min(d, e.hp - e.mhp * stop)) : d;
+}
+ 
+function albAgain(e) {
+  const q = e.q;
+  if (q.again) return false;
+ 
+  e.q = { t: q.t, s: q.s, w: 0, rest: 0, n: q.n, on: 1, half: 1, hp0: q.hp0, again: 1, en: q.n };
+  e.hp = e.mhp * ALB_UP2;
+  e.mode = e.st = e.under = e.hop = e.fl = e.mid = e.diz = 0;
+  e.midD = 2;
+  e.phase = 2;
+  e.sum = 1.6;
+  e.cd = 2.6;
+  e.b3t = 0.2;
+  e.b3s = 0;
+  later(0, () => {
+    BZ.length = BMS.length = 0;
+    for (let i = 150; i < PR.length; i++) PR[i].a = 0;
+  });
+  sfx.roar(e.x, e.y, 0.5);
+  bossVoice(e, 1.4, 1);
+  shake = 10 * opt.shake;
+  spark(e.x, e.y, '#ff5a3a', 40);
+  bigTag(e, _('NOT YET', 'NOCH NICHT'), '#ff5a3a');
+  return true;
+}
+ 
+function albEcho(e) {
+  const z = FIGHT, q = e.q;
+  let x = 0, y = 0, ok = false;
+  for (const [u, v] of [[2 * P.x - e.x, 2 * P.y - e.y], [2 * z.cx - e.x, 2 * z.cy - e.y], [P.x + (P.x < z.cx ? 90 : -90), P.y], [P.x, P.y + (P.y < z.cy ? 70 : -70)]]) {
+    const d = Math.hypot(u - P.x, v - P.y) || 1, k = Math.max(60, Math.min(130, d)) / d;
+    (x = P.x + (u - P.x) * k), (y = P.y + (v - P.y) * k);
+    const [a, b] = tileOf(x, y + e.foot);
+    if ((ok = roomAt(a, b) === z && !tileSolid(a, b, 'w'))) break;
+  }
+  if (!ok) return;
+  const o = { x, y, foot: e.foot }, a = Math.atan2(P.y - y, P.x - x);
+  q.echo = { x, y, t0: time };
+  snd('albDash', x, y);
+  if (CHAR == 'juno' || CHAR == 'qt') {
+    const n = CHAR == 'qt' ? 3 : 4;
+    bmStrike(e, bmSq(x, y + e.foot, 0), ALB_ECHO, { show: 1, fn: () => {
+      if (!bmLive(e, q)) return;
+      const w = Math.atan2(P.y - y, P.x - x);
+      for (let i = 0; i < n; i++) bmShot(e, w + (i - (n - 1) / 2) * 0.32, 135, { ox: x - e.x, oy: y - e.y, r: 4, col: '#ff5a3a' });
+    } });
+  } else if (CHAR == 'brutus') bmStrike(e, mbHero(2), ALB_ECHO + 0.1, { boom: 1, col: '#e03a34' });
+  else bmStrike(e, bbLine(o, a, 14), ALB_ECHO, { beam: 1, col: '#e03a34', slow: CHAR == 'lux' ? 1 : 0 });
+}
+ 
+function albTick(e, dt, c, q) {
+  if (q.n === (q.en || 0)) return;
+  q.en = q.n;
+  if (c.ph || q.n % 2 == 0) mbAt(e, q, 0.5, () => albEcho(e));
+}
+function albEchoDraw(ox, oy) {
+  const e = E.find((o) => o.a && !o.dy && o.k == 'bm_alb'), q = e && e.q, c = q && q.echo;
+  if (!q) return;
+  if (q.again && e.sum > 0) {
+ 
+    const im = mxFrame('bm_alb', 0, 'idle', 0, 0), k = Math.max(0.02, 1 - e.sum / 1.6), h = im && Math.ceil(im.height * k);
+    if (im) g.drawImage(im, 0, 0, im.width, h, Math.round(e.x - ox + W / 2) - (im.width >> 1), Math.round(e.y - oy + H / 2) + e.foot + 5 - h, im.width, h);
+    return;
+  }
+  const t = c ? time - c.t0 : 9;
+  if (t > ALB_ECHO + 0.25) return;
+  const hit = t > ALB_ECHO - 0.1, im = mxFrame('bm_alb', 0, hit ? 'hit' : 'wind', hit ? 1 : Math.min(3, (t * 5) | 0), 0);
+  if (!im) return;
+  g.save();
+  g.globalAlpha = 0.9 * Math.min(1, t * 5, Math.max(0, (ALB_ECHO + 0.25 - t) * 5));
+  g.translate(Math.round(c.x - ox + W / 2), Math.round(c.y - oy + H / 2) + e.foot);
+  if (P.x > c.x) g.scale(-1, 1);
+  g.drawImage(im, -(im.width >> 1), 5 - im.height);
+  g.restore();
+}
 const ALB_I = BOSSES.push({ k: 'bm_alb', hp: 9500, sp: 30, hid: 1 }) - 1;
  
  
@@ -18933,8 +19232,9 @@ function bossMid(e, dt, col) {
     if ((e.mid -= dt) <= 0) midEnd(e, false);
     return true;
   }
-  if (e.midD || e.phase == 2 || e.hp > e.mhp * 0.55 || !FIGHT || e.mode || e.under || e.hop || e.b3s > 0) return false;
-  e.midD = 1;
+  const two = e.k == 'bm_alb' && e.midD == 1 && e.hp < e.mhp * 0.32;
+  if ((e.midD && !two) || (e.phase == 2 && !two) || e.hp > e.mhp * 0.55 || !FIGHT || e.mode || e.under || e.hop || e.b3s > 0) return false;
+  e.midD = two ? 2 : 1;
   midPick(e);
   e.mid = DG.fl ? MID_T : 5.6;
   e.kx = e.ky = 0;
@@ -23305,7 +23605,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -23315,6 +23615,7 @@ const ENC_ICO = {
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
   flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
+  domino: ['.........k', '.kkk....yk', 'kwsSk..kyk', 'kwsSk.kyyk', 'kwSSkkkyyk', 'kwsSksskkk', 'kwsSkSssk.', 'kwsSkkSssk', 'kwsSk.kSsk', 'kkkkk.kkkk'],
   loop: ['..yyyyyy..', '.yy....yy.', 'yy......y.', 'y..kk...y.', 'y.kTTk..y.', 'y.kyyk.yy.', 'yy.kk.yy..', '.yyyyyy...', '....yyyy..', '.yyy..yyy.'],
   soup: ['...g..g...', '..g..g....', '...g..g...', '..........', '.kkkkkkkk.', 'kgggwggggk', 'kSSSSSSSSk', 'kSsSSSSSSk', 'kSsSSSSSSk', '.kSSSSSSk.', '..kkkkkk..', '.kk....kk.'],
   trail: ['...kkkk..', '..kyyyyk.', '..kywwyk.', '..kyyyyk.', 'kkkkyykkk', 'kPPPPkkk.', 'kPwPwPk..', 'kPPPPPPkP', '.kPPPPPk.', '.kPPkPPk.', '.kPk.kPk.', '..k...k..'],
@@ -23335,7 +23636,7 @@ function encWon(k) {
   if (q[k] > 1) return;
   const all = n0 + 1 == ENC_ALL.length;
   if (all) sv.pts += 100;
-  TOASTS.push({ t: 4, n: all ? _('All seventeen encounters', 'Alle siebzehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
+  TOASTS.push({ t: 4, n: all ? _('All eighteen encounters', 'Alle achtzehn Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
   save();
 }
 function encRow() {
@@ -28747,7 +29048,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 20;
+  FEAT.gv = s ? s.gv | 0 : 21;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   FEAT.door = s ? s.dr | 0 : 0;
@@ -32086,7 +32387,7 @@ FEAT_ACH.push(
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Five in the Deep', 'Fünf in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 5, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
-  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 17, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
+  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 18, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.filter((b) => !b.hid).length, rew: 250, cur: () => BOSSES.filter((b) => !b.hid && besRec(b.k).k > 0).length },
   { k: 'minis', n: ['Pest Control', 'Kammerjäger'], d: ['Defeat 50 minibosses', 'Besiege 50 Minibosse'], goal: 50, rew: 60, cur: () => (sv.st.q || {}).mini | 0 },
@@ -34802,7 +35103,7 @@ function hallOf(k) {
   liqHoles(x, tile, 20, 13);
   poolRim(x, tile, 20, 13, () => pal, () => liqOf(pal, b.liq ? b.liq[0] : 'water'), 40, 60);
   const tor = [];
-  HALLG.forEach((r, j) => [...r].forEach((q, i) => q == 't' && (drawTorchBase(x, i * RT, j * RT), tor.push([i, j]))));
+  HALLG.forEach((r, j) => [...r].forEach((q, i) => q == 't' && tor.push([i, j])));
   h = { c, F: liqOf(pal, b.liq ? b.liq[0] : 'water'), tor, k };
   HALLS.set(k, h);
   return h;
@@ -34817,7 +35118,7 @@ function drawHall(dark, live) {
   g.translate(0, -14);
   HALLG.forEach((r, j) => [...r].forEach((q, i) => q == '~' && liqTile(h.F, i * RT, j * RT, i, j)));
   g.drawImage(h.c, 0, 0);
-  for (const [i, j] of h.tor) drawFlame(g, i * RT, j * RT, P.t, i);
+  for (const [i, j] of h.tor) g.drawImage(torchPic(), i * RT + 1, j * RT - 2), prFire(i * RT + 8, j * RT + 2, 10, 4, i * 7, PR_F);
   if (live && MON_OK) {
  
     const L = MON.filter((m) => m.kind == 'monster' && m.f.length > 1);
@@ -37524,7 +37825,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y, ch = CHAR) {
   const C = BW_NOTE[ch] || BW_NOTK[ch],
@@ -41033,7 +41334,10 @@ function drawTitleScene() {
   g.save();
   g.scale(2, 2);
   const fk = staFackel();
-  if (fk > 0.3) for (const [a, i] of [[32, 0], [118, 1]]) drawFlame(g, a, 80, P.t, i);
+  for (const [a, i] of [[32, 0], [118, 1]]) {
+    g.drawImage(torchPic(), a + 1, 80);
+    if (fk > 0.3) prFire(a + 8, 84, 10, 4, i * 7, PR_F);
+  }
   g.restore();
   g.save();
   g.globalCompositeOperation = 'lighter';
@@ -42593,7 +42897,7 @@ function albStep(dt) {
   rm.waves = [];
   rm.spawnT = 0;
   const e = spawnMon({ k: 'bm_alb', boss: ALB_I }, A.x, A.y);
-  if (e) (e.sum = 0.5), (bossAlive = true), (e.fx = P.x >= e.x ? 1 : -1), (e.mhp = e.hp = e.mhp * ({ kam: 1.25, brutus: 0.75 }[CHAR] || 1));
+  if (e) (e.sum = 0.5), (bossAlive = true), (e.fx = P.x >= e.x ? 1 : -1), (e.mhp = e.hp = e.mhp * (ALB_HP[CHAR] || 1));
   startIntro(rm);
 }
  
@@ -42613,6 +42917,7 @@ function albFloor(ox, oy) {
   g.fillStyle = '#b8505a';
   g.fillRect(0, 0, W, H);
   g.restore();
+  albEchoDraw(ox, oy);
   if (A.s != 1) return;
  
   const u = Math.min(1, (A.t - ALB_RISE) / (ALB_UP - ALB_RISE)), q = u * u * (3 - 2 * u), im = albShade(), fx = P.x + X, fy = P.y + 9 + Y, len = 26 + 40 * q,
