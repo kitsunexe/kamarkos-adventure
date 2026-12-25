@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 24.5</title>
+<title>Kamarkos' Adventures 24.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9522,7 +9522,7 @@ function encSetup() {
   const C = DG.rooms.filter((r) => (r.type == 'check' || r.type == 'path' || (r.type == 'start' && DG.fl > 0)));
   if (!C.length) return;
   const h = Math.abs(((DG.start.seed | 0) * 7 + DG.rooms.length * 131 + DG.fl * 977) | 0),
-    K0 = FEAT.gv >= 23 ? ['shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 22 ? ['spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
+    K0 = FEAT.gv >= 24 ? ['ship', 'shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 23 ? ['shy', 'spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 22 ? ['spin', 'domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 21 ? ['domino', 'loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 20 ? ['loop', 'stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 19 ? ['stones', 'soup', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 16 ? ['stones', 'pond', 'trail', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 15 ? ['stones', 'pond', 'rope', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 14 ? ['stones', 'pond', 'mirror', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 13 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'plates', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 12 ? ['stones', 'pond', 'flame', 'glow', 'stars', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 11 ? ['stones', 'pond', 'flame', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 10 ? ['stones', 'pond', 'glow', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 7 ? ['stones', 'pond', 'brood', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 6 ? ['stones', 'pond', 'bowl', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 5 ? ['stones', 'pond', 'cups', 'thief', 'sleeper', 'light'] : FEAT.gv >= 4 ? ['stones', 'cups', 'thief', 'sleeper', 'light'] : ['stones', 'thief', 'light'],
     K = avPick(K0, 'e', (k) => k, 3);
   for (let i = 0; i < Math.min(C.length, h % 10 < 3 ? 2 : 1); i++) C[(h + i) % C.length].enc = { k: K[((h >> 3) + i + DG.fl) % K.length], t: 0, st: 0 };
 }
@@ -9556,8 +9556,8 @@ function encUpd(dt) {
   e.t += dt;
   if (!e.on) {
     if (zT < 0.9 || !encQuiet() || (roomBanner && roomBanner.t > 0.3)) return;
-    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy'].includes(e.k)) {
-      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' || e.k == 'domino' || e.k == 'spin' || e.k == 'shy' ? bowlSpot(z) : encRoomSpot(z);
+    if (['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship'].includes(e.k)) {
+      const s = e.k == 'pond' ? pondSpot(z) : e.k == 'bowl' || e.k == 'glow' || e.k == 'flame' || e.k == 'stars' || e.k == 'plates' || e.k == 'mirror' || e.k == 'rope' || e.k == 'trail' || e.k == 'soup' || e.k == 'loop' || e.k == 'domino' || e.k == 'spin' || e.k == 'shy' || e.k == 'ship' ? bowlSpot(z) : encRoomSpot(z);
       if (!s) e.k = 'light';
       else [e.x, e.y] = s;
     }
@@ -12895,6 +12895,153 @@ VM_SHOW.shy = {
  
     const s = e.S.find((a) => a.v == q.v), d = Math.sign(s.x - q.x) || 1;
     return [{ x: q.x + d * 16, y: q.y + 2 }, { x: q.x + d * 26, y: q.y + 2, w: 0.3, f: () => (VM.ball = { x: q.x, y: (q.y + s.y) / 2, vx: d * 62, to: s.x, o: 1 }) }, { x: s.x + d * 28, y: s.y + 4, w: 0.6 }];
+  },
+};
+ 
+ 
+ENC_N.ship = { n: ['THE PAPER SHIP', 'DAS PAPIERSCHIFF'], d: ['Wade through the water: your waves push the ship. Light every lily', 'Lauf durchs Wasser: Deine Wellen schieben das Schiff. Zünde jede Seerose an'], c: '#8fd0ec' };
+const SHP_BX = 72, SHP_T = -25, SHP_B = 30;
+const SHP_PIC = {};
+const shpPic = (id, w, h, f) => SHP_PIC[id] || (SHP_PIC[id] = mk(w, h, f));
+ 
+const shpBasin = () => shpPic('b', 192, 96, (x, r) => {
+  const inn = (i, j, m) => { const a = Math.abs(i - 95.5) - (96 - m), b = Math.abs(j - 47.5) - (48 - m); return a < 0 && b < 0 && !(a > -9 && b > -9) && !(a > -17 && b > -5) && !(a > -5 && b > -17); };
+  for (let j = 0; j < 96; j++) for (let i = 0; i < 192; i++) {
+    if (!inn(i, j, 6)) continue;
+    const e = (i + j) & 1, h = h01(i >> 2, j >> 1, 77);
+    if (!inn(i, j, 7)) { r('#0d0a1a', i, j, 1, 1); continue; }
+    if (!inn(i, j, 13)) {
+ 
+      const q = Math.abs(j - 47.5) > 34 ? i % 16 : j % 16;
+      r(q == 0 ? '#2c2838' : !inn(i, j - 1, 7) || !inn(i - 1, j, 7) ? '#a8a2b8' : j > 48 && !inn(i, j + 2, 7) ? '#4c465c' : h > 0.82 ? '#7d768e' : h < 0.14 ? '#5c566c' : '#6d667e', i, j, 1, 1);
+      continue;
+    }
+    if (!inn(i, j, 14)) { r('#0d1626', i, j, 1, 1); continue; }
+    if (j < 22 && !inn(i, j - 5, 14)) { r(e ? '#122c44' : '#0f2438', i, j, 1, 1); continue; }
+    const deep = inn(i, j, 30), mid = inn(i, j, 22);
+    r(deep ? (h > 0.93 ? '#2f7398' : '#1f5678') : mid ? (e ? '#1f5678' : '#27668a') : '#27668a', i, j, 1, 1);
+  }
+ 
+  for (let k = 0; k < 26; k++) { const a = 24 + Math.floor(h01(k, 3, 91) * 144), b = 24 + Math.floor(h01(k, 5, 91) * 52); r('#173f5c', a, b, 3, 2), r('#3c7fa0', a, b, 2, 1); }
+});
+const SHP_G = ['........1.........', '.......121........', '.......1221.......', '......12231.......', '......122331......', '.....1222331......', '.....12223331.....', '1....12223331....1', '21..1222233331..13', '221112222333311133', '122222222333333331', '.1222222233333331.', '..12222223333331..', '...111111111111...'];
+const shpShip = () => SHP_PIC.s || (SHP_PIC.s = ol(mk(18, 14, (x, r) => SHP_G.forEach((l, j) => [...l].forEach((c, i) => c != '.' && r({ 1: '#a9b4c8', 2: '#ffffff', 3: '#d9e2ee' }[c], i, j, 1, 1))))));
+const SHP_L = ['.....111111.....', '..111222222111..', '.12222233222221.', '1222233.32222221', '122233...3222221', '.12222333222221.', '..111222222111..', '.....111111.....'];
+const shpLily = (on) => shpPic('l' + on, 18, 18, (x, r) => {
+  const c = ol(mk(16, 8, (g_, q) => SHP_L.forEach((l, j) => [...l].forEach((k, i) => k != '.' && q({ 1: '#2f7a3c', 2: '#4fa84e', 3: '#7ccf68' }[k], i, j, 1, 1)))));
+  x.drawImage(c, 0, 8);
+ 
+  const P_ = on ? ['#ffc0d8', '#ffe8f2'] : ['#8a6a90', '#b094b4'];
+  r('#0d0a1a', 4, 10, 10, 4), r(P_[0], 5, 11, 8, 2), r(P_[1], 6, 10, 1, 2), r(P_[1], 11, 10, 1, 2), r('#0d0a1a', 7, 5, 4, 7), r('#f4ead0', 8, 6, 2, 6), r('#c9b28e', 9, 7, 1, 5), r(P_[1], 7, 12, 4, 1), r(P_[0], 6, 13, 6, 1);
+});
+ENCF.ship = {
+  go(e, z) {
+    const X = e.x * RT + 8, Y = e.y * RT + 8, n = 3 + Math.min(1, DG.fl), s = P.x <= X ? 1 : -1;
+    const at = n == 3 ? [[-4, -14], [24, 16], [46, -10]] : [[-14, -14], [10, 18], [30, -14], [48, 12]];
+    Object.assign(e, { px: X, py: Y, need: n, n: 0, sx: X - s * 44, sy: Y + 4, vx: 0, vy: 0, f: s, ph: R() * 6, W: [], wt: 0, go: 0,
+      L: at.map(([x, y]) => ({ x: X + s * x + (R() - 0.5) * 8, y: Y + y + (R() - 0.5) * 6, on: 0, t: 0, dx: 0, dy: 0 })) });
+  },
+  upd(e, dt, z) {
+    const fy = P.y + 7, vx = (P.x - (e.ox == null ? P.x : e.ox)) / dt, vy = (fy - (e.oy == null ? fy : e.oy)) / dt, sp = Math.min(260, Math.hypot(vx, vy));
+    (e.ox = P.x), (e.oy = fy);
+    const wet = Math.abs(P.x - e.px) < 80 && fy > e.py - 32 && fy < e.py + 36;
+ 
+    if (wet && sp > 25 && (e.wt -= dt) <= 0) {
+      e.W.push({ x: P.x, y: fy, t: 0, b: P.dash > 0 ? 1 : 0 });
+      (e.wt = P.dash > 0 ? 0.06 : 0.2), P.dash > 0 || encNote(43 + Math.floor(R() * 3) * 2, 0.08, 0.18);
+      if (e.W.length > 14) e.W.shift();
+    }
+    for (let i = e.W.length - 1; i >= 0; i--) if ((e.W[i].t += dt) > 0.8) e.W.splice(i, 1);
+    const dx = e.sx - P.x, dy = e.sy - fy, d = Math.hypot(dx, dy) || 1, near = P.dash > 0 ? 52 : 40;
+    if (wet && sp > 25 && d < near) {
+      const k = (1 - d / near) * (P.dash > 0 ? 900 : 420) + 40;
+      (e.vx += (dx / d) * k * dt), (e.vy += (dy / d) * k * 0.8 * dt), (e.go += dt);
+    }
+ 
+    const rx = Math.max(0, Math.abs(e.sx - e.px) - 50), ry = Math.max(0, Math.abs(e.sy - e.py - 4) - 14);
+    if (rx) e.vx -= Math.sign(e.sx - e.px) * rx * 5 * dt;
+    if (ry) e.vy -= Math.sign(e.sy - e.py - 4) * ry * 6 * dt;
+ 
+    if (d < 13) (e.sx += (dx / d) * (13 - d)), (e.sy += (dy / d) * (13 - d));
+    const f = Math.exp(-1.1 * dt), m = Math.hypot(e.vx, e.vy), q = m > 95 ? 95 / m : 1;
+    (e.vx *= f * q), (e.vy *= f * q), (e.sx += e.vx * dt), (e.sy += e.vy * dt);
+    if (Math.abs(e.vx) > 6) e.f = e.vx > 0 ? 1 : -1;
+    const x0 = e.px - SHP_BX, x1 = e.px + SHP_BX, y0 = e.py + SHP_T + 4, y1 = e.py + SHP_B;
+    if (e.sx < x0) (e.sx = x0), (e.vx = Math.abs(e.vx) * 0.6);
+    if (e.sx > x1) (e.sx = x1), (e.vx = -Math.abs(e.vx) * 0.6);
+    if (e.sy < y0) (e.sy = y0), (e.vy = Math.abs(e.vy) * 0.6);
+    if (e.sy > y1) (e.sy = y1), (e.vy = -Math.abs(e.vy) * 0.6);
+    for (const l of e.L) {
+      if (l.on) l.t += dt;
+ 
+      const a = l.x + l.dx - P.x, b = l.y + l.dy - fy, c = Math.hypot(a, b) || 1;
+      if (c < 15) (l.dx += (a / c) * 40 * dt), (l.dy += (b / c) * 30 * dt);
+      (l.dx -= l.dx * 2 * dt), (l.dy -= l.dy * 2 * dt);
+      if (!l.on && Math.hypot(e.sx - l.x - l.dx, (e.sy - l.y - l.dy) * 1.2) < 19) {
+        (l.on = 1), (l.t = 0), e.n++;
+        encNote([67, 71, 74, 79][e.n - 1], 0.9), encNote([55, 59, 62, 67][e.n - 1], 0.9, 0.5);
+        for (let i = 0; i < 8; i++) spark(l.x + (R() - 0.5) * 12, l.y - R() * 14, '#ffd98a', 2);
+        if (e.n >= e.need) encNote(83, 1.3), later(0.8, () => !z.encDone && encEnd(e, z, true, e.px, e.py));
+      }
+    }
+  },
+};
+ENC_DRAW.ship = {
+  floor(e, ox, oy) {
+    const X0 = W / 2 - ox, Y0 = H / 2 - oy, X = Math.round(e.px + X0), Y = Math.round(e.py + Y0), q = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h));
+    g.drawImage(shpBasin(), X - 96, Y - 48);
+    const t = opt.calm ? 0 : P.t;
+ 
+    for (let i = 0; i < 16; i++) {
+      const u = (t * 0.35 + h01(i, 1, 55)) % 1, x = -70 + h01(i, 2, 55) * 136 + u * 8, y = -26 + h01(i, 3, 55) * 56;
+      if (u > 0.12 && u < 0.8) q(u > 0.3 && u < 0.6 ? '#8fd0ec' : '#4a90b4', X + x, Y + y, 3 + (i % 3) * 2, 1);
+    }
+ 
+    for (const w of e.W) {
+      const k = w.t / 0.8, r = 5 + k * (w.b ? 34 : 22), c = k < 0.4 ? '#d8f4ff' : k < 0.7 ? '#8fd0ec' : '#4a90b4';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * PI2, x = w.x + Math.cos(a) * r, y = w.y + Math.sin(a) * r * 0.6;
+        if (Math.abs(x - e.px) < 78 && y > e.py - 29 && y < e.py + 34) q(c, x + X0 - 2, y + Y0, 4 - (k > 0.6 ? 2 : 0), 1);
+      }
+    }
+ 
+    for (const l of e.L) if (l.on) for (let i = 0; i < 4; i++) q(i & 1 ? '#e8a850' : '#ffd98a', l.x + l.dx + X0 - 4 + ((i * 5 + Math.floor(t * 3)) % 7), l.y + l.dy + Y0 + 5 + i * 2, 3 - (i >> 1), 1);
+  },
+  sorted(e, list, ox, oy) {
+    const X0 = W / 2 - ox, Y0 = H / 2 - oy;
+    for (const l of e.L) list.push([l.y + l.dy - 4, () => {
+      const x = Math.round(l.x + l.dx + X0), y = Math.round(l.y + l.dy + Y0), b = opt.calm ? 0 : Math.round(Math.sin(P.t * 1.8 + l.x) * 0.8);
+      g.drawImage(shpLily(l.on), x - 9, y - 13 + b);
+      if (l.on) {
+        const f = opt.calm ? 0 : Math.floor(P.t * 9 + l.x) % 3, h = Math.min(1, l.t * 4), q = (c, a, d, w, k) => ((g.fillStyle = c), g.fillRect(x + a, y + b + d, w, k));
+        q('#0d0a1a', -2, -13 - 2 * h, 4, 5), q('#ff9a3a', -1, -12 - 2 * h, 2, 4), q('#ffe27a', f == 1 ? -1 : 0, -11 - 2 * h, 1, 3), f == 2 && q('#ffe27a', 0, -14 - 2 * h, 1, 1);
+      }
+    }]);
+    list.push([e.sy + 1, () => {
+      const im = shpShip(), x = Math.round(e.sx + X0), y = Math.round(e.sy + Y0), m = Math.hypot(e.vx, e.vy), b = opt.calm ? 0 : Math.round(Math.sin(P.t * (2 + m * 0.05) + e.ph) * (m > 30 ? 1.6 : 1));
+      g.fillStyle = 'rgba(8,20,36,.45)', g.fillRect(x - 8, y, 16, 3);
+ 
+      if (m > 14 && !opt.calm) (g.fillStyle = '#d8f4ff'), g.fillRect(x + e.f * 9 - 1, y - 1, 3, 1), g.fillRect(x - e.f * (11 + (Math.floor(P.t * 8) % 3) * 2), y, 4, 1), g.fillRect(x - e.f * 13, y + 2, 3, 1);
+      g.save();
+      g.translate(x, y + b);
+      if (e.f < 0) g.scale(-1, 1);
+      g.drawImage(im, -(im.width >> 1), -im.height + 3);
+      g.restore();
+    }]);
+  },
+  light(e, Ls, CS, X0, Y0) {
+    Ls.push([X0 + e.px, Y0 + e.py, 116]);
+    CS.push(['120,190,230', X0 + e.px, Y0 + e.py, 70, 0.16]);
+    for (const l of e.L) if (l.on) Ls.push([X0 + l.x, Y0 + l.y - 6, 34]), CS.push(['255,190,100', X0 + l.x, Y0 + l.y - 8, 24, 0.45]);
+  },
+};
+VM_SHOW.ship = {
+  sig: (e) => e.n * 99 + Math.floor(e.go * 2), ok: () => true,
+  way(e) {
+    const l = e.L.find((a) => !a.on);
+    if (!l) return null;
+    const dx = l.x - e.sx, dy = l.y - e.sy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    return [{ x: e.sx - ux * 34, y: e.sy - uy * 30 }, { x: e.sx - ux * 20, y: e.sy - uy * 18, w: 0.1 }, { x: e.sx + ux * Math.max(4, d - 26), y: e.sy + uy * Math.max(3, d - 26), w: 0.7 }];
   },
 };
 const encDrw = (e) => e && e.on && e.need && ENC_DRAW[e.k];
@@ -23903,7 +24050,7 @@ function plungeDraw(ox, oy) {
   for (const b of PLUB) (g.fillStyle = b.c), g.fillRect(Math.round(b.x + X0), Math.round(b.y - b.z + Y0), b.s, b.s);
 }
  
-const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'thief', 'sleeper', 'light'];
+const ENC_ALL = ['stones', 'cups', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship', 'thief', 'sleeper', 'light'];
 const ENC_PAL = { k: '#17101a', w: '#fff6e0', y: '#ffd35a', o: '#e8903a', b: '#5ac8e8', B: '#1f6a94', p: '#dcc4ff', P: '#8a6ac8', s: '#a8a4bc', S: '#5e5a78', t: '#8a6238', T: '#c9b28e', r: '#c8404a', g: '#57a852' };
 const ENC_ICO = {
   stones: ['....p.....', '...pwp....', '....p.....', '..........', '.sss..sss.', 'sswsssswss', 'sPPsssPPss', 'SsssSSsssS', '.SSS..SSS.'],
@@ -23913,6 +24060,7 @@ const ENC_ICO = {
   brood: ['..T...T...', '..TTTTT...', '..wkTkw...', '..wkokw...', '..TTTTT...', 't.TwwwT.t.', 'ttttttttt.', '.ttTttTt..', '..ttttt...'],
   glow: ['..........', 'SSS.SSSSSS', 'SSS.SSSggg', 'SSS.SSSggg', '...gggg...', 'ggggggg.SS', 'ggg.SSS.SS', 'ggg.SSS.SS', '..........'],
   flame: ['....o.....', '...oo.....', '...oyo....', '..oyyo....', '..oywo....', '...ww.....', '...wT.....', '...wT.....', '..ssss....', '...SS.....'],
+  ship: ['....kk....', '....kwk...', '...kwwk...', '...kwwsk..', '..kwwwsk..', 'kkkwwwskkk', 'kwwwwwsssk', '.kwwwsssk.', 'bbkkkkkkbb', '.BbbBBbbB.'],
   shy: ['..kkkkk...', '.kwwwwwk..', 'kwwwwwwwk.', 'kwkwwkwwk.', 'kwkwwkwsk.', 'kwwwwwwsk.', 'kwwkkwwsk.', 'kwwwwwssk.', 'kwskwskssk', '.k.kk.k.kk'],
   spin: ['....kk....', '....tT....', '.krrwwyyk.', 'krrrwwyyyk', 'krrrwwyyyk', 'kSSSSSSSSk', '.krrwwyyk.', '..krwwyk..', '...ksSk...', '....sS....'],
   domino: ['.........k', '.kkk....yk', 'kwsSk..kyk', 'kwsSk.kyyk', 'kwSSkkkyyk', 'kwsSksskkk', 'kwsSkSssk.', 'kwsSkkSssk', 'kwsSk.kSsk', 'kkkkk.kkkk'],
@@ -23936,7 +24084,7 @@ function encWon(k) {
   if (q[k] > 1) return;
   const all = n0 + 1 == ENC_ALL.length;
   if (all) sv.pts += 100;
-  TOASTS.push({ t: 4, n: all ? _('All twenty encounters', 'Alle zwanzig Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
+  TOASTS.push({ t: 4, n: all ? _('All encounters', 'Alle Begegnungen') : tl(ENC_N[k].n), r: all ? 100 : 0, h: all ? _('CHRONICLE FULL', 'CHRONIK VOLL') : _('CHRONICLE ', 'CHRONIK ') + (n0 + 1) + '/' + ENC_ALL.length, im: ENC_ICO[k] });
   save();
 }
 function encRow() {
@@ -23945,13 +24093,13 @@ function encRow() {
   g.fillStyle = UC('#3a2f5e');
   g.fillRect(20, 283, 336, 1);
   ENC_ALL.forEach((k, i) => {
-    const x = 118 + (i % 10) * 24, y = 286 + ((i / 10) | 0) * 15, im = ENC_ICO[k], on = q[k];
+    const x = 118 + (i % 14) * 17, y = 286 + ((i / 14) | 0) * 15, im = ENC_ICO[k], on = q[k];
     g.fillStyle = on ? 'rgba(226,177,60,.16)' : 'rgba(255,255,255,.04)';
-    g.fillRect(x, y, 22, 14);
-    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 13, 22, 1);
+    g.fillRect(x, y, 16, 14);
+    if (on) (g.fillStyle = '#e2b13c'), g.fillRect(x, y + 13, 16, 1);
     const q_ = 1, w = im.width * q_, h = im.height * q_; 
-    g.drawImage(on ? im : silOf(im), Math.round(x + 11 - w / 2), Math.round(y + 7 - h / 2), Math.round(w), Math.round(h));
-    if (pointed(x, y, 22, 14)) s = on ? tl(ENC_N[k].n) : '???';
+    g.drawImage(on ? im : silOf(im), Math.round(x + 8 - w / 2), Math.round(y + 7 - h / 2), Math.round(w), Math.round(h));
+    if (pointed(x, y, 16, 14)) s = on ? tl(ENC_N[k].n) : '???';
   });
   const Z_ = linesOf(s || _('ENCOUNTERS', 'BEGEGNUNGEN'), 90).slice(0, 2);
   Z_.forEach((q, i) => T(shortN(q, 11), 24, (Z_.length > 1 ? 297 : 299) + i * 12, 8, '#ffe14d'));
@@ -27902,7 +28050,36 @@ function tsqPic(col, m) {
   TSQ.set(k, c);
   return c;
 }
+const TSB = new Map();
+function tileBlock(tx, ty, k0, k1, ox, oy, col, fa, la) {
+  const n = k1 * 2 + 1, B = [];
+  let key = col + '|' + k0 + '|';
+  for (let y = 0; y < n; y++) {
+    let m = 0;
+    for (let x = 0; x < n; x++) {
+      const a = tx - k1 + x, b = ty - k1 + y, on = Math.max(Math.abs(x - k1), Math.abs(y - k1)) >= k0 && a >= 0 && b >= 0 && a < RW && b < WH && !ZW[b * RW + a];
+      B.push(on);
+      m = m * 2 + (on ? 1 : 0);
+    }
+    key += m.toString(36) + ',';
+  }
+  let q = TSB.get(key);
+  if (!q) {
+    if (TSB.size > 80) TSB.clear();
+    const at = (x, y) => x >= 0 && y >= 0 && x < n && y < n && B[y * n + x], each = (f) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (at(x, y)) f(x, y); };
+    TSB.set(key, (q = [
+      mk(n * RT, n * RT, (c) => { c.fillStyle = col; each((x, y) => c.fillRect(x * RT + 1, y * RT + 1, RT - 2, RT - 2)); }),
+      mk(n * RT, n * RT, (c) => each((x, y) => c.drawImage(tsqPic(col, (at(x, y - 1) ? 0 : 1) + (at(x, y + 1) ? 0 : 2) + (at(x - 1, y) ? 0 : 4) + (at(x + 1, y) ? 0 : 8)), x * RT, y * RT))),
+    ]));
+  }
+  const X = Math.round(-ox + W / 2) + (tx - k1) * RT, Y = Math.round(-oy + H / 2) + (ty - k1) * RT, o = g.globalAlpha;
+  if (X > W || Y > H || X + n * RT < 0 || Y + n * RT < 0) return;
+  if (fa > 0) (g.globalAlpha = Math.min(1, fa)), g.drawImage(q[0], X, Y);
+  if (la > 0) (g.globalAlpha = Math.min(1, la)), g.drawImage(q[1], X, Y);
+  g.globalAlpha = o;
+}
 function tileSq(tx, ty, k0, k1, ox, oy, col, fa, la) {
+  if (k1 > 0 && k1 < 9) return tileBlock(tx, ty, k0, k1, ox, oy, col, fa, la);
   const X0 = Math.round(-ox + W / 2),
     Y0 = Math.round(-oy + H / 2),
     inS = (x, y) => {
@@ -29464,7 +29641,7 @@ function featStartRun() {
   FEAT.locked0 = CK_.filter((k) => !CHARS[k].u());
   FEAT.wins0 = sv.st.wins | 0;
   const s = FEAT.resume;
-  FEAT.gv = s ? s.gv | 0 : 23;
+  FEAT.gv = s ? s.gv | 0 : 24;
   FEAT.tower = s ? s.tw | 0 : FEAT.towerNext ? 1 : 0;
   FEAT.towerNext = 0;
   FEAT.door = s ? s.dr | 0 : 0;
@@ -30923,6 +31100,16 @@ function drawEvoB() {
   if (!b || INTRO || finOn() || (starBanner && starBanner.t > 0)) return;
   if (st == 'play') b.t += FDT;
   if (b.t > 4) return void EVOB.list.shift();
+  if (FIGHT) {
+    if (b.t > 2.4) return void EVOB.list.shift();
+    const N = tl(eName(b.id)), Y = (touch ? (E.some((e) => e.a && e.boss) ? 104 : 60) : H - 40) + Math.round((touch ? -10 : 10) * Math.max(0, 1 - b.t * 6) ** 2);
+    g.save();
+    g.globalAlpha = Math.min(1, b.t * 6, (2.4 - b.t) * 3);
+    for (const [i, j] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) T(N, W / 2 + i, Y + j, 16, '#0d0a1a', 'center');
+    T(N, W / 2, Y, 16, b.t < 0.5 && ((b.t * 16) | 0) & 1 ? '#ffffff' : hc(2), 'center');
+    g.restore();
+    return;
+  }
   const d = tl(eDesc(b.id)),
     w = Math.max(d.length * 8, tl(eName(b.id)).length * 16) + 36,
     x = Math.round(W / 2 - w / 2),
@@ -33141,7 +33328,7 @@ FEAT_ACH.push(
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
   { k: 'deepall', n: ['Five in the Deep', 'Fünf in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 5, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
-  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 20, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
+  { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: ENC_ALL.length, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.filter((b) => !b.hid).length, rew: 250, cur: () => BOSSES.filter((b) => !b.hid && besRec(b.k).k > 0).length },
   { k: 'minis', n: ['Pest Control', 'Kammerjäger'], d: ['Defeat 50 minibosses', 'Besiege 50 Minibosse'], goal: 50, rew: 60, cur: () => (sv.st.q || {}).mini | 0 },
@@ -37479,9 +37666,45 @@ function bwGrid(w, h, x0, y0) {
     },
   };
 }
+const BW_RGB = new Map();
+const bwRgb = (c) => {
+  let v = BW_RGB.get(c);
+  if (v === undefined) {
+    const m = typeof c == 'string' && /^#([0-9a-f]{6})$/i.exec(c), q = typeof c == 'string' && /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c), n = parseInt(m ? m[1] : q ? q[1] + q[1] + q[2] + q[2] + q[3] + q[3] : '0', 16);
+    v = m || q ? (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0 : 0;
+    BW_RGB.set(c, v);
+  }
+  return v;
+};
+const BW_LE = new Uint8Array(new Uint32Array([1]).buffer)[0] == 1;
+function bwFast(D, pal, w, h) {
+  const W2 = w + 2, c = document.createElement('canvas');
+  c.width = W2;
+  c.height = h + 2;
+  const x = c.getContext('2d'), I = x.createImageData(W2, h + 2), P_ = new Uint32Array(I.data.buffer), O = 0xff1a0a0d;
+  for (let j = 0; j < h; j++) {
+    const R_ = D.G[j];
+    for (let i = 0; i < w; i++) {
+      const q = R_[i];
+      if (!q) continue;
+      const v = bwRgb(q[1] ? q : pal[q]);
+      if (!v) return null;
+      const n = (j + 1) * W2 + i + 1;
+      P_[n] = v;
+      if (!P_[n - 1]) P_[n - 1] = O;
+      if (!P_[n - W2]) P_[n - W2] = O;
+      P_[n + 1] = O;
+      P_[n + W2] = O;
+    }
+  }
+  x.putImageData(I, 0, 0);
+  return c;
+}
 function bwImg(D, pal) {
   const h = D.G.length,
     w = D.G[0].length;
+  const F = BW_LE && bwFast(D, pal, w, h);
+  if (F) return F;
   return kolo(
     mk(w, h, (x, r) => {
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (D.G[j][i]) r(D.G[j][i][1] ? D.G[j][i] : pal[D.G[j][i]], i, j, 1, 1);
@@ -38541,7 +38764,7 @@ function bwTick() {
 }
 const BW_SOLO = 8;
  
-const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy'].includes(CUR.enc.k) && !CUR.encDone);
+const bwSolo = () => BW.p === P && BW.rest > (rastNear() ? 1 : BW_SOLO) && ['play', 'pause'].includes(st) && !!DG && !!ROOM && encQuiet() && !['boss', 'shop', 'altar'].includes(ROOM.type) && !(CUR && CUR.enc && ['stones', 'cups', 'sleeper', 'pond', 'bowl', 'brood', 'glow', 'flame', 'stars', 'plates', 'mirror', 'rope', 'trail', 'soup', 'loop', 'domino', 'spin', 'shy', 'ship'].includes(CUR.enc.k) && !CUR.encDone);
  
 function bwNotenK(x, y, ch = CHAR) {
   const C = BW_NOTE[ch] || BW_NOTK[ch],
