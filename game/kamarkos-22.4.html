@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 22.2</title>
+<title>Kamarkos' Adventures 22.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -16080,7 +16080,7 @@ function bmDrawOver(e, x, by) {
     }
     const bx = Math.round(x + dx),
       b = Math.round(y + dy);
-    for (const [c, r] of [['#ff6ad8', 7], ['#140c1c', 6], ['#5a5e6e', 5]]) {
+    for (const [c, r] of [[shotRim(), 7], ['#140c1c', 6], ['#5a5e6e', 5]]) {
       g.fillStyle = c;
       g.fillRect(bx - r, b - r + 2, r * 2, r * 2 - 4);
       g.fillRect(bx - r + 2, b - r, r * 2 - 4, r * 2);
@@ -17043,6 +17043,13 @@ function warnTile(X, Y, p, col, v = 0) {
   g.fillRect(X, Y, RT, RT);
   g.globalAlpha = 1;
   g.drawImage(crackPic(c, v & 3, n), X, Y);
+ 
+  if (p > 0.72) {
+    g.globalAlpha = (p > 0.86 ? 0.42 : 0.2) * (opt.calm ? 0.5 : 1);
+    g.fillStyle = '#ffe9c8';
+    g.fillRect(X, Y, RT, RT);
+    g.globalAlpha = 1;
+  }
 }
  
 function warnRim(s, a, b, X, Y, al) {
@@ -26415,12 +26422,12 @@ function drawTele(ox, oy) {
  
  
 const TELE_C = ['#ff3a3a', '#ff9a8a'];
-function telePts(pts, glow) {
+function telePts(pts, glow, p) {
   if (!glow) {
     g.fillStyle = '#1a060a';
     for (const [x, y, s] of pts) g.fillRect(x - 1, y - 1, s + 2, s + 2);
   }
-  for (const [x, y, s, c] of pts) (g.fillStyle = TELE_C[c]), g.fillRect(x, y, s, s);
+  for (const [x, y, s, c] of pts) (g.fillStyle = p > 0.75 ? (c ? '#fff6e8' : '#ffd0a8') : TELE_C[c]), g.fillRect(x, y, s, s); 
 }
 function teleShape(e, ox, oy, glow) {
   const A = e.atk,
@@ -26469,7 +26476,7 @@ function teleShape(e, ox, oy, glow) {
  
     for (let l = 8; l < L; l += 3) (l | 0) % 9 < 5 && (at(l, -h - 3, 1, 0), at(l, h + 3, 1, 0));
   }
-  telePts(pts, glow);
+  telePts(pts, glow, p);
   g.globalAlpha = 1;
 }
 function teleAll(ox, oy, glow) {
@@ -37575,7 +37582,8 @@ function drawHero(ox, oy) {
 const SHOT = {
   orb: { r: [['..aaaa..', '.allaad.', 'alwwlaad', 'alwwlaad', 'allllaad', 'aaaaaadd', '.aaaadd.', '..dddd..']] },
   feuer: { dir: 1, r: [['...d......', '.d.aaa....', '...aallaa.', 'd.aallwwll', '..aalwwwwl', '.aaallwwll', 'd..aallaa.', '...aaa....', '..d.......'], ['..d.......', '...aaa....', 'd.aallaa..', '..aallwwl.', '.aaalwwwwl', 'd.aallwwl.', '...aallaa.', '.d..aaa...', '....d.....']] },
-  muenze: { t: 7, r: [['..aaaa..', '.alllla.', 'allddlaa', 'aldllaaa', 'aldlaaad', 'allddaad', '.aaaaad.', '..dddd..'], ['...aa...', '..alla..', '..alda..', '..alda..', '..alda..', '..aada..', '..aaad..', '...dd...'], ['...ll...', '...la...', '...la...', '...la...', '...la...', '...ad...', '...ad...', '...dd...'], ['...aa...', '..alla..', '..alda..', '..alda..', '..alda..', '..aada..', '..aaad..', '...dd...']] },
+ 
+  muenze: { t: 9, hot: 1, r: [['...l.l...', '.l.aaa.l.', '..alllad.', 'laawlaaad', '.alkkkad.', 'laalkaadd', '..aaaad..', '.d.add.d.', '...d.d...'], ['..l...l..', '..aalaa..', 'laallaadd', '.awlaaad.', '.alkkkadd', '.aalkaad.', 'dadaaaadd', '..addda..', '..d...d..']] },
   zettel: { t: 5, r: [['wwwwwww..', 'wkkkkwl..', 'wwwwwwll.', 'lkkkwwwl.', 'llwwwwwwl', '.lkkkkwwl', '.llwwwwwl', '..lllllll'], ['..wwwwwww', '..lwkkkkw', '.llwwwwww', '.lwwwkkkl', 'lwwwwwwll', 'lwwkkkkl.', 'lwwwwwll.', 'lllllll..']] },
   stern: { t: 8, r: [['....l....', '....w....', '...lwl...', '.a.lwl.a.', 'lwwwwwwwl', '.a.lwl.a.', '...lwl...', '....w....', '....l....'], ['.........', '.l.....l.', '..w.a.w..', '...lwl...', '..awwwa..', '...lwl...', '..w.a.w..', '.l.....l.', '.........']] },
   kristall: { dir: 1, r: [['....ll....', '..alwwl...', 'daalwwwll.', 'ddaallwwwl', 'dddaaalll.', '..ddaaa...', '....dd....']] },
@@ -37617,8 +37625,11 @@ const SHOT_K = {};
 for (const f in SHOT_OF) for (const k of SHOT_OF[f].split(' ')) SHOT_K[k] = f;
 const SHOT_C = new Map();
  
+ 
+const SRIMS = [['#ff6ad8', 'PINK', 'ROSA'], ['#ffe14d', 'YELLOW', 'GELB'], ['#ffffff', 'WHITE', 'WEISS'], ['#4df0ff', 'CYAN', 'TÜRKIS']],
+  shotRim = () => (SRIMS[opt.rim | 0] || SRIMS[0])[0];
 function shotPic(f, col, big, fr, a) {
-  const key = f + col + big + '/' + fr + '/' + a;
+  const key = shotRim() + f + col + big + '/' + fr + '/' + a;
   let c = SHOT_C.get(key);
   if (c) return c;
   if (SHOT_C.size > 900) SHOT_C.clear();
@@ -37630,6 +37641,7 @@ function shotPic(f, col, big, fr, a) {
     R0 = R0.map((s) => s.slice(0, m) + s[m] + s.slice(m));
     R0.splice(n, 0, R0[n]);
   }
+  if (SHOT[f].hot) col = mixC(col, '#e8401c', 0.6);
   const C = { w: mixC(col, '#ffffff', 0.85), l: mixC(col, '#ffffff', 0.45), a: col, d: mixC(col, '#1a0c22', 0.42), k: '#1a1020', r: '#ff4a4a' },
     w = R0[0].length,
     h = R0.length,
@@ -37652,7 +37664,7 @@ function shotPic(f, col, big, fr, a) {
     for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) if (!H[y][x] && (H[y - 1][x] || H[y + 1][x] || H[y][x - 1] || H[y][x + 1])) G[y][x] = n;
   };
   ring('#140c1c');
-  ring('#ff6ad8');
+  ring(shotRim());
   c = mk(S, S, (x, r) => G.forEach((q, j) => q.forEach((p, i) => p && r(p, i, j, 1, 1))));
   SHOT_C.set(key, c);
   return c;
@@ -40253,6 +40265,7 @@ const optAll = () => [
   { l: _('Screenshake', 'Bildwackeln'), v: opt.shake >= 1 ? _('FULL', 'VOLL') : opt.shake > 0 ? _('HALF', 'HALB') : _('OFF', 'AUS'), f: () => (opt.shake = opt.shake >= 1 ? 0 : opt.shake + 0.5), ic: 'shake' },
   { l: _('Flashes & glare', 'Blitze & Blenden'), v: opt.calm ? _('CALM', 'RUHIG') : _('FULL', 'VOLL'), f: () => (opt.calm ^= 1), ic: 'zap' },
   { l: _('Your effects', 'Eigene Effekte'), v: Math.round(fxA() * 100) + '%', f: () => (opt.fxa = fxA() > 0.3 ? fxA() - 0.25 : 1), ic: 'area' },
+  { l: _('Rim of their shots', 'Rand der Schüsse'), v: _(...(SRIMS[opt.rim | 0] || SRIMS[0]).slice(1)), f: () => (opt.rim = ((opt.rim | 0) + 1) % SRIMS.length), ic: 'crit' },
   { l: _('Picture', 'Bild'), v: opt.q == 1 ? _('SHARP', 'SCHARF') : opt.q == 2 ? _('FAST', 'SPARSAM') : 'AUTO', f: () => ((opt.q = ((opt.q | 0) + 1) % 3), (SMO.lv = SMO.off = SMO.was = 0), fit()), ic: 'zoom' },
   { l: _('Rumble', 'Vibration'), v: opt.vib === 0 ? _('OFF', 'AUS') : _('ON', 'AN'), f: () => ((opt.vib = opt.vib === 0 ? 1 : 0), buzz(0.2, 0.7)), ic: 'phone' },
   { l: _('Helping hand', 'Hilfe im Kampf'), v: opt.help ? Math.round(helpV() * 100) + _('% BLOCK', ' % ABWEHR') : _('OFF', 'AUS'), f: () => (opt.help ^= 1), ic: 'arm' },
@@ -40516,6 +40529,7 @@ const OPT_H = [
   ['Screenshake', 'Bildwackeln', 'How hard the picture shakes with heavy blows', 'Wie stark das Bild bei schweren Schlägen wackelt'],
   ['Flashes & glare', 'Blitze & Blenden', 'Calm: no bright flashes, less movement in the picture', 'Ruhig: keine grellen Blitze, weniger Bewegung im Bild'],
   ['Your effects', 'Eigene Effekte', 'Makes your own shots fainter. Those of the monsters stay clear', 'Macht deine eigenen Schüsse blasser. Die der Gegner bleiben deutlich'],
+  ['Rim of their shots', 'Rand der Schüsse', 'Every shot that hurts you has a rim in this colour', 'Jeder Schuss, der dir wehtut, hat einen Rand in dieser Farbe'],
   ['Picture', 'Bild', 'Auto gives up small effects when the game gets slow', 'Auto lässt kleine Effekte weg, wenn das Spiel langsam wird'],
   ['Rumble', 'Vibration', 'Controller or phone shakes with hits', 'Controller oder Handy vibriert bei Treffern'],
   ['Helping hand', 'Hilfe im Kampf', 'Some hits do nothing. The chance grows with every defeat', 'Manche Treffer tun nichts. Die Chance steigt mit jeder Niederlage'],
