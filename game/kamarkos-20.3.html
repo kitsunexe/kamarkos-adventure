@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.1</title>
+<title>Kamarkos' Adventures 20.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4915,6 +4915,7 @@ function update(dt) {
   feelUpd(dt);
   gqUpd(dt);
   tiUpd(dt);
+  lzUpd(dt);
   if (golemOn(CHAR)) golemUpd(dt);
  
   HG.fill(-1);
@@ -6362,6 +6363,7 @@ function tiEnter(rm) {
   TI.room = rm;
   TI.dg = DG;
   TI.l = [];
+  TI.food = null;
   if (!rm || rm.st == 1 || !['path', 'check', 'fountain', 'start', 'arena'].includes(rm.type) || (rm.type == 'arena' && rm.st != 2)) return;
   const green = rm.pal == 'heldenhain' || rm.pal == 'grotte',
     ks = green ? ['glow', 'toad'] : TI_OF[bioOf().k] || TI_OF.crypt,
@@ -6375,6 +6377,188 @@ function tiEnter(rm) {
       TI.l.push({ k: kind, x, y, z: kind == 'glow' ? 10 + tiR() * 12 : 0, fx: tiR() < 0.5 ? 1 : -1, t: tiR() * 9, m: 'idle', mt: 1 + tiR() * 2, vx: 0, vy: 0, al: 0 });
       break;
     }
+  tiScene(rm);
+}
+ 
+ 
+const TIF = {
+  cheese: ['..hh...', '.hWWhh.', 'hWWWWWh', 'yyoyyoy', 'yoyyyyy'],
+  bone: ['bb...bb', 'bWWWWWb', 'bb...bb'],
+  crumb: ['w..h', '.hw.', 'h..w'],
+};
+const TIF_C = { h: '#f6d878', W: '#fff0b8', y: '#e0ac3c', o: '#a8741c', b: '#d8ccb0', w: '#c89a5c' };
+const tifIm = {};
+function tifPic(k) {
+  if (tifIm[k]) return tifIm[k];
+  const q = TIF[k];
+  return (tifIm[k] = ol(mk(q[0].length, q.length, (x, r) => q.forEach((l, j) => [...l].forEach((c, i) => c != '.' && r(TIF_C[c], i, j, 1, 1))))));
+}
+ 
+function tiNear(rm, x, y, a, b) {
+  for (let t = 0; t < 16; t++) {
+    const w = tiR() * PI2, d = a + tiR() * (b - a), X = x + Math.cos(w) * d, Y = y + Math.sin(w) * d * 0.7;
+    if (roomAt(Math.floor(X / RT), Math.floor(Y / RT)) === rm && boxFree(X, Y - 1, 6, 3, 'h') && Math.hypot(X - P.x, Y - P.y) > 80) return [X, Y];
+  }
+  return null;
+}
+const tiNew = (k, x, y, o) => TI.l.push({ k, x, y, z: k == 'glow' ? 10 + tiR() * 10 : 0, fx: tiR() < 0.5 ? 1 : -1, t: tiR() * 9, m: 'idle', mt: 1 + tiR() * 2, vx: 0, vy: 0, al: 0, ...o });
+function tiScene(rm) {
+  TI.food = null;
+  const q = TI.l[0];
+  if (!q || rm.type == 'arena' || tiR() > 0.62) return;
+  if (q.k == 'rat') {
+    if (tiR() < 0.3) {
+      q.slp = 1;
+      return;
+    }
+    for (let i = TI.l.length; i < 3; i++) {
+      const s = tiNear(rm, q.x, q.y, 24, 60);
+      if (s) tiNew('rat', ...s);
+    }
+    const s = tiNear(rm, q.x, q.y, 34, 60);
+    if (s) TI.food = { k: tiR() < 0.7 ? 'cheese' : 'bone', x: s[0], y: s[1], by: null, n: 1 };
+  } else if (q.k == 'toad') {
+    for (let i = 0; i < 4; i++) {
+      const s = tiNear(rm, q.x, q.y, 16, 46);
+      if (s) tiNew('glow', ...s);
+    }
+  } else if (q.k == 'glow') {
+    const s = tiNear(rm, q.x, q.y, 14, 34);
+    if (s) tiNew('toad', ...s);
+  } else if (q.k == 'raven') {
+    const s = tiNear(rm, q.x, q.y, 14, 34);
+    if (s) TI.food = { k: 'crumb', x: s[0], y: s[1], by: null, n: 7 };
+  } else if (q.k[0] == 'b') q.ball = 1;
+}
+ 
+function tiGo(q, x, y, v, dt) {
+  const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, v * dt), nx = q.x + (dx / d) * s, ny = q.y + (dy / d) * s;
+  q.m = 'walk';
+  q.mt = 0.2;
+  if (Math.abs(dx) > 1) q.fx = dx > 0 ? 1 : -1;
+  const fx = boxFree(nx, q.y - 1, 4, 2, 'h'), fy = boxFree(q.x, ny - 1, 4, 2, 'h');
+  if (fx) q.x = nx;
+  if (fy) q.y = ny;
+  return fx || fy;
+}
+ 
+function tiPlay(q, dt) {
+  const F = TI.food;
+  if (q.slp) return (q.m = 'idle'), (q.mt = 1), true;
+  if (q.k == 'rat' && F && F.n > 0) {
+    if (F.by && (TI.l.indexOf(F.by) < 0 || F.by.m == 'away')) return false;
+    if (!F.by) {
+      if (Math.hypot(F.x - q.x, F.y - q.y) < 7) ((F.by = q), (q.run = 2.5 + tiR() * 2), (q.ta = tiR() * PI2), tiCall(q, 0.5));
+      else if (!tiGo(q, F.x, F.y, 36 + TI.l.indexOf(q) * 6, dt)) return false;
+      return true;
+    }
+    if (F.by === q) {
+ 
+      q.run -= dt;
+      q.ta += Math.sin(q.t * 2) * 2.2 * dt;
+      if (!tiGo(q, q.x + Math.cos(q.ta) * 20, q.y + Math.sin(q.ta) * 14, 58, dt) || !boxFree(q.x + Math.cos(q.ta) * 8, q.y - 1 + Math.sin(q.ta) * 6, 4, 2, 'h')) q.ta += 1.8 + tiR();
+      const o = q.run < 0 && TI.l.find((r) => r !== q && r.k == 'rat' && Math.hypot(r.x - q.x, r.y - q.y) < 13);
+      if (o) ((F.by = o), (o.run = 2 + tiR() * 2), (o.ta = Math.atan2(o.y - q.y, o.x - q.x)), (q.off = 0.7), (q.fx = o.x > q.x ? 1 : -1), tiCall(o, 0.5));
+      return true;
+    }
+    if ((q.off = (q.off || 0) - dt) > 0) return (q.m = 'idle'), true;
+    return tiGo(q, F.by.x - F.by.fx * 9, F.by.y + (TI.l.indexOf(q) % 2 ? 4 : -4), 62, dt);
+  }
+  if (q.k == 'toad') {
+    if (q.glw > 0) q.glw -= dt;
+    if (q.tg) {
+      const T_ = q.tg;
+      T_.t += dt;
+      if (T_.t > 0.11 && !T_.hit) {
+        T_.hit = 1;
+        const i = TI.l.indexOf(T_.o);
+        if (i >= 0) T_.o.al = 0, T_.o.m = 'away';
+        q.glw = 3.2;
+        tiCall(q, 0.4);
+      }
+      if (T_.t > 0.3) ((q.tg = null), (q.cdT = 3.5 + tiR() * 4));
+      q.m = 'idle';
+      return true;
+    }
+    if ((q.cdT = (q.cdT == null ? 1.5 + tiR() * 2 : q.cdT) - dt) > 0) return false;
+    const o = TI.l.find((r) => r.k == 'glow' && r.m != 'away' && r.al > 0.8 && Math.abs(r.x - q.x) > 8 && Math.abs(r.x - q.x) < 44 && Math.abs(r.y - q.y) < 26);
+    if (o) ((q.fx = o.x > q.x ? 1 : -1), (q.tg = { o, t: 0, x: o.x, y: o.y - o.z }), (q.m = 'idle'));
+    return !!o;
+  }
+  if (q.k == 'raven' && F && F.k == 'crumb') {
+    if (F.n <= 0) return false;
+    const d = Math.hypot(F.x - q.x, F.y - q.y);
+    q.hp = (q.hp || 0) + dt;
+    if (d > 11) {
+ 
+      if (q.hp % 0.62 < 0.2) return (q.jmp = Math.sin(((q.hp % 0.62) / 0.2) * Math.PI) * 4), tiGo(q, F.x, F.y, 52, dt);
+      return (q.jmp = 0), (q.m = 'idle'), true;
+    }
+    q.jmp = 0;
+    q.m = 'idle';
+    q.fx = F.x > q.x ? 1 : -1;
+    q.pk = (q.pk || 0) + dt;
+    if (q.pk > 0.8) ((q.pk = 0), F.n--);
+    return true;
+  }
+  return false;
+}
+function tiFood(L, ox, oy) {
+  const F = TI.food;
+  if (TI.dg !== DG || !F || F.n <= 0) return;
+  const at = (x, y, u) => {
+    const im = tifPic(F.k), X = Math.round(x - ox + W / 2), Y = Math.round(y - oy + H / 2);
+    if (X < -20 || X > W + 20 || Y < -20 || Y > H + 40) return;
+    if (F.k == 'crumb') {
+      g.fillStyle = '#d8a868';
+      for (let i = 0; i < F.n; i++) g.fillRect(X - 5 + ((i * 7) % 11), Y - 3 + ((i * 5) % 6), i % 3 ? 1 : 2, 1);
+    } else g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - u);
+  };
+  if (!F.by) L.push([F.y - 2, () => at(F.x, F.y, 0)]);
+  else if (TI.l.includes(F.by) && F.by.m != 'away') L.push([F.by.y + 0.5, () => at(F.by.x + F.by.fx * 10, F.by.y, 1)]);
+  else F.n = 0;
+}
+ 
+function tiMore(q, x, y) {
+  if (q.ball) {
+    const r = 4, X = x + q.fx * 8, a = q.m == 'idle' ? q.rol || 0 : (q.rol = (q.rol || 0) + FDT * 7 * q.fx), c = TI_BUG[q.k.split(':')[1]] || TI_BUG.gold;
+    tiDisc(X, y - r, r + 1, '#0d0a1a');
+    tiDisc(X, y - r, r, q.k == 'bug:gold' ? '#a87a24' : '#5a4636');
+    g.fillStyle = c.B;
+    for (const o of [0, 2.1, 4.2]) g.fillRect(Math.round(X + Math.cos(a + o) * 2.2), Math.round(y - r + Math.sin(a + o) * 2.2), 1, 1);
+    g.fillStyle = c.W;
+    g.fillRect(X - 2, y - r - 2, 1, 1);
+  }
+  if (q.tg) {
+    const u = q.tg.t < 0.12 ? q.tg.t / 0.12 : Math.max(0, 1 - (q.tg.t - 0.12) / 0.18), x0 = x + q.fx * 5, y0 = y - 5, X = x + (q.tg.x - q.x), Y = y + (q.tg.y - q.y), n = Math.round(Math.hypot(X - x0, Y - y0) * u);
+    for (let i = 0; i <= n; i++) {
+      const p = n ? i / Math.hypot(X - x0, Y - y0) : 0;
+      g.fillStyle = i >= n - 1 ? '#ff9ab0' : '#d85a78';
+      g.fillRect(Math.round(x0 + (X - x0) * p), Math.round(y0 + (Y - y0) * p), i >= n - 1 ? 2 : 1, i >= n - 1 ? 2 : 1);
+    }
+  }
+  if (q.glw > 0) {
+    g.save();
+    g.globalAlpha = Math.min(1, q.glw) * (0.55 + 0.35 * Math.sin(q.t * 9));
+    g.fillStyle = '#e8ff90';
+    g.fillRect(x - 2, y - 4, 4, 2), g.fillRect(x - 1, y - 5, 2, 1);
+    g.restore();
+  }
+  if (q.slp && q.m == 'idle')
+    for (let i = 0; i < 2; i++) {
+      const u = (q.t * 0.45 + i * 0.5) % 1, X = Math.round(x + q.fx * 6 + u * 7 + Math.sin(u * 7) * 2), Y = Math.round(y - 11 - u * 13);
+      g.save();
+      g.globalAlpha = Math.min(1, u * 4, (1 - u) * 3);
+      for (const [c, d] of [['#0d0a1a', 1], ['#e8e4ff', 0]]) (g.fillStyle = c), g.fillRect(X + d, Y + d, 4, 1), g.fillRect(X + 2 + d, Y + 1 + d, 1, 1), g.fillRect(X + 1 + d, Y + 2 + d, 1, 1), g.fillRect(X + d, Y + 3 + d, 4, 1);
+      g.restore();
+    }
+}
+function tiDisc(x, y, r, c) {
+  g.fillStyle = c;
+  for (let j = -r; j <= r; j++) {
+    const w = Math.round(Math.sqrt(Math.max(0, (r + 0.35) * (r + 0.35) - j * j)) - 0.35);
+    g.fillRect(x - w, y + j, w * 2 + 1, 1);
+  }
 }
  
 function tiListen(q, i, dt) {
@@ -6464,6 +6648,8 @@ function tiUpd(dt) {
       continue;
     }
  
+    if ((q.m == 'idle' || q.m == 'walk') && !FIGHT && d > (q.k == 'toad' ? 40 : 72) && tiPlay(q, dt)) continue;
+ 
     if (q.m == 'idle' || q.m == 'walk') {
       if (d < { rat: 58, raven: 66, toad: 34 }[q.k] || (d < 36 && q.k[0] == 'b') || FIGHT) {
         const a = Math.atan2(dy, dx) + (tiR() - 0.5) * 0.9,
@@ -6531,9 +6717,9 @@ function tiDraw(q, ox, oy) {
     return;
   }
   const rv = q.k == 'raven',
-    f = rv ? (mv && !q.ear ? 2 + (((q.t * 11) | 0) & 1) : q.t % 2.6 < 0.35 ? 1 : 0) : mv ? ((q.t * (q.k == 'toad' ? 5 : 12)) | 0) & 1 : 0,
+    f = rv ? (mv && !q.ear && q.m != 'walk' ? 2 + (((q.t * 11) | 0) & 1) : (q.pk > 0 ? q.pk > 0.55 : q.t % 2.6 < 0.35) ? 1 : 0) : mv ? ((q.t * (q.k == 'toad' ? 5 : 12)) | 0) & 1 : 0,
     im = tiPic(q.k, f),
-    hop = q.nod ? (((soloBeat() + (TI.l.indexOf(q) % 2) * 0.5) % 1) < 0.3 ? 2 : 0) : q.k == 'toad' && mv ? Math.abs(Math.sin(q.t * 8)) * 6 : q.z;
+    hop = q.nod ? (((soloBeat() + (TI.l.indexOf(q) % 2) * 0.5) % 1) < 0.3 ? 2 : 0) : q.k == 'toad' && mv ? Math.abs(Math.sin(q.t * 8)) * 6 : q.z + (q.m == 'walk' ? q.jmp || 0 : 0);
   if (q.z < 30) shadow(x, y, q.k[0] == 'b' ? 3 : 5, 1, 0.3 * al);
   g.save();
   g.globalAlpha = al;
@@ -6541,6 +6727,7 @@ function tiDraw(q, ox, oy) {
   if (q.fx < 0) g.scale(-1, 1);
   g.drawImage(im, -(im.width >> 1), -im.height + 1);
   g.restore();
+  tiMore(q, x, y);
 }
 function tiLight(CS, X0, Y0) {
   if (TI.dg !== DG) return;
@@ -20242,7 +20429,84 @@ function prPic(kind, v, pal) {
   return c;
 }
  
+ 
+const LZG = { m: new Map(), dg: null, sh: 0 };
+const LZ_K = { candles: 1, candelabra: 1, brazier: 2, brazier_violet: 2, violetfire: 2, banner: 3, banner_blue: 3, banner_green: 3, banner_purple: 3, wrathbanner: 3, chains: 3 };
+let LZF = 1; 
+ 
+function lzGust(x, y, r, a, d) {
+  const x0 = Math.max(0, Math.floor((x - r) / RT)), x1 = Math.min(RW - 1, Math.floor((x + r) / RT)), y0 = Math.max(0, Math.floor((y - r) / RT)), y1 = Math.min(WH - 1, Math.floor((y + r) / RT));
+  for (let j = y0; j <= y1; j++)
+    for (let i = x0; i <= x1; i++) {
+      const n = j * RW + i, k = !ZB[n] && LZ_K[ZP[n]];
+      if (!k || Math.hypot(i * RT + 8 - x, j * RT + 8 - y) > r) continue;
+      const q = LZG.m.get(n);
+      if (k == 1) {
+ 
+        if (a < 0.8) {
+          if (!q) LZG.m.set(n, { k, t: 0, a, d });
+        } else if (!q || q.a < 0.8 || q.t > 1.4) {
+          LZG.m.set(n, { k, t: 0, a, d });
+          if (!q || q.a < 0.8 || q.t > 1.9) for (let s = 0; s < 3; s++) bwSmoke(i * RT + 3 + s * 5, j * RT + 2, d);
+        }
+      } else if (!q || q.t > 0.35 || q.a < a) LZG.m.set(n, { k, t: q && k == 3 && q.a * Math.exp(-1.5 * q.t) > a ? q.t : 0, a: q && k == 3 ? Math.max(a, q.a * Math.exp(-1.5 * q.t)) : a, d });
+    }
+}
+const LZS = []; 
+function bwSmoke(x, y, d) {
+  if (LZS.length < 24) LZS.push({ x, y, t: -Math.random() * 0.25, d });
+}
+function lzUpd(dt) {
+  if (LZG.dg !== DG) (LZG.dg = DG), LZG.m.clear(), (LZS.length = 0);
+  if (!DG || !P) return;
+  for (const [n, q] of LZG.m) if ((q.t += dt) > (q.k == 1 ? (q.a < 0.8 ? 0.5 : 2.5) : q.k == 2 ? 0.8 : 3) || ZB[n]) LZG.m.delete(n);
+  for (let i = LZS.length - 1; i >= 0; i--) if ((LZS[i].t += dt) > 0.9) LZS.splice(i, 1);
+  const d = Math.sign(P.dvx || P.fx || 1);
+  if (P.dash > 0) lzGust(P.x, P.y + 7, CHAR == 'brutus' ? 42 : 34, 1, d);
+  else if (Math.hypot(P.x - (LZG.x || 0), P.y - (LZG.y || 0)) > 6) (LZG.x = P.x), (LZG.y = P.y), lzGust(P.x, P.y + 7, 21, 0.4, P.fx || 1);
+ 
+  if (shake > 5 && LZG.sh <= 5) lzGust(P.x, P.y, 170, 0.7, d);
+  LZG.sh = shake;
+}
+ 
+function lzFire(n) {
+  const q = LZG.m.get(n);
+  if (!q) return 1;
+  if (q.k == 2) return 1 + 0.7 * q.a * Math.sin(Math.min(1, q.t / 0.8) * Math.PI);
+  if (q.k != 1) return 1;
+  if (q.a < 0.8) return 1 - 0.55 * Math.sin((q.t / 0.5) * Math.PI);
+  return q.t < 0.12 ? 1 - q.t / 0.12 : q.t < 1.7 ? 0 : Math.min(1, (q.t - 1.7) / 0.5) * (1 + 0.25 * Math.sin(Math.min(1, (q.t - 1.7) / 0.8) * Math.PI));
+}
+ 
+function lzSwing(c, x, y, n, hang) {
+  const q = LZG.m.get(n);
+  if (!q || q.k != 3 || lowLv() > 1) return false;
+  const A = q.a * Math.exp(-1.5 * q.t) * 4.2, top = hang ? 3 : 8, end = hang ? c.height : 35;
+  if (A < 0.4) return false;
+  g.drawImage(c, 0, 0, c.width, top, x, y, c.width, top);
+  if (end < c.height) g.drawImage(c, 0, end, c.width, c.height - end, x, y + end, c.width, c.height - end);
+  for (let j = top; j < end; j += 2) {
+    const h = Math.min(2, end - j), u = (j - top) / (end - top);
+    g.drawImage(c, 0, j, c.width, h, x + Math.round(Math.sin(q.t * 7.5 - u * 1.6 + 0.5) * A * u * q.d), y + j, c.width, h);
+  }
+  return true;
+}
+function lzSmoke(ox, oy) {
+  for (const s of LZS) {
+    if (s.t < 0) continue;
+    const X = Math.round(s.x - ox + W / 2 + Math.sin(s.t * 6) * 2 + s.d * s.t * 5), Y = Math.round(s.y - oy + H / 2 - s.t * 17);
+    g.globalAlpha = 0.5 * (1 - s.t / 0.9);
+    g.fillStyle = '#b8b4c4';
+    g.fillRect(X, Y, s.t > 0.4 ? 2 : 1, 2);
+  }
+  g.globalAlpha = 1;
+}
+ 
 function prFire(x, y, h, w, i, C) {
+  if (LZF != 1) {
+    if (LZF < 0.2) return;
+    h = Math.max(2, Math.round(h * LZF));
+  }
   const f = ((P.t * 9 + i * 2.7) | 0) % 4,
     H = h + [0, 2, 1, 3][f],
     s = [0, 1, 0, -1][f];
@@ -20288,9 +20552,14 @@ function drawBigProp(X, Y, kind, x, y, pal) {
   const up = PR_HANG[kind];
   if (up == null) g.fillRect(X + 8 - (w >> 1) - 1, Y + 13, w + 3, 4);
   g.globalAlpha = A[1] > 28 ? propFade(x, y, w, A[1]) : 1;
-  g.drawImage(c, X + 8 - (w >> 1) - 1, Y + 16 - A[1] - 1 - (up || 0));
+  const n = y * RW + x, cx = X + 8 - (w >> 1) - 1, cy = Y + 16 - A[1] - 1 - (up || 0);
+  if (!lzSwing(c, cx, cy, n, up != null)) g.drawImage(c, cx, cy);
   g.globalAlpha = 1;
-  if (PR_LIVE[kind]) PR_LIVE[kind](X + 8, Y + 16);
+  if (PR_LIVE[kind]) {
+    LZF = lzFire(n);
+    PR_LIVE[kind](X + 8, Y + 16);
+    LZF = 1;
+  }
   return true;
 }
  
@@ -25284,8 +25553,9 @@ function drawLights(ox, oy) {
       const i = y * RW + x,
         L = ZP[i] && !ZB[i] && PROP_LIGHT[ZP[i]];
       if (L) {
-        Ls.push([X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.4]);
-        CS.push([BRL.k ? bossTorch(L[1]) : L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15, 0.36 * gut]);
+        const lz = lzFire(i);
+        Ls.push([X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.4 * (0.35 + 0.65 * lz)]);
+        if (lz > 0.05) CS.push([BRL.k ? bossTorch(L[1]) : L[1], X0 + x * RT + 8, Y0 + y * RT + 4, L[0] * 1.15 * (0.6 + 0.4 * lz), 0.36 * gut * Math.min(1.3, lz)]);
       }
       if (ZL[i] && x % 3 == 1 && y % 2 == 0) {
         const F = liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq);
@@ -36806,6 +37076,8 @@ function draw() {
   list.push([P.y + 8.9, () => drawComps(ox, oy, false)]);
   if (GO) list.push([GO.y + 9, () => golemDraw(ox, oy)]);
   if (TI.dg === DG) for (const q of TI.l) list.push([q.y + (q.z > 20 ? 40 : 0), () => tiDraw(q, ox, oy)]);
+  tiFood(list, ox, oy);
+  if (LZS.length) list.push([1e9, () => lzSmoke(ox, oy)]);
   if (MOUND && MOUND.p === P) list.push([MOUND.y, () => gqDraw(ox, oy)]);
   list.push([
     P.y + 9,
