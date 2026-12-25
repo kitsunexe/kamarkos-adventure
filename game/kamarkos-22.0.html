@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 21.8</title>
+<title>Kamarkos' Adventures 22.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8266,6 +8266,37 @@ function spikeField(rm) {
     for (const [x, y, k] of S.in) four(u, v, x, y, (X, Y) => free(X, Y) && !rm.traps[rk(X, Y)] && (rm.props[rk(X, Y)] = k));
   }
 }
+ 
+ 
+const MIX_SET = {
+  crypt: [['tombstone', 'coffin', 'statue_broken', 'statue'], ['urn', 'skulls', 'pots', 'bones', 'ribcage']],
+  pride: [['statue_marble', 'statue_broken_marble', 'banner_blue', 'statue_knight_marble', 'statue_gold'], ['urn', 'pots', 'jar']],
+  greed: [['cart', 'gems', 'cactus', 'table', 'shelf'], ['jar', 'sacks', 'pots', 'crates']],
+  wrath: [['anvil', 'rack', 'stalagmite', 'axe', 'sword'], ['barrel', 'crate', 'skulls', 'bones']],
+  lust: [['mushrooms', 'banner_purple', 'bed', 'statue_broken'], ['urn', 'jar', 'pots']],
+  gluttony: [['butcherblock', 'table_feast', 'meathooks', 'mushrooms'], ['ribcage', 'pots', 'barrel', 'sacks', 'bones']],
+  envy: [['coffin', 'statue_broken', 'tombstone', 'candles'], ['urn', 'skulls', 'bones', 'skeleton', 'ribcage']],
+  sloth: [['stalagmite', 'rubble', 'anvil', 'cart'], ['barrel', 'crate', 'crates']],
+  abyss: [['stalagmite', 'mushrooms', 'statue_broken_obsidian', 'coffin'], ['skulls', 'bones', 'urn']],
+};
+const mixLit = (k) => PROP_LIGHT[k] || k == 'candelabra';
+function homeMix(rm) {
+  const S = MIX_SET[(BIOMES[FEAT.bio] || BIOMES.crypt).k];
+  if (!S || HOME_NOT[rm.type] || FEAT.tower) return;
+  const C = {}, was = { ...rm.props }, seed = (rm.x0 | 0) * 5 + (rm.y0 | 0) * 11;
+  for (const k in rm.props) C[rm.props[k]] = (C[rm.props[k]] || 0) + 1;
+  for (const o in C) {
+ 
+    if (C[o] < (mixLit(o) ? 14 : 7)) continue;
+    const L = S[BREAK[o] ? 1 : 0].filter((q) => q != o), i = Math.floor(bedRnd(seed, o.length, 811) * L.length), A = L[i], B = L[(i + 1 + Math.floor(bedRnd(seed, o.length, 812) * (L.length - 1))) % L.length];
+    for (const k in rm.props) {
+      if (rm.props[k] != o) continue;
+      const [x, y] = k.split(',').map(Number), row = was[rk(x - 1, y)] == o || was[rk(x + 1, y)] == o, q = bedRnd(Math.min(x, rm.w - 1 - x) + seed, Math.min(y, rm.h - 1 - y), 813);
+ 
+      if (q > 0.5 && !row) rm.props[k] = q > 0.78 ? B : A;
+    }
+  }
+}
 function placeRoom(rm) {
   const S = ROOM,
     x0 = rm.x0,
@@ -8278,6 +8309,7 @@ function placeRoom(rm) {
   spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
+  homeMix(rm);
   quietHome(rm);
   springGarden(rm);
   isles(rm);
@@ -41788,22 +41820,46 @@ function drawHist() {
   });
   box(374, 54, 254, 266, '#5a4a8a', 'rgba(13,10,26,.92)');
   T(_('BOSSES: BEST TIME', 'BOSSE: BESTZEIT'), 386, 72, 8, '#ffe14d');
-  const hp_ = Math.ceil(BOSSES.length / 10);
+  const hp_ = Math.ceil(BOSSES.length / BZ_N);
   histPg = ((histPg % hp_) + hp_) % hp_;
-  BOSSES.slice(histPg * 10, histPg * 10 + 10).forEach((b, i) => {
-    const q = sv.br[b.k],
-      y = 92 + i * 19,
-      n = (sv.bes[b.k] && sv.bes[b.k].k) | 0;
-    T(n || q ? shortN(monName(b.k), 18) : '???', 386, y, 8, n || q ? '#c9bfe0' : '#8a83aa');
-    if (q && q.u) crownAt(544, y - 6);
-    T(q && q.t ? q.t.toFixed(1) + 's' : n ? 'x' + n : '-', 616, y, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
-  });
+  BOSSES.slice(histPg * BZ_N, histPg * BZ_N + BZ_N).forEach((b, i) => bzRow(b, 380, 80 + i * 25));
   btn(382, 286, 76, 24, () => histPg--, '<', '#8d99ae');
   T(histPg + 1 + '/' + hp_, 501, 302, 8, '#8d99ae', 'center');
   btn(544, 286, 76, 24, () => histPg++, '>', '#8d99ae');
   padTag(460, 286, 'LB');
   padTag(622, 286, 'RB');
   btn(220, 326, 200, 26, () => (st = 'ach'), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d', 'back');
+}
+ 
+const BZ_N = 8, BZ_IM = {};
+function bzPic(k) {
+  if (BZ_IM[k]) return BZ_IM[k];
+  const f = bossFace(k), col = kbCol(k);
+  if (!f) return null;
+  return (BZ_IM[k] = mk(242, 22, (x) => {
+    const r = (c, a, b, w, h) => ((x.fillStyle = c), x.fillRect(a, b, w, h));
+    r(bmdShade(col, 0.14), 0, 0, 242, 22);
+    if (KBD[k]) x.drawImage(kbPic(k), 6, 3, 242, 22, 0, 0, 242, 22);
+ 
+    r('rgba(12,5,14,.45)', 31, 0, 211, 22), r('rgba(12,5,14,.45)', 31, 0, 96, 22);
+    x.drawImage(f, 0, k in WCD_Y ? WCD_Y[k] : 3, 28, 22, 3, 0, 28, 22);
+    r(col, 0, 0, 2, 22);
+  }));
+}
+function bzRow(b, x, y) {
+  const q = sv.br[b.k], n = Math.max((sv.bes[b.k] && sv.bes[b.k].k) | 0, q ? q.n | 0 : 0);
+  if (!n && !(q && q.t)) {
+    g.fillStyle = 'rgba(255,255,255,.04)';
+    g.fillRect(x, y, 242, 22);
+    T('?', x + 17, y + 15, 8, '#6f6890', 'center');
+    return void T('???', x + 38, y + 15, 8, '#8a83aa');
+  }
+  const im = bzPic(b.k);
+  if (im) g.drawImage(im, x, y);
+  T(shortN(monName(b.k), 18), x + 38, y + 10, 8, '#fff6e0');
+  T(n + _(n == 1 ? ' victory' : ' victories', n == 1 ? ' Sieg' : ' Siege'), x + 38, y + 20, 8, kbMix(kbCol(b.k), 0.25));
+  T(q && q.t ? q.t.toFixed(1) + 's' : '-', x + 236, y + 10, 8, q && q.t ? '#ffe14d' : '#a29bc4', 'right');
+  if (q && q.u) crownAt(x + 226, y + 14);
 }
  
 const ACH_IC = { o_kam: 'a_saite', o_qt: 'moon', o_juno: 'pipe', o_lux: 'bloom', o_brutus: 'roast', golems: 'seed', plans: 'blade', first: 'blade', slay: 'skull', horde: 'boom', s5: 'clock', s10: 'arm', win: 'stairs', l10: 'xp', l20: 'crit', boss: 'a_sha', rich: 'coin', runs: 'spd', comp1: 'heal', comp2: 'clover', scholar: 'beast', evo: 'phoenix', items: 'bag', afx: 'thorns', bio: 'globe', camp: 'folk', allwin: 'hp', heat: 'dmg', tower5: 'a_hour', tower: 'a_blood', towerall: 'multi', pool: 'drop', lava: 'lavab', enc: 'ask', clean: 'shld', takt: 'note', takt2: 'sound', dodge: 'scarf', deep: 'a_mir', deepall: 'root', encall: 'a_chalk', heat10: 'a_thu', bosses: 'trophy', minis: 'blaster', wishes: 'home', trials: 'dice', chests: 'a_mag', evo20: 'gear', win10: 'a_horn' };
