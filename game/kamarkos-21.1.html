@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.9</title>
+<title>Kamarkos' Adventures 21.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5234,7 +5234,7 @@ function update(dt) {
         }
         wish('chest');
         if (p.rare) P.rareNext = (P.rareNext | 0) + 1;
-        CHEST_FX.push({ x: p.x, y: p.y, t: 0, rare: p.rare, dg: DG });
+        CHEST_FX.push({ x: p.x, y: p.y, to: trkAside(p), t: 0, rare: p.rare, dg: DG });
         pending++;
         sfx.chest();
         sfx.lvl();
@@ -20796,7 +20796,49 @@ const LOOT = {
   bomb: ol(mk(18, 20, (x, r) => { r('#14141c', 1, 8, 15, 9), r('#14141c', 4, 5, 9, 15), r('#14141c', 2, 6, 13, 13), r('#2e303c', 2, 8, 11, 7), r('#2e303c', 4, 6, 8, 10), r('#4a4e5e', 4, 7, 5, 5), r('#aab0c0', 4, 8, 2, 3), r('#ffffff', 5, 7, 2, 2), r('#747a8c', 9, 3, 4, 3), r('#c8ac7c', 12, 1, 2, 3), r('#c8ac7c', 13, 0, 3, 2); })),
   heart: ol(mk(16, 15, (x, r) => { r('#8a1424', 1, 1, 6, 7), r('#8a1424', 9, 1, 6, 7), r('#8a1424', 0, 3, 16, 4), r('#8a1424', 2, 7, 12, 3), r('#8a1424', 4, 10, 8, 2), r('#8a1424', 6, 12, 4, 2), r('#e03a50', 1, 2, 6, 5), r('#e03a50', 9, 2, 5, 5), r('#e03a50', 2, 5, 11, 4), r('#e03a50', 4, 9, 7, 2), r('#e03a50', 6, 11, 3, 2), r('#ff8a9a', 2, 2, 3, 3), r('#ffffff', 2, 3, 2, 1), r('#ff8a9a', 9, 2, 3, 1); })),
 };
-const lootPic = (p) => (p.t == 'coin' ? LOOT.coins[((P.t * 6 + p.x) | 0) & 3] : p.t == 'chest' ? (p.rare ? LOOT.chestR : LOOT.chest) : p.t != 'chests' && LOOT[p.t]) || PKS[p.t];
+ 
+ 
+const TRK_SKIN = {
+  crypt: [PR_WOOD, ['#4a4438', '#7d745f', '#b0a588', '#d8cfb2', '#f6f0dc'], (r) => (r('#0d0a14', 11, 8, 7, 9), r('#d8cfb2', 12, 9, 5, 4), r('#f6f0dc', 12, 9, 4, 1), r('#0d0a14', 13, 11, 1, 1), r('#0d0a14', 15, 11, 1, 1), r('#d8cfb2', 13, 13, 3, 2), r('#7d745f', 14, 14, 1, 1))],
+  abyss: [['#0c0820', '#1c1240', '#2e2064', '#46348c', '#6a54bc'], ['#0a0a14', '#1c1a2c', '#302c48', '#4a4468', '#746c9c'], (r) => (r('#0d0a14', 10, 8, 9, 9), r('#f0e8ff', 11, 10, 7, 5), r('#9a7aff', 13, 10, 3, 5), r('#0d0a14', 14, 11, 1, 3)), (r) => (r('#9a7aff', 6, 15, 1, 2), r('#9a7aff', 20, 20, 2, 1), r('#5a3ab0', 7, 20, 2, 1), r('#9a7aff', 8, 5, 2, 1))],
+  sloth: [['#12304a', '#24506e', '#3f7898', '#6aa6c4', '#a8d8ea'], ['#26324a', '#46587a', '#7088aa', '#a4bcd6', '#e4f4ff'], 0, (r) => { r('#eaf8ff', 4, 2, 20, 1), r('#c4e6f6', 6, 3, 7, 1), r('#c4e6f6', 17, 3, 5, 1); for (const [x, h] of [[6, 3], [9, 5], [19, 4], [22, 6]]) r('#eaf8ff', x, 13, 1, h), r('#9ad8ff', x + 1, 13, 1, h - 2); }],
+  envy: [['#16302c', '#28504a', '#3f746a', '#62998c', '#94c4b4'], ['#141c1a', '#2a3a36', '#44584f', '#6c8478', '#a0b8a8'], 0, (r) => { for (const [x, w] of [[2, 5], [9, 3], [17, 7]]) r('#3a7a34', x, 23, w, 2), r('#62b058', x + 1, 22, w - 2, 1); r('#3a7a34', 20, 2, 5, 2), r('#62b058', 21, 2, 3, 1), r('#3a7a34', 24, 4, 1, 5); }],
+  greed: [['#4a2c10', '#74481c', '#a06a2c', '#c89044', '#ecc078'], PR_GOLD, 0, (r) => { for (const [x, y] of [[5, 11], [20, 11], [8, 12]]) r('#9a6614', x, y, 4, 2), r('#ffe14d', x, y, 3, 1); r('#c0304a', 6, 5, 2, 5), r('#c0304a', 19, 5, 2, 5); }],
+  pride: [['#6e6678', '#9890a0', '#c4bcc4', '#e4ded8', '#fffaf0'], PR_GOLD, 0, (r) => { r('#ecc040', 13, 2, 3, 2), r('#fff4a0', 14, 1, 1, 2), r('#9890a0', 7, 16, 3, 1), r('#9890a0', 9, 17, 1, 3), r('#9890a0', 19, 20, 3, 1); }],
+  wrath: [['#120c10', '#241a20', '#3a2c32', '#544048', '#7a6068'], ['#0c0a0e', '#201c24', '#38323e', '#585062', '#8a8096'], (r) => (r('#0d0a14', 11, 9, 7, 9), r('#e2571e', 12, 10, 5, 7), r('#ffb03a', 13, 11, 3, 4), r('#0d0a14', 14, 12, 1, 3)), (r) => { r('#e2571e', 6, 15, 1, 3), r('#ffb03a', 7, 17, 2, 1), r('#e2571e', 9, 18, 1, 3), r('#e2571e', 21, 14, 1, 4), r('#ffb03a', 20, 17, 1, 3), r('#e2571e', 8, 4, 3, 1), r('#e2571e', 18, 6, 2, 1); }],
+  lust: [['#38081c', '#5e1230', '#8a2044', '#b43a5c', '#e07088'], PR_GOLD, (r) => (r('#0d0a14', 10, 9, 9, 8), r('#ff7a9a', 11, 10, 3, 3), r('#ff7a9a', 15, 10, 3, 3), r('#ff7a9a', 11, 12, 7, 1), r('#ff7a9a', 12, 13, 5, 1), r('#ff7a9a', 13, 14, 3, 1), r('#ff7a9a', 14, 15, 1, 1), r('#ffd0dc', 12, 10, 1, 1)), (r) => { for (const [x, y] of [[7, 15], [20, 15], [7, 20], [20, 20], [8, 5], [19, 5]]) r('#e07088', x, y, 1, 1), r('#38081c', x, y + 1, 1, 1); }],
+  gluttony: [['#4a2408', '#76400f', '#a4641e', '#cc8c38', '#f0bc68'], PR_IRON, 0, (r) => { r('#ffb02a', 5, 2, 18, 2), r('#ffe07a', 6, 2, 12, 1); for (const [x, h] of [[6, 5], [9, 3], [18, 7], [21, 4]]) r('#ffb02a', x, 4, 2, h), r('#ffe07a', x, 4, 1, h - 1); }],
+};
+ 
+const trkPic = (k, st_) => RQ(28, 26, (r) => {
+  const [R, M, lock, more] = TRK_SKIN[k],
+    V = (a, b, w, h, C, n) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = bedRnd(a + i, b + j, 81); r(C[Math.max(0, Math.min(4, Math.round(3.2 - (i / (w - 1)) * 2 + (n || 0) + (j == 0 ? 0.7 : 0) + (q > 0.88 ? 0.8 : q < 0.12 ? -0.8 : 0))))], a + i, b + j, 1, 1); } };
+  if (st_ == 2) V(1, 0, 26, 8, R, -0.6), r('#120a08', 3, 2, 22, 7), V(1, 0, 3, 9, M), V(24, 0, 3, 9, M), r('#3a1408', 2, 9, 24, 4), r('#ffb02a', 4, 9, 20, 3), r('#fff6c0', 7, 9, 13, 2);
+  else if (st_) V(3, 0, 22, 7, R, 0.6), V(3, 0, 4, 7, M, 0.5), V(21, 0, 4, 7, M), r('#ffb02a', 3, 8, 22, 4), r('#fff6c0', 5, 9, 18, 2);
+  else V(2, 4, 24, 9, R, 0.4), V(4, 2, 20, 2, R, 0.9), V(3, 2, 4, 11, M, 0.5), V(21, 2, 4, 11, M);
+  V(1, 13, 26, 12, R), r('#120a08', 1, 12, 26, 1), r('#1a0e0a', 2, 18, 24, 1), V(1, 13, 4, 12, M, 0.5), V(23, 13, 4, 12, M), V(1, 22, 26, 3, M, 0.2);
+  if (more) more((c, x, y, w, h) => (!st_ || y > 12) && r(c, x, y, w, h));
+  if (st_) return;
+  if (lock) lock(r);
+  else r('#0d0a14', 11, 9, 7, 9), V(12, 10, 5, 7, PR_GOLD, 0.4), r('#0d0a14', 14, 12, 1, 3);
+});
+const TRK_ALL = {};
+function trkLook(st_, k) {
+  k = k || FEAT.bio;
+  if (!TRK_SKIN[k]) k = 'crypt';
+  return (TRK_ALL[k + st_] = TRK_ALL[k + st_] || trkPic(k, st_));
+}
+TRK_SKIN.rare = [CHEST_R, PR_GOLD, 0, (r) => { r('#ffe0f4', 7, 15, 2, 2), r('#ff9ad8', 7, 16, 1, 1), r('#ffe0f4', 20, 15, 2, 2), r('#ff9ad8', 20, 16, 1, 1); }];
+ 
+function trkAside(p) {
+  const s = p.x == P.x ? (P.fx < 0 ? 1 : -1) : p.x < P.x ? -1 : 1;
+  for (const [a, b] of [[s, 0], [-s, 0], [s, 1], [-s, 1], [s, -1], [-s, -1]]) {
+    const x = P.x + a * 29, y = P.y + 2 + b * 16;
+    if (boxFree(x, y, 13, 8, 'w')) return [x, y];
+  }
+  return [p.x, p.y];
+}
+const lootPic = (p) => (p.t == 'coin' ? LOOT.coins[((P.t * 6 + p.x) | 0) & 3] : p.t == 'chest' ? trkLook(0, p.rare ? 'rare' : 0) : p.t != 'chests' && LOOT[p.t]) || PKS[p.t];
  
 const MIM_FX = [];
 const trioOn = (z) => (z.type == 'mini' || z.type == 'elite') && !FEAT.tower && !PRAC && DG.fl >= 1 && bedRnd(z.seed | 0, DG.fl * 7 + 3, 41) < 0.4;
@@ -20876,16 +20918,24 @@ function chestFx(ox, oy, dt) {
     const c = CHEST_FX[i];
     c.t += dt;
     if (c.t > 3 || c.dg !== DG) { CHEST_FX.splice(i, 1); continue; }
-    const X = Math.round(c.x - ox + W / 2),
-      Y = Math.round(c.y - oy + H / 2),
+ 
+    const u = Math.min(1, c.t / 0.22), v = c.t < 0.34 ? 1 : 2, w = c.t - 0.34,
+      X = Math.round(c.x + (c.to[0] - c.x) * u - ox + W / 2),
+      Y = Math.round(c.y + (c.to[1] - c.y) * u - oy + H / 2),
+      hop = Math.round(Math.sin(u * Math.PI) * 13 + (w > 0 && w < 0.12 ? Math.sin((w / 0.12) * Math.PI) * 3 : 0)),
       a = Math.min(1, (3 - c.t) * 1.5);
     g.save();
     g.globalAlpha = a;
     g.fillStyle = 'rgba(0,0,0,.4)';
     g.fillRect(X - 14, Y + 10, 28, 4);
-    g.drawImage(c.rare ? LOOT.openR : LOOT.open, X - 15, Y - 15);
+    g.drawImage(trkLook(v, c.rare ? 'rare' : 0), X - 15, Y - 15 - hop);
+    if (w > 0 && w < 1.1) {
+ 
+      const q = (1 - w / 1.1) * a * (opt.calm ? 0.5 : 1);
+      for (let k = 0; k < 4; k++) (g.globalAlpha = q * (0.3 - k * 0.06)), (g.fillStyle = c.rare ? '#ff9ad8' : '#ffd35a'), g.fillRect(X - 9 - k * 2, Y - 14 - k * 9, 18 + k * 4, 9);
+    }
     for (let k = 0; k < 14; k++) {
-      const q = c.t * 1.3 - k * 0.05;
+      const q = w * 1.3 - k * 0.05;
       if (q < 0 || q > 1.2) continue;
       g.globalAlpha = a * (1 - q / 1.2);
       g.fillStyle = c.rare ? ['#ffe0f4', '#ff9ad8', '#ffe14d'][k % 3] : ['#fff6c0', '#ffd35a', '#ffb02a'][k % 3];
@@ -25403,7 +25453,7 @@ function drawRoom(ox, oy) {
         g.fillRect(x - 9, y + 5, 18, 4);
         g.drawImage(quietPic('crate', CRATE), Math.round(x) - 13, Math.round(y) - 1);
         if (s2.sold) continue;
-        const im = s2.k == 'act' ? actIcon(s2.ak) : s2.k == 'heal' || s2.k == 'heart' ? LOOT.heart : s2.k == 'level' ? LOOT.chest : s2.k == 'swap' ? null : LOOT[s2.k] || PKS[s2.k],
+        const im = s2.k == 'act' ? actIcon(s2.ak) : s2.k == 'heal' || s2.k == 'heart' ? LOOT.heart : s2.k == 'level' ? trkLook(0) : s2.k == 'swap' ? null : LOOT[s2.k] || PKS[s2.k],
           near = s2 === tipOf,
           b = Math.round(Math.sin(P.t * 3 + s2.x) * 1.5);
         if (im) g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height - 2 + b));
@@ -28082,7 +28132,7 @@ function drawNpc() {
     npcService(k);
   }
   if (FEAT.msg) T(FEAT.msg, 452, 288, 8, '#ff9a4d', 'center');
-  else if (k != 'mira' && on) T(_('On the left: what each of them asks for', 'Links steht, worum sie dich bitten'), 452, 284, 8, '#8d99ae', 'center');
+  else if (k != 'mira' && on) T(_('On the left: what each of them asks for', 'Links steht, worum sie dich bitten'), 452, 288, 8, '#8d99ae', 'center');
   btn(18, 304, 250, 28, () => ((st = 'camp'), (msel = 0)), _('BACK (Esc)', 'ZURÜCK (Esc)'), '#8d99ae', 'back');
   btn(
     282,
@@ -28109,8 +28159,141 @@ function buyMP(c, fn) {
   sfx.lvl();
   FEAT.msg = '';
 }
+ 
+const WKS_W = 80, WKS_H = 40, WKS_X = 454, WKS_Y = 192, WKS_PIC = {};
+function wksPic(k, n) {
+  const id = k + n;
+  if (WKS_PIC[id]) return WKS_PIC[id];
+  return (WKS_PIC[id] = mk(WKS_W, WKS_H, (g) => {
+    const r = (c, x, y, w, h = 1) => ((g.fillStyle = c), g.fillRect(x, y, w, h)),
+ 
+      o = (c, x, y, w, h) => (r('#0d0a1a', x - 1, y, w + 2, h), r('#0d0a1a', x, y - 1, w, h + 2), r(c, x, y, w, h)),
+      wall = { hilde: ['#2b2230', '#352a38', '#1f1824'], pim: ['#232a3c', '#2c3549', '#1a2030'], ole: ['#2c2140', '#37294f', '#20182f'] }[k],
+      wood = ['#5a3a24', '#6e4a2e', '#3d2617'];
+    r(wall[0], 0, 0, WKS_W, 33);
+    for (let y = 0, q = 0; y < 33; y += 5, q++)
+      for (let x = (q & 1) * -5; x < WKS_W; x += 10) {
+        const h = bedRnd(x + 9, y, 3);
+        r(wall[2], x, y + 4, 10), r(wall[2], x + 9, y, 1, 5);
+        if (h > 0.55) r(wall[1], x + 1, y, 6), r(wall[1], x, y, 1, 3);
+        if (h < 0.2) r(wall[2], x + 3, y + 1, 2);
+      }
+ 
+    const fl = k == 'hilde' ? ['#3a3440', '#484050', '#28232e'] : wood;
+    r(fl[0], 0, 33, WKS_W, 7), r('#0d0a1a', 0, 32, WKS_W), r(fl[1], 0, 33, WKS_W);
+    for (let i = 0; i < 9; i++) r(fl[2], (i * 9 + (i % 2) * 3) % WKS_W, 34 + (i % 3) * 2, 5);
+    r(fl[2], 0, 36, WKS_W);
+    if (k == 'hilde') {
+ 
+      o('#4a4450', 3, 0, 18, 11), r('#5a5462', 3, 0, 18), r('#3a3440', 15, 1, 6, 10);
+      o('#5a5462', 0, 11, 24, 21);
+      for (let y = 11; y < 32; y += 4) for (let x = ((y >> 2) & 1) * 3; x < 24; x += 7) r('#3a3440', x, y + 3, 7), r('#3a3440', x, y, 1, 4), r('#6c6676', x + 1, y, 4);
+      o('#160d12', 5, 16, 14, 12);
+      r('#4a1810', 5, 25, 14, 3);
+ 
+      o(wood[0], 26, 4, 18, 2), r(wood[1], 26, 4, 18);
+      for (let i = 0; i <= n; i++) {
+        const x = 28 + i * 5, c = [['#9aa0ae', '#cfd6e0'], ['#d08a2a', '#ffd34d'], ['#c0304a', '#ff7a6a']][i];
+        r('#0d0a1a', x - 1, 7, 5, 13), r('#0d0a1a', x, 20, 3), r('#6b3b1f', x + 1, 6, 1, 3), r('#c2a45a', x, 9, 4), r(c[0], x, 10, 3, 9), r(c[1], x, 10, 1, 9), r(c[0], x + 1, 19, 1);
+      }
+ 
+      o('#6e4a2e', 28, 27, 9, 7), r('#4a6a9a', 29, 27, 7), r('#5a5e6a', 28, 30, 9), r('#8a5f3c', 28, 28, 1, 6);
+ 
+      o(wood[0], 65, 31, 8, 4), r(wood[2], 65, 33, 8);
+      o('#3a3e4a', 66, 28, 6, 3), o('#5a5e6a', 62, 24, 14, 4), r('#9aa0ae', 62, 24, 14), r('#3a3e4a', 62, 27, 14);
+    } else if (k == 'pim') {
+ 
+      o('#e8dcc0', 4, 3, 33, 20), r('#f6eed8', 4, 3, 33), r('#c8b48a', 4, 22, 33), r('#c8b48a', 36, 3, 1, 20);
+      r('#d8452e', 4, 3, 2, 2), r('#d8452e', 35, 3, 2, 2);
+      [[8, 7], [16, 11], [23, 7], [29, 14]].forEach(([x, y], i, a) => {
+        if (i) {
+          const [u, v] = a[i - 1], c = i <= n ? '#d8452e' : '#a8946a';
+          for (let t = 0; t <= 8; t += i <= n ? 1 : 2) r(c, Math.round(u + 2 + ((x - u) * t) / 8), Math.round(v + 1 + ((y - v) * t) / 8), 1);
+        }
+        r(i <= n ? '#6b3b1f' : '#a8946a', x, y, 5, 4), r(i <= n ? '#c99437' : '#d8c8a0', x + 1, y + 1, 3, 2);
+      });
+      if (n) r('#6b3b1f', 31, 8, 1, 6), r('#d8452e', 32, 8, 4, 3);
+      for (const [x, y, w] of [[7, 17, 8], [9, 19, 5], [19, 18, 6]]) r('#b8a478', x, y, w);
+ 
+      o(wood[1], 2, 27, 35, 2), r(wood[2], 2, 28, 35), o(wood[0], 4, 30, 2, 5), o(wood[0], 33, 30, 2, 5);
+      o('#e8dcc0', 6, 25, 11, 2), r('#c8b48a', 6, 26, 11), r('#8a6a3a', 6, 25, 1, 2), o('#7dd3fc', 20, 24, 3, 3), r('#d8f2ff', 20, 24, 1, 2);
+      o('#f4ead0', 29, 22, 2, 5);
+ 
+      for (const [x, h] of [[70, 10], [73, 13], [76, 9]]) o('#e8dcc0', x, 34 - h, 2, h), r('#c8b48a', x + 1, 34 - h, 1, h);
+      o('#7a5230', 68, 27, 11, 8), r('#94683e', 68, 27, 11), r('#5a3a24', 68, 30, 11), r('#5a3a24', 68, 33, 11);
+    } else {
+ 
+      for (const x of [0, 70]) {
+        r('#0d0a1a', x ? x - 1 : 10, 0, 1, 33), r('#7a2f8a', x, 0, 10, 32);
+        for (let i = 0; i < 10; i += 3) r('#5a1f6a', x + i, 0, 1, 32), r('#9a4fae', x + i + 1, 0, 1, 31);
+        r('#c2a45a', x, 31, 10);
+      }
+      r('#0d0a1a', 0, 3, WKS_W), r('#7a2f8a', 0, 0, WKS_W, 3), r('#c2a45a', 0, 2, WKS_W);
+      o('#6e4a2e', 16, 22, 12, 13), r('#8a5f3c', 18, 22, 2, 13), r('#4a2e1a', 26, 22, 2, 13), r('#5a5e6a', 16, 25, 12), r('#5a5e6a', 16, 31, 12);
+      o('#9aa0ae', 19, 17, 5, 4), r('#cfd6e0', 19, 17, 1, 4), r('#fff6e0', 19, 16, 5), r('#0d0a1a', 25, 18, 1, 2);
+      o(wood[1], 34, 34, 34, 5), r('#8a5f3c', 34, 34, 34), r(wood[2], 34, 37, 34);
+    }
+  }));
+}
+ 
+function wksFlame(x, y, w, h, t, s) {
+  for (let i = 0; i < w; i++) {
+    const m = 1 - Math.abs((i + 0.5) / w - 0.5) * 1.5, k = Math.max(1, Math.round(h * m * (0.55 + 0.45 * Math.sin(((t * 9) | 0) * 1.7 + i * 2.3 + x))));
+    g.fillStyle = '#e2571e';
+    g.fillRect(x + i * s, y - k * s, s, k * s);
+    if (k > 2) ((g.fillStyle = '#ffb03a'), g.fillRect(x + i * s, y - (k - 2) * s, s, (k - 2) * s));
+    if (k > 4) ((g.fillStyle = '#fff2c0'), g.fillRect(x + i * s, y - (k - 4) * s, s, (k - 4) * s));
+  }
+}
+function wksGlow(x, y, r, c, a) {
+  const q = g.globalAlpha;
+  g.fillStyle = c;
+  for (const [k, z] of [[1, 0.35], [0.7, 0.6], [0.4, 1]]) {
+    g.globalAlpha = q * a * z;
+    const R_ = Math.round((r * k) / 4) * 4;
+    for (let j = -R_; j < R_; j += 4) {
+      const w = Math.round(Math.sqrt(R_ * R_ - j * j) / 4) * 4;
+      g.fillRect(x - w, y + j, w * 2, 4);
+    }
+  }
+  g.globalAlpha = q;
+}
+function wksDraw(k) {
+  const t = P.t, X = WKS_X, Y = WKS_Y, S = 2, n = k == 'hilde' ? Math.min(2, sv.up.forge | 0) : k == 'pim' ? (sv.pim ? Math.max(1, Math.min(3, maxStart())) : 0) : 0,
+    px = X + (k == 'hilde' ? 98 : k == 'pim' ? 110 : 102), by = Y + (k == 'ole' ? 67 : 74), f = 0.85 + 0.15 * Math.sin(((t * 8) | 0) * 2.1);
+  g.save();
+  g.fillStyle = '#0d0a1a';
+  g.fillRect(X - 2, Y - 2, WKS_W * S + 4, WKS_H * S + 4);
+  g.beginPath();
+  g.rect(X, Y, WKS_W * S, WKS_H * S);
+  g.clip();
+  g.drawImage(wksPic(k, n), X, Y, WKS_W * S, WKS_H * S);
+  if (k == 'hilde') {
+    wksGlow(X + 24, Y + 46, 44, '#ff8a3a', 0.16 * f);
+    wksFlame(X + 12, Y + 54, 12, 7, t, 2);
+  } else if (k == 'pim') {
+    wksGlow(X + 60, Y + 42, 30, '#ffd34d', 0.13 * f);
+    wksFlame(X + 57, Y + 43, 3, 3, t, 2);
+  } else {
+ 
+    for (let i = 0; i < 6; i++) {
+      const x = X + 30 + i * 20, y = Y + 12 + [0, 3, 5, 5, 3, 0][i], on = ((t * 2.5) | 0) % 6 == i;
+      g.fillStyle = '#0d0a1a';
+      g.fillRect(x - 2, y - 4, 8, 10), g.fillRect(x - 10, y - 4 + (i < 3 ? -2 : i > 3 ? 2 : 0), 10, 2);
+      g.fillStyle = on ? '#fff6c8' : ['#c2a45a', '#c9a0ff', '#ff9a4d'][i % 3];
+      g.fillRect(x, y - 2, 4, 6);
+      if (on) wksGlow(x + 2, y + 2, 12, '#ffe08a', 0.2);
+    }
+    wksGlow(X + 102, Y + 40, 36, '#c9a0ff', 0.1);
+  }
+  shadow(px, by - 1, 18, 4, 0.5);
+  npcPic(k, npcFrame(k, t), px, by, 2);
+  npcSpecks(k, px, by, t);
+  g.restore();
+}
 function npcService(k) {
   const x = 296;
+  if (k != 'mira') wksDraw(k);
   if (k == 'mira') {
     T(_('Usable items for your runs:', 'Gegenstände für deine Läufe:'), x, 140, 8, '#ffe14d');
     const pg_ = ACT_PG.n;
@@ -28128,16 +28311,16 @@ function npcService(k) {
   } else if (k == 'hilde') {
     const L = sv.up.forge | 0;
     wrapCC(_('Your first weapons start a level higher.', 'Deine ersten Waffen beginnen eine Stufe höher.'), 452, 150, 300, '#fff');
-    pips(x + 110, 178, L, 2, '#ff9a4d');
-    if (L < 2) btn(372, 200, 160, 30, () => buyMP(FORGE_COST[L], () => (sv.up.forge = L + 1)), FORGE_COST[L] + ' MP', '#ff9a4d', 'blade');
-    else T(_('Mastered', 'Gemeistert'), 452, 216, 8, '#7dff8a', 'center');
+    pips(362, 204, L, 2, '#ff9a4d');
+    if (L < 2) btn(296, 222, 146, 30, () => buyMP(FORGE_COST[L], () => (sv.up.forge = L + 1)), FORGE_COST[L] + ' MP', '#ff9a4d', 'blade');
+    else T(_('Mastered', 'Gemeistert'), 369, 238, 8, '#7dff8a', 'center');
   } else if (k == 'pim') {
     wrapCC(_('A shortcut: start a run on a floor you have reached (up to 3). Skipped floors give power and gold, no MP.', 'Eine Abkürzung: starte auf einer Etage, die du erreicht hast (bis 3). Übersprungene Etagen bringen Kraft und Gold, keine MP.'), 452, 146, 310, '#fff');
-    if (!sv.pim) btn(372, 220, 160, 30, () => buyMP(PIM_COST, () => (sv.pim = 1)), PIM_COST + ' MP', '#7dd3fc', 'stairs');
-    else T(maxStart() ? _('Choose the floor when you pick your hero.', 'Wähle die Etage bei der Figurenwahl.') : _('Reach floor 2 first.', 'Erreiche zuerst Etage 2.'), 452, 236, 8, '#7dff8a', 'center');
+    if (!sv.pim) btn(296, 218, 146, 30, () => buyMP(PIM_COST, () => (sv.pim = 1)), PIM_COST + ' MP', '#7dd3fc', 'stairs');
+    else wrapCC(maxStart() ? _('Choose the floor when you pick your hero.', 'Wähle die Etage bei der Figurenwahl.') : _('Reach floor 2 first.', 'Erreiche zuerst Etage 2.'), 369, 222, 146, '#7dff8a');
   } else if (k == 'ole') {
     wrapCC(_('His songs keep your spirits up: you start every run one level stronger.', 'Seine Lieder machen Mut: Du startest jeden Lauf eine Stufe stärker.'), 452, 150, 310, '#fff');
-    T(_('Always active', 'Immer aktiv'), 452, 214, 8, '#7dff8a', 'center');
+    T(_('Always active', 'Immer aktiv'), 369, 238, 8, '#7dff8a', 'center');
   }
 }
  
