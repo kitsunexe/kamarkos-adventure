@@ -7,9 +7,11 @@ HAVE=$(jq -r .version game/version.json)
 shot() { adb exec-out screencap -p > test-out/$1.png; }
 begin() { adb logcat -c; adb shell am start -W -n $APP/.MainActivity; for _ in $(seq 45); do adb logcat -d -s Kamarkos AndroidRuntime > test-out/$1.log; grep -q "start game $HAVE" test-out/$1.log && return 0; sleep 2; done; cat test-out/$1.log; echo 'the game does not start'; exit 1; }
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml test-out/$1.xml >/dev/null; }
-why() { [ $? = 0 ] && return; echo '--- failed'; adb shell dumpsys activity exit-info $APP | head -40; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE 'kamarkos|webview' | tail -60; }
+picture() { command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1; convert "$@" -resize 760x -append -quality 60 test-out/all.jpg && echo "PICTURE $(base64 -w0 test-out/all.jpg)"; }
+why() { [ $? = 0 ] && return; echo '--- failed'; cat test-out/*.xml || true; echo; picture test-out/play-*.png; adb shell dumpsys activity exit-info $APP | head -40; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE 'kamarkos|webview' | tail -60; }
 trap why EXIT
 adb shell pm disable-user --user 0 com.google.android.gms; timeout 90 adb shell am wait-for-broadcast-idle >/dev/null || true
+adb shell settings put secure immersive_mode_confirmations confirmed # Android's own note about full screen
 adb install /tmp/play/universal.apk
 adb shell dumpsys package $APP > test-out/package.txt
 ! grep -q 'android.permission.INTERNET' test-out/package.txt || { echo 'it may go online'; exit 1; }
@@ -25,5 +27,4 @@ begin play-again; sleep 10; shot play-again; screen again
 ! grep -qi 'privacy policy' test-out/again.xml || { echo 'the note comes again'; exit 1; }
 node tests/android-page.mjs saved
 ! grep -h 'E Kamarkos\|FATAL' test-out/play-*.log
-sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-convert test-out/play-first.png test-out/play-title.png test-out/play-again.png -resize 760x -append -quality 60 test-out/all.jpg && echo "PICTURE $(base64 -w0 test-out/all.jpg)"
+picture test-out/play-first.png test-out/play-title.png test-out/play-again.png

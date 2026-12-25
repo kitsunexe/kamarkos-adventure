@@ -6,11 +6,14 @@ on:
     branches: [main]
     paths: ['desktop/**', 'android/**', 'release/**', 'tests/**', 'tools/**', '.gitattributes', 'app-version.json', '.github/workflows/apps.yml']
   workflow_dispatch:
+    inputs:
+      only: { description: 'One job on its own: windows, android or play', type: string }
 concurrency: { group: apps, cancel-in-progress: false }
 permissions:
   contents: read
 jobs:
   windows:
+    if: ${{ !inputs.only || inputs.only == 'windows' }}
     runs-on: windows-latest
     timeout-minutes: 25
     defaults: { run: { shell: bash } }
@@ -38,6 +41,7 @@ jobs:
             desktop/dist/KamarkosAdventure-Setup.exe.blockmap
             desktop/dist/latest.yml
   android:
+    if: ${{ !inputs.only || inputs.only == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -70,6 +74,7 @@ jobs:
         if: always()
         with: { name: android-test, path: test-out/ }
   play:
+    if: ${{ !inputs.only || inputs.only == 'play' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -104,7 +109,7 @@ jobs:
         if: always()
         with: { name: play-test, path: test-out/ }
   release:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.only }}
     needs: [windows, android, play]
     runs-on: ubuntu-latest
     permissions:
