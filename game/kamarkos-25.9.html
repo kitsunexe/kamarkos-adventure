@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 25.7</title>
+<title>Kamarkos' Adventures 25.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -8415,8 +8415,16 @@ function swClear(rm) {
       for (let i = -1; i <= 1; i++) if (G[y + 2] && (G[y + 2][x + i] == 'p' || rm.props[rk(x + i, y + 2)])) return false;
       return !mine.some((s) => [s.p, s.q].some((q) => q && Math.abs(q[0] - rm.x0 - x) < 4 && Math.abs(q[1] - rm.y0 - y) < 4));
     },
+ 
+    ways = Object.keys(rm.doorT || {}).map((k) => [...k.split(',').map(Number), rm.doorT[k]]),
+    onWay = (x, y) => ways.some(([a, b, d]) => (d == 'l' || d == 'r' ? Math.abs(b - y) < 1 : Math.abs(a - x) < 1)),
     move = (s, n) => {
       const p = s[n], a = p[0] - rm.x0, b = p[1] - rm.y0;
+      if (s.k == 'way') {
+        s[n] = null;
+        for (let r = 0; r <= 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) == r && air(a + i, b + j) && !onWay(a + i, b + j)) return void (s[n] = [rm.x0 + a + i, rm.y0 + b + j]);
+        s[n] = p;
+      }
       s[n] = null;
       for (let r = 0; r <= 7; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) == r && air(a + i, b + j)) return void (s[n] = [rm.x0 + a + i, rm.y0 + b + j]);
       s[n] = p;
@@ -41038,8 +41046,7 @@ function wpCol(y) {
   g.restore();
   return y + n * 15;
 }
-function drawHUD() {
-  if (UI.cur && st == 'play') UI.hud();
+function hudHearts() {
   if (P.max <= 16) hrtRow();
   else {
   const hf = Math.max(0, P.hp) / P.max;
@@ -41052,6 +41059,11 @@ function drawHUD() {
   g.fillRect(22, 9, Math.round(110 * hf), 2);
   T(Math.max(0, Math.ceil(P.hp * 2) / 2) + '/' + P.max, 77, 18, 8, '#fff', 'center');
   }
+}
+function drawHUD() {
+  if (st == 'pause' && !MAPV.on) return;
+  if (UI.cur && st == 'play') UI.hud();
+  hudHearts();
   const m = Math.floor(time / 60),
     sc = Math.floor(time % 60);
   if (st == 'play') T(m + ':' + (sc < 10 ? '0' : '') + sc, W / 2, 24, 16, '#fff', 'center');
@@ -43784,6 +43796,12 @@ function drawPause() {
   if (MAPV.on) return void drawKarte();
   g.fillStyle = 'rgba(4,3,10,.8)';
   g.fillRect(0, 0, W, H);
+  hudHearts();
+  g.drawImage(PKS.coin, 7, 33);
+  T('' + gold, 22, 42, 8, '#ffe14d');
+  const kx = 34 + ('' + gold).length * 8;
+  icon('skull', kx, 33, 1);
+  T('' + kills, kx + 15, 42, 8, '#fff');
   hdr('PAUSE');
   if (!golemOn(CHAR) && gqKnown()) T(gqLine(CHAR), W / 2, 58, 8, '#d0995c', 'center');
   box(18, 62, 340, 222, '#5a4a8a', 'rgba(13,10,26,.92)');
