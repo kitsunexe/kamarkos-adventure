@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 22.0</title>
+<title>Kamarkos' Adventures 22.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6295,14 +6295,33 @@ function gqDraw(ox, oy) {
   }
   if (q.n > 0) pbar(Math.round(x) - 11, Math.round(y) - 19, 22, 3, q.n / gqStep(CHAR).n, '#e0a664');
 }
+ 
+const TFR = {};
+function seeThru(k, x, y, w, h) {
+  const Z = ZOOM(),
+    m = 10, 
+    under = (o) => {
+      const X = (o.x - CAM.x) * Z + W / 2, Y = (o.y - CAM.y) * Z + H / 2;
+      return X > x - m && X < x + w + m && Y > y - m && Y < y + h + m;
+    };
+  const hid = under(P) || under({ x: P.x, y: P.y - 18 }) || PR.some((p) => p.a && !p.fr && under(p)),
+    o = TFR[k] || (TFR[k] = { v: 1, t: 0 });
+  if (P.t - o.t > 0.5 || P.t < o.t) o.v = 1; 
+  o.t = P.t;
+  o.v += ((hid ? 0 : 1) - o.v) * Math.min(1, FDT * (hid ? 14 : 4));
+  return { bg: 0.18 + 0.82 * o.v, tx: 0.6 + 0.4 * o.v };
+}
 function gqTipDraw() {
   if (GQ_TIP.t <= 0 || TIP.k || st != 'play' || INTRO) return;
   const L = lines(GQ_TIP.s, 46), 
     w = Math.max(...L.map((q) => q.length)) * 8 + 20,
     h = 8 + L.length * 12;
   g.save();
-  g.globalAlpha = Math.min(1, GQ_TIP.t * 2);
+  const ga = Math.min(1, GQ_TIP.t * 2),
+    sf = seeThru('gq', W / 2 - w / 2, H - 22 - h, w, h);
+  g.globalAlpha = ga * sf.bg;
   box(W / 2 - w / 2, H - 22 - h, w, h, '#be824a', 'rgba(20,14,34,.92)');
+  g.globalAlpha = ga * sf.tx;
   L.forEach((q, i) => T(q, W / 2, H - 8 - h + i * 12, 8, '#f0cf9a', 'center'));
   g.restore();
 }
@@ -9111,7 +9130,11 @@ function gdDraw(b) {
   const Z = ZOOM(), hid = [P, ...E.filter((e) => e.a && e.mini)].some((o) => Math.abs((o.x - CAM.x) * Z + W / 2 - W / 2) < w / 2 + 12 && (o.y - CAM.y) * Z + H / 2 - 24 * Z < y + h);
   b.al = b.al === undefined ? 1 : b.al + ((hid ? 0.35 : 1) - b.al) * Math.min(1, FDT * 7);
   g.globalAlpha *= b.al;
+  const al = g.globalAlpha,
+    sf = seeThru('gd', x, y, w, h);
+  g.globalAlpha = al * sf.bg;
   r('rgba(8,6,18,.82)', x, y, w, h);
+  g.globalAlpha = al * sf.tx;
   r(b.c, x, y, 2, h);
   r('#0d0a14', x + 8, y + 3, 32, 32), r(b.c, x + 9, y + 4, 30, 30), r('#1c1226', x + 10, y + 5, 28, 28);
   if (im) g.drawImage(im, x + 10, y + 5);
@@ -9129,7 +9152,10 @@ function drawRoomBanner() {
   g.fillStyle = 'rgba(8,6,18,.7)';
   const bw = roomBanner.d ? Math.max(260, roomBanner.d.length * 8 + 24) : 260;
   const by = E.some((e) => e.a && e.boss) ? 92 : 29; 
+  const sf = seeThru('room', W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  g.globalAlpha = Math.max(0, a) * sf.bg;
   g.fillRect(W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  g.globalAlpha = Math.max(0, a) * sf.tx;
   if (roomBanner.d) T(roomBanner.d, W / 2, by + 33, 8, '#fff6c8', 'center');
   T(roomBanner.s, W / 2, by + 18, 8, roomBanner.c, 'center');
   g.restore();
@@ -22621,6 +22647,8 @@ function atkTag(e, s, col, say) {
     if (say && !ATAG[i].say) return; 
     ATAG.splice(i, 1);
   }
+ 
+  if (!e.boss && !e.mini && ATAG.some((q) => q.s === s && q.e.a && q.t < 0.9 && (say || Math.hypot(q.e.x - e.x, q.e.y - e.y) < 80))) return;
   ATAG.push({ e, s, col: col || '#ff9a7a', t: 0, say, m: say ? 1.3 + s.length * 0.035 : 1.25 });
 }
  
@@ -29412,8 +29440,13 @@ function drawTip() {
     w = Math.max(...L.map((q) => q.length)) * 8 + 20,
     h = 8 + L.length * 12,
     y = TIP.k == 'rift' ? 90 : H - 22 - h;
+  const sf = seeThru('tip', W / 2 - w / 2, y, w, h);
+  g.save();
+  g.globalAlpha = sf.bg;
   box(W / 2 - w / 2, y, w, h, '#ffe14d', 'rgba(20,14,34,.92)');
+  g.globalAlpha = sf.tx;
   L.forEach((q, i) => T(q, W / 2, y + 14 + i * 12, 8, '#fff6c8', 'center'));
+  g.restore();
 }
  
 function featUpdate(dt) {
@@ -37898,11 +37931,11 @@ function draw() {
   }
   featTop(ox, oy);
   qtMarkDraw(ox, oy);
-  drawFoeShots(ox, oy);
  
   const top_ = E.some((e) => e.a && e.boss) ? 96 : 0;
   numDraw(ox, oy, top_);
   atkTags(ox, oy, top_);
+  drawFoeShots(ox, oy); 
   g.restore();
   g.drawImage(VIG, 0, 0);
   drawLowHp();
