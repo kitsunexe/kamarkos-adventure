@@ -10,4 +10,7 @@
     <string name="not_saved">Die Datei ließ sich nicht speichern</string>
     <string name="widget_about">Startet das Spiel und zeigt deinen Rekord</string>
     <string name="widget_stats">Rekord %1$s\nSiege %2$d</string>
+    <string name="no_data">Dieses Spiel sammelt keine Daten. Es läuft ohne Internet, und deine Spielstände bleiben auf deinem Gerät.</string>
+    <string name="play">Spielen</string>
+    <string name="privacy">Datenschutz</string>
 </resources>

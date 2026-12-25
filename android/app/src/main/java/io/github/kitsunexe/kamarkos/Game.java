@@ -28,6 +28,7 @@ final class Game {
     /** The version inside the app or the one downloaded last, whichever is newer. */
     static Game best(Context c) throws Exception {
         Game a = read(c.getAssets().open("game/version.json"), c.getAssets().open("game/game.html"));
+        if (BuildConfig.PLAY) return a;
         Game b = null;
         try {
             File d = dir(c);

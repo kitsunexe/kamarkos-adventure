@@ -1,6 +1,10 @@
 plugins { id 'com.android.application' }
 
 def app = new groovy.json.JsonSlurper().parse(file('../../app-version.json'))
+// Google Play gets its updates from Google Play only, so there the app carries the version of the game inside it: 22.7 is 220700.
+// "play" in app-version.json counts up when the app itself changes while the game stays the same.
+def game = new groovy.json.JsonSlurper().parse(file('../../game/version.json')).version
+def number = (game.tokenize('.')*.toInteger() + [0, 0]).take(3)
 
 android {
     namespace 'io.github.kitsunexe.kamarkos'
@@ -12,6 +16,19 @@ android {
         versionCode app.code
         versionName app.version
         buildConfigField 'String', 'FEED', '"https://raw.githubusercontent.com/kitsunexe/kamarkos-adventure/main/game/"'
+    }
+    flavorDimensions 'store'
+    productFlavors {
+        github {
+            dimension 'store'
+            buildConfigField 'boolean', 'PLAY', 'false'
+        }
+        play {
+            dimension 'store'
+            versionCode number[0] * 10000 + number[1] * 100 + number[2] * 10 + (app.play ?: 0)
+            versionName game
+            buildConfigField 'boolean', 'PLAY', 'true'
+        }
     }
     buildFeatures { buildConfig true }
     signingConfigs {

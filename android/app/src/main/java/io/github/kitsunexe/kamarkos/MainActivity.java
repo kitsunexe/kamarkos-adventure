@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -56,7 +57,7 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0D0A1A);
         note = new TextView(this);
-        note.setText(R.string.checking);
+        if (!BuildConfig.PLAY) note.setText(R.string.checking);
         note.setTextColor(0xFFE8DFE4);
         note.setTextSize(16);
         note.setGravity(Gravity.CENTER);
@@ -66,12 +67,34 @@ public class MainActivity extends Activity {
         // Android 13 and later reports the back gesture here instead of onBackPressed
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
         new Thread(this::prepare).start();
+        if (BuildConfig.PLAY) greet();
+    }
+
+    /** Google Play wants the privacy policy inside the app too: once at the first start, later by a long press on the icon. */
+    private void greet() {
+        SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
+        if (p.getBoolean("greeted", false)) return;
+        new AlertDialog.Builder(this)
+            .setMessage(R.string.no_data)
+            .setPositiveButton(R.string.play, null)
+            .setNeutralButton(R.string.privacy, (d, w) -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))));
+                } catch (ActivityNotFoundException e) {
+                    Log.i(TAG, "no browser");
+                }
+            })
+            .setOnDismissListener(d -> {
+                p.edit().putBoolean("greeted", true).apply();
+                hideBars();
+            })
+            .show();
     }
 
     private void prepare() {
         try {
             game = Game.best(this);
-            try {
+            if (!BuildConfig.PLAY) try {
                 int[] shown = {-1};
                 Game g = Game.update(this, game.version, (v, k) -> {
                     if (k == shown[0]) return;
@@ -84,7 +107,7 @@ public class MainActivity extends Activity {
             }
             Log.i(TAG, "start game " + game.version);
             runOnUiThread(this::play);
-            checkApp();
+            if (!BuildConfig.PLAY) checkApp();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

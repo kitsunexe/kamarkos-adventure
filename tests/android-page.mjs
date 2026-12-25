@@ -13,7 +13,7 @@ const js = (expression) => new Promise((r) => {
 });
 const s = await js('({ state: st, title: document.title, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, save: localStorage.getItem("test"), secure: isSecureContext, pads: !!navigator.getGamepads() })');
 console.log(s);
-if (s.state != 'title' || !s.secure) throw new Error('the game is not running');
+if (!['start', 'title'].includes(s.state) || !s.secure) throw new Error('the game is not running');
 if (process.argv[2] == 'saved') { if (s.save != 'kept') throw new Error('the save is lost'); await js('sv.st.runs = 3; sv.st.wins = 1; best = 754; 0'); }
 else await js(`localStorage.setItem('test', 'kept'); { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['hello'], { type: 'text/plain' })); a.download = 'x.txt'; a.click(); }`);
 process.exit(0);
