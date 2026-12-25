@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.3</title>
+<title>Kamarkos' Adventures 19.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5545,7 +5545,7 @@ const GOLEMS = {
   qt: { k: 'mond', n: ['Dirt Moon', 'Dreckmond'], d: ['Bounces through the whole room and glows in the dark', 'Prallt durch den ganzen Raum und leuchtet im Dunkeln'], cd: 3.4, dm: 1.1 },
   juno: { k: 'baer', n: ['Dirt Bear', 'Dreckbär'], d: ['Stands before you, catches shots and smashes pots', 'Stellt sich vor dich, fängt Schüsse und zerschlägt Töpfe'], cd: 3.2, dm: 1 },
   lux: { k: 'langarm', n: ['Dirt Longarm', 'Drecklangarm'], d: ['Grabs monsters from afar and fetches coins', 'Greift Monster von weitem und holt Münzen'], cd: 3.4, dm: 1.2 },
-  brutus: { k: 'eber', n: ['Dirt Boar', 'Dreckeber'], d: ['Runs straight through monsters and roots up roasts', 'Rennt durch Monster hindurch und wühlt Braten aus dem Boden'], cd: 3.2, dm: 1.4 },
+  brutus: { k: 'raptor', n: ['Dirt Raptor', 'Dreckraptor'], d: ['Leaps on monsters, pins them and scratches up roasts', 'Springt Monster an, hält sie fest und scharrt Braten aus'], cd: 3.2, dm: 1.4 },
 };
 const GO_TONE = ['#e0a664', '#be824a', '#9c6638', '#764e30'];
  
@@ -5628,7 +5628,7 @@ const goAir = (e) => Math.max(0.2, Math.min(0.42, Math.hypot(e.x - GO.x, e.y - G
 const goStart = (m, e) => (m == 'leap' && (GO.air = goAir(e)), e && (e.hand = null), (GO.m = m), (GO.t = 0), (GO.e = e), (GO.x0 = GO.x), (GO.y0 = GO.y), (GO.done = 0), (GO.mv = false), (GO.rest = 0), e && (GO.fx = e.x >= GO.x ? 1 : -1));
  
 const GO_ATK = {
-  eber: () => eberStrike(),
+  raptor: () => raptStrike(),
   fuchs() {
     const e = nearest(GO.x, GO.y, 130);
     if (!e) return false;
@@ -5665,7 +5665,7 @@ const GO_ATK = {
   },
 };
 const GO_ACT = {
-  ram: (dt) => eberRam(dt),
+  pounce: (dt) => raptPounce(dt),
  
   guard() {
     const G = GO,
@@ -5839,7 +5839,7 @@ function golemUpd(dt) {
     goStart('guard', null);
     G.fx = -G.side;
   }
-  if (G.wasF && !F && G.m == 'run' && P.hp > 0) goStart('joy', null), G.k == 'eber' && eberRoot();
+  if (G.wasF && !F && G.m == 'run' && P.hp > 0) goStart('joy', null), G.k == 'raptor' && raptRoot();
   if (F || G.m == 'run' || G.m == 'joy') G.wasF = F;
   if (G.m == 'rise') {
     if (G.t > 0.6) G.m = 'run';
@@ -5958,7 +5958,7 @@ function golemCamp(x, y) {
 }
  
 function golemPic(k, row, f, x, by, S, right, al) {
-  if (k == 'eber') return eberDraw(row, f, x, by, S, right, al);
+  if (k == 'raptor') return raptDraw(row, f, x, by, S, right, al);
   if (!GOLEM_IMG.complete || !GOLEM_IMG.naturalWidth) return;
   const bw = bwGolem(k, row, f, P.t, GO && GO.p === P && st == 'play' ? GO.an : null);
   if (bw) {
@@ -5993,7 +5993,7 @@ function golemFrame() {
     case 'slam':
     case 'throw': return ['hit', t < 0.12 ? 0 : t < 0.36 ? 1 + ((t * 10) & 1) : t < 0.6 ? 3 + ((t * 10) & 1) : 5];
     case 'grab': return ['hit', t < 0.1 ? 0 : t < 0.18 ? 1 : t < 0.6 ? 3 : t < 0.65 ? 4 : 5];
-    case 'ram': return ['hit', t < 0.34 ? (t * 12) & 1 : 2 + ((t * 18) & 3)];
+    case 'pounce': return ['hit', raptPose(G)];
     case 'roll': return ['hit', (t * 20) | 0];
   }
   if (G.mv) return G.k == 'mond' && !FIGHT && G.stuck == 0 && P.trv > 0.6 ? ['hit', (G.an * 18) | 0] : ['walk', (G.an * 10) | 0];
@@ -6251,6 +6251,7 @@ function gqSink() {
 }
  
 function gqPic(k, f, x, by, S) {
+  if (GOLEMS[k].k == 'raptor') return void g.drawImage(raptPic('hill', f, P.t), Math.round(x - 32 * S), Math.round(by - 54 * S), 62 * S, 56 * S);
   if (!GQ_IMG.complete || !GQ_IMG.naturalWidth) return;
   g.drawImage(GQ_IMG, f * 52, GQ_ROW[GOLEMS[k].k] * 24, 52, 24, Math.round(x - 26 * S), Math.round(by - 23 * S), 52 * S, 24 * S);
 }
@@ -8078,6 +8079,7 @@ function placeRoom(rm) {
   spikeField(rm);
   furnish(rm);
   homeFurnish(rm);
+  springGarden(rm);
   isles(rm);
   for (let y = 0; y < rm.h; y++) for (let x = 0; x < rm.w; x++) if (mine(x0 + x, y0 + y)) S.grid[y0 + y][x0 + x] = rm.grid[y][x];
   for (const k in rm.props) {
@@ -19926,6 +19928,75 @@ Object.assign(PR_ART, {
     d.V(3, 3, 18, 12, PR_RED, -0.6), d.V(5, 15, 14, 4, PR_RED, -0.8), d.V(8, 19, 8, 3, PR_RED, -1), d.V(10, 3, 4, 19, PR_GOLD, 0.2), d.V(3, 7, 18, 4, PR_GOLD, 0.2), d.B(12, 9, 3, 3, PR_IRON, 0.8);
   }],
 });
+ 
+const FLW = { L: ['#143a24', '#22603a', '#348a4c', '#5cb866', '#a4e890'], F: ['#23505e', '#3a7888', '#5aa4b0', '#8cd0d4', '#d4f6f4'], D: ['#2a1a14', '#4a2c20', '#6e4630', '#946444', '#c09068'], T: ['#1a1838', '#2c2c5c', '#46488a', '#6c70b8', '#a4a8e4'] };
+ 
+const flwStem = (d, C, h) => {
+  d.V(11, h, 3, 38 - h, C), d.B(6, 27, 4.5, 2.4, C, 0.3), d.B(18, 24, 4.5, 2.4, C, -0.2), d.r(C[0], 8, 28, 3, 1), d.r(C[0], 14, 25, 3, 1);
+};
+Object.assign(PR_ART, {
+ 
+  bloom_sloth: [26, 38, (d) => {
+    const I = ['#2c5c88', '#4a8cbc', '#78bce0', '#b4e4f6', '#ffffff'];
+    flwStem(d, FLW.F, 8), d.V(5, 5, 9, 3, FLW.F, 0.4), d.V(12, 3, 9, 3, FLW.F, -0.2);
+    for (const [x, y, s] of [[5, 13, 1], [20, 10, 1], [14, 17, 0.8]]) d.V(x - 1, y - 7, 2, 4, FLW.F), d.B(x, y, 4.6 * s, 4.8 * s, I), d.r(I[4], x - 3, y + 3, 1, 3), d.r(I[3], x, y + 4, 1, 3), d.r(I[2], x + 3, y + 3, 1, 3), d.r('#ffe88a', x, y + 3, 1, 1);
+  }],
+ 
+  bloom_abyss: [26, 38, (d) => {
+    const A = ['#3a1470', '#6428b0', '#9a4ce0', '#cc8cff', '#f8e4ff'];
+    flwStem(d, FLW.T, 14);
+    for (const [x, y, w] of [[2, 12, 5], [19, 12, 5], [6, 5, 5], [15, 5, 5]]) d.V(x, y, w, 9, A, 0.1);
+    d.B(12.5, 12, 7, 7.5, A), d.B(12.5, 13, 3.6, 4, ['#2a8a9a', '#48c0c8', '#8cf0e8', '#d8fff8', '#ffffff']), d.r('#ffffff', 11, 10, 2, 2);
+    for (const [x, y] of [[4, 2], [20, 1], [12, 0]]) d.r('#8cf0e8', x, y, 1, 2);
+  }],
+ 
+  bloom_wrath: [26, 38, (d) => {
+    const E = ['#6a1408', '#b02c0c', '#e85c14', '#ff9a30', '#ffe08a'];
+    flwStem(d, FLW.D, 14);
+    d.B(4.5, 13, 4, 5.4, E, -0.2), d.B(20.5, 13, 4, 5.4, E, -0.5), d.B(8, 7, 3.6, 6.4, E), d.B(17, 7, 3.6, 6.4, E, -0.3), d.B(12.5, 6, 3.4, 6, E, 0.4), d.B(12.5, 15, 5.4, 4.4, ['#3a0c08', '#6a1c0c', '#b0440c', '#ffb040', '#fff0b0']);
+    for (const [x, y] of [[12, 0], [6, 1], [19, 2]]) d.r('#ffd060', x, y, 1, 1);
+  }],
+ 
+  bloom_lust: [26, 38, (d) => {
+    const R = ['#5a0c34', '#9a1c58', '#d43c84', '#f87cb4', '#ffd0e4'];
+    flwStem(d, FLW.L, 14), d.r('#c4e4a0', 10, 21, 1, 1), d.r('#c4e4a0', 14, 31, 1, 1);
+    d.B(12.5, 11, 9, 8.4, R), d.B(7, 14, 4.6, 4.8, R, 0.3), d.B(18, 14, 4.6, 4.8, R, -0.4), d.B(12.5, 9, 5, 4.4, R, 0.5);
+    for (const [x, y, w] of [[10, 8, 5], [9, 10, 1], [15, 9, 1], [11, 12, 4], [12, 10, 2], [6, 13, 1], [19, 13, 1]]) d.r(R[0], x, y, w, 1);
+  }],
+ 
+  bloom_greed: [26, 38, (d) => {
+    flwStem(d, FLW.L, 14);
+    for (const [x, y, s] of [[12.5, 4.5, 0.5], [5.5, 8.5, 0.3], [19.5, 8.5, 0], [6.5, 16, 0], [18.5, 16, -0.4]]) d.B(x, y, 4.3, 4.3, PR_GOLD, s), d.r('#8a6414', Math.round(x - 1), Math.round(y - 2), 1, 4), d.r('#fff4a0', Math.round(x), Math.round(y - 2), 1, 3);
+    d.B(12.5, 11.5, 3.8, 3.8, ['#0c4a3a', '#167a5c', '#2cb488', '#74e8bc', '#e0fff0']);
+  }],
+ 
+  bloom_pride: [26, 38, (d) => {
+    const W = ['#6a6c90', '#9c9ec0', '#ccd0e4', '#eceef8', '#ffffff'];
+    flwStem(d, FLW.L, 16);
+    d.B(4.5, 9, 3.4, 6.6, W), d.B(20.5, 9, 3.4, 6.6, W, -0.4), d.B(8.5, 12, 4, 7.4, W, 0.3), d.B(16.5, 12, 4, 7.4, W, -0.2), d.B(12.5, 13, 3.8, 7.6, W, 0.2);
+    d.V(10, 2, 1, 7, PR_GOLD), d.V(12, 0, 1, 8, PR_GOLD), d.V(15, 2, 1, 7, PR_GOLD), d.r('#fff4a0', 10, 1, 1, 2), d.r('#fff4a0', 12, 0, 2, 1), d.r('#fff4a0', 15, 1, 1, 2);
+  }],
+ 
+  bloom_gluttony: [26, 38, (d) => {
+    const G = ['#3c4a10', '#64781c', '#92a834', '#c4d45c', '#f0f4a4'], M = ['#4a0c14', '#8a1c28', '#c43c40', '#ec7c6c', '#ffc8b0'];
+    flwStem(d, FLW.L, 24);
+    d.B(12.5, 18, 7.4, 9, G), d.V(5, 10, 15, 4, M, 0.5), d.r('#2a0810', 7, 11, 11, 2), d.B(15, 5, 7, 3.6, M, 0.2), d.r(M[0], 12, 7, 8, 1);
+    for (const x of [7, 10, 13, 16]) d.r('#fff6e0', x, 11, 1, 2);
+    for (const [x, y] of [[9, 17], [14, 20], [10, 22], [16, 16]]) d.r(M[2], x, y, 2, 2), d.r(M[3], x, y, 1, 1);
+  }],
+ 
+  bloom_envy: [26, 38, (d) => {
+    const P_ = ['#16503c', '#2a8460', '#52b88c', '#98e4bc', '#e4fff0'];
+    flwStem(d, ['#2c342c', '#46544a', '#64766a', '#8ea294', '#c4d4c8'], 13);
+    d.B(6.5, 10, 5.4, 5.6, P_), d.B(18.5, 10, 5.4, 5.6, P_, -0.4), d.B(12.5, 7, 5.6, 5.6, P_, 0.3), d.B(12.5, 14, 6, 4.6, P_, -0.1), d.B(12.5, 10.5, 2.8, 2.8, ['#0c1410', '#1c2a22', '#2e4438', '#4c6a58', '#90b09c']);
+    d.V(2, 34, 5, 2, P_, 0.2), d.V(18, 35, 4, 2, P_, -0.2);
+  }],
+});
+function springGarden(rm) {
+  const b = (BIOMES[FEAT.bio] || BIOMES.crypt).k;
+  if (rm.type != 'fountain' || FEAT.tower || !PR_ART['bloom_' + b]) return;
+  for (const k in rm.props) if (rm.props[k] == 'sunflower') rm.props[k] = 'bloom_' + b;
+}
 function prCrys(d, R) {
   for (const [a, h, w, n] of [[6, 18, 7, -0.4], [22, 21, 7, -0.2], [14, 34, 10, 0.2]])
     for (let j = 0; j < h; j++) {
@@ -22434,7 +22505,7 @@ const ULT_IN = 0.95,
     qt: { n: ['MOONFALL', 'MONDSTURZ'], d: ['A moonbeam draws your foes in, then the moon falls on them', 'Ein Mondstrahl zieht Gegner an, dann stürzt der Mond auf sie'], t: 5.4 },
     juno: { n: ['ARROW STORM', 'PFEILSTURM'], d: ['She leaps up, arrows hit everyone. Steer to where she lands', 'Sie springt hoch, Pfeile treffen alle. Du lenkst, wo sie landet'], t: 4.2 },
     lux: { n: ['WILD HUNT', 'WILDE JAGD'], d: ['A herd of forest spirits tramples through the room', 'Eine Herde Waldgeister trampelt durch den Raum'], t: 4.6 },
-    brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Spins with Montu and draws everyone in, then the axe comes down', 'Wirbelt mit Montu, zieht alle heran, dann kracht die Axt nieder'], t: 4.4 },
+    brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Eats the dragon heart and turns into a dragon that swallows small foes', 'Isst das Drachenherz und wird zum Drachen, der Kleine verschlingt'], t: 5.6 },
   };
 const smashNeed = () => 900 * (DG ? fm() : 1);
 const ultOn = () => !!(ULT && ULT.P === P && ULT.t >= ULT_IN);
@@ -22500,7 +22571,8 @@ function ultStep(dt) {
   if (!ULT) return false;
   if (ULT.P !== P || dead) return (ULT = null), false;
   if (ULT.t < ULT_IN) {
-    if ((ULT.t += dt) < ULT_IN) return true;
+ 
+    if ((ULT.t += dt * (ULT.h == 'brutus' ? 0.6 : 1)) < ULT_IN) return true;
     shake = 7 * opt.shake;
     golemSmash();
     return false;
@@ -22681,7 +22753,7 @@ const ULT_END = {
  
 const ultPic = (rows, C, s) => ol(mk(Math.max(...rows.map((l) => l.length)) + 2, rows.length + 2, (x, r) => rows.forEach((l, j) => [...l].forEach((q, i) => C[q] && r(C[q], i + 1, j + 1, 1, 1)))));
 const ULT_IC = {
-  brutus: ultPic(['...ee.....oo...', '..esSS...oo....', '.esSSSS.oo.....', '.esSSSSoo...bb.', '.esSSSoo..bbmmb', '..esSoo..bmhmmb', '...eoo..bmhmmmb', '...oo...bmmmmb.', '..oo...wwbmmb..', '.oo...ww..bb...', 'oo...www.......', 'o....ww........', '...............', '...............'], { e: '#ffffff', s: '#c8d4e4', S: '#7c879a', o: '#c4943a', b: '#7a3a1c', m: '#d88a44', h: '#f4b868', w: '#ece0c8' }),
+brutus: ultPic(['....r..R.......', '....rr.R..r....', '..vv.rrRrr.vv..', '.vllv.rR.vvvvv.', 'vlllvvvvvvvvvd.', 'vllvvvvvvvvvdd.', 'vlvvvvvvvvvvdd.', 'vvvvvvvvvvvddd.', '.vvvvvvvvvddd..', '..vvvvvvvddd...', '...vvvvvddd.r..', '..R.vvdddd.rr..', '..RR..dd...r...', '...R...........'], { r: '#c8324a', R: '#7a1428', v: '#a040e0', l: '#e0a8ff', d: '#5a1c9a' }),
   kam: ultPic(['............ww.', '...........wrw.', '..........wrkr.', '...r.....wrkr..', '...rr...wrkr...', '..r.rr.wrkr....', '..rr..wrkr..r..', '...r.wrkr..rr..', '.g..wrkr..rr...', '.gg.rkr....r...', '..gggr.........', '..ggg..........', '.bb.ggg........', 'bb...gg........', 'b..............'], { w: '#ffe27a', r: '#ff5a3a', k: '#2a1020', g: '#d8a030', b: '#7a4a2a' }),
   qt: ultPic(['....vvvvv......', '..vvwwwwwvv....', '.vwwwlwwwwwv...', '.vwllwwwwlwv...', 'vwwllwwwwwwwv..', 'vwwwwwwllwwwv..', 'vwwwwwlllwwwv..', 'vwlwwwwllwwwv..', '.vwwwwwwwwwv...', '.vwwwlwwwwwv...', '..vvwwwwwvv..y.', '....vvvvv...y..', '..........y....', '.......y..yy...', '...........y...'], { v: '#8c5fd0', w: '#f0e4ff', l: '#c0a0e8', y: '#fff0a0' }),
   juno: ultPic(['w....w....w....', 'b....b....b....', 'bb...bb...bb...', '.b....b....b...', '.wb...wb...wb..', '..w....w....w..', '..w....w....w..', '..ww...ww...ww.', '...w....w....w.', '..sss..sss..sss', '...s....s....s.', '...............', '..g..g.........', '.ggggggg.g.g...', '..g..g..ggg....'], { w: '#f4f8ff', b: '#4a8cff', s: '#c8d0dc', g: '#3ccb6a' }),
@@ -22846,6 +22918,7 @@ const ultAway = () => ultOn() && ULT.h == 'juno' && ULT.k > 0.22 && ULT.k < ULT.
 const ultLift = () => (ultOn() && ULT.h == 'juno' ? Math.round((ULT.k < 0.22 ? ULT.k / 0.22 : Math.max(0, 1 - (ULT.k - ULT.m + 0.2) / 0.2)) * 210) : 0);
  
 function ultAura(im) {
+  if (draOn()) return draAura(im);
   if (!ultOn() || ULT.h != 'kam') return;
   const s = wutSil(im, '#ff3a30'), s2 = wutSil(im, '#ffb040'), a = g.globalAlpha, x = im.ox ? -im.ox : -29, y = im.ox ? 11 - im.height : -35;
   g.globalAlpha = 0.9;
@@ -22937,10 +23010,11 @@ function ultScene() {
       g.fillRect(Math.round(X), yy, l, i % 3 ? 2 : 3);
     }
     g.globalAlpha = 1;
-    const im = heroFrameFor(false, ULT.h), s = 1 - Math.pow(1 - Math.min(1, t / 0.26), 3), X = Math.round(-120 + 272 * s + t * 22);
-    const S = 5, by = Y + h + 62;
+    const dr = ULT.h == 'brutus' ? draScene(t) : null, im = dr ? dr[0] : heroFrameFor(false, ULT.h), s = 1 - Math.pow(1 - Math.min(1, t / 0.26), 3), X = Math.round(-120 + 272 * s + t * 22) - (dr && dr[2] ? 24 : 0);
+    const S = dr ? dr[1] : 5, by = Y + h + 62 + (dr ? dr[2] : 0);
     for (const [a, b] of [[-5, 0], [5, 0], [0, -5]]) heroAt(wutSil(im, C[0]), X + a, by + b, S, true);
     heroAt(im, X, by, S, true);
+    if (dr) draMist(X, y0 + 60, t);
     const s2 = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 0.12) / 0.26)), 3), tx = Math.round(W + 260 - 500 * s2 - t * 16) + 30;
     g.drawImage(ULT_IC[ULT.h], tx - 176, y0 + 40, ULT_IC[ULT.h].width * 3, ULT_IC[ULT.h].height * 3);
     T(tl(D.n), tx - 116, y0 + 70, 24, '#fff');
@@ -23233,11 +23307,11 @@ const uFast = (n) => [n, ['The ultimate fills 15% faster', 'Die Ultimate lädt 1
 const TREE_U = {
   brutus: [
     uFast(['Growling Belly', 'Knurrender Magen']),
-    [['Strong Pull', 'Starker Sog'], ['The whirl draws foes in 60% harder', 'Der Wirbel zieht Gegner 60 % stärker heran'], { ulPull: 0.6 }, 'mag', 1],
-    [['Great Whirl', 'Großer Wirbel'], ['The whirl reaches 25% further and hits 15% harder', 'Der Wirbel reicht 25 % weiter und trifft 15 % härter'], { ulArea: 0.25, smashD: 0.15 }, 'area', 2],
+    [['Strong Pull', 'Starker Sog'], ['His hunger draws foes in 60% harder', 'Sein Hunger zieht Gegner 60 % stärker heran'], { ulPull: 0.6 }, 'mag', 1],
+    [['Grown Dragon', 'Ausgewachsen'], ['Claws and breath reach 25% further and hit 15% harder', 'Klauen und Atem reichen 25 % weiter und treffen 15 % härter'], { ulArea: 0.25, smashD: 0.15 }, 'area', 2],
     uLong(['Long Feast', 'Langes Festmahl']),
     uHeal(['Fresh Meat', 'Frischfleisch']),
-    [['Dessert', 'Nachtisch'], ['The last blow is 40% bigger, hits 50% harder and leaves three roasts', 'Der letzte Schlag ist 40 % größer, trifft 50 % härter und lässt drei Braten liegen'], { ulEnd: 1 }, 'roast', 3],
+    [['Dessert', 'Nachtisch'], ['The belch at the end is 40% bigger, hits 50% harder and leaves three roasts', 'Der Rülpser am Ende ist 40 % größer, trifft 50 % härter und lässt drei Braten liegen'], { ulEnd: 1 }, 'roast', 3],
   ],
   kam: [
     uFast(['Prelude', 'Vorspiel']),
@@ -34161,6 +34235,7 @@ const BRUTUS_PAL = {"1": "#d880ff", "2": "#a040e0", "3": "#fff0ff", "4": "#e0bd8
 const BRUT_R = {"RU": ["RRRhRtRhtRhtRhqqq", "RRoTRtRqRtRqTOuqq", "RoBbOtRqRqRtObvuq", "obBbBORtRtRObBvvu", "oBbBbBOOOOObBbBvu", "uoBbBbBbObBbBbvOu", "ZuoOBbBoYoBbBOuuZ", "ZZzoOOOOOOOOOuZZZ", "zZcCcZCcccCZcCCZZ", "ZKYyKZyYYYZKYyKZZ", "ZKAYKZAYYAZKAAKZZ", "ZTtTtTSpSTtTtTTjZ", ".LzcCLTjLLTzLzLL.", "LzLzLzLZLLSptSLLL", ".TtTtTL.LtSpStSL.", ".LzLzL...LzSzLL..", ".tGtGd...GtGtGd..", "TgGgGtT..TtgGgGtj"],
   "AR": [".rRRq", "rRqRR", "RqRRq", "RRqRq", "qRRqq", ".bBBv", "bBbBv", "vBBvV", ".gGGd", "gGGdD", "GGddD", ".dD.."],
   "KE": ["..rRRq...", ".n6nnnN..", "n6nnnnNN.", "nnnnnNNm.", "nnnnNNNm.", ".nNNNNm..", "..NNmm...", "...Tj....", "...Tj...."],
+  "HERZ": ["...4.5...", "..2454.2.", ".21252222", "211222223", "212222233", ".22222233", "..222233.", "...2233..", "....3...."].map((v) => v.replace(/[45]/g, (c) => (c == "4" ? "P" : "%")).replace(/1/g, "1")),
   "AR_": ["qqqR.", "qqqqR", "qqqqq", "qqqqq", "qqqqq", "VvvB.", "VvBvB", "VVvvV", "DddG.", "fDddG", "fDDdd", "..fD."],
   "ARG": ["....rRRq", "...RqRRR", "...qRRqR", "...RRqRq", "....RRqq", ".gGgBbBV", "gGgGbBvV", "DdDdBvVZ", ".gGdvVZZ", "......ZZ"],
   "OHR": ["gG....", "GrGG..", ".drRGG", "..dRRd", "..oddd"],
@@ -34260,7 +34335,7 @@ function bwBrutus(D, q) {
     else if (!q.ke && !q.kr) put(R.AR_, 22, 22, lean, b);
   };
   if (q.es) {
-    if (q.es == 2) (put(R.KE, -6, 12, sh, b), put(R.AU, -3, 20, sh, b));
+    if (q.es == 2) (put(q.hz ? R.HERZ : R.KE, -6, 12, sh, b), put(R.AU, -3, 20, sh, b));
     else if (q.es != 3) put(R.AR, 0, 22, lean, b);
     if (q.es == 4) (put(R.KE_, 25, 12, sh, b), put(R.AU_, 22, 20, sh, b));
     else if (q.es != 5) put(R.AR_, 22, 22, lean, b);
@@ -34290,7 +34365,7 @@ function bwBrutus(D, q) {
  
   put(R.BART, 10, q.oh || q.wu ? 23 : 21, (y) => hx + (y > 24 ? Math.sign(q.hw) : 0), hy);
   if (q.ke == 2) (put(R.KE_, 11, 17, hx, hy), put(R.AD_, 17, 21, sh, b));
-  if (q.es == 3) (put(R.KE, 6, 17, hx, hy), put(R.AD, 0, 21, sh, b));
+  if (q.es == 3) (put(q.hz ? R.HERZ : R.KE, 6, 17, hx, hy), put(R.AD, 0, 21, sh, b));
   if (q.es == 5) (put(R.KE_, 11, 17, hx, hy), put(R.AD_, 17, 21, sh, b));
   if (q.tr || q.es) return;
   if (!hinten) axt();
@@ -34896,6 +34971,7 @@ function bwFrame0() {
     run = P.mv ? Math.floor((t + (P.rx || 0)) * sp) & 7 : -1,
     gl = P.over > 0 ? (t % 0.8 < 0.5 ? 1 : 0) : P.bat > 0.5 ? 1 : 0,
     gR = (fx) => (fx > 0 ? -1 : 1);
+  if (draOn()) return draFrame();
   if (BW.hit < 0.36) return [bwHaltung(ch, t, { run, dir: -1, act: 'treffer', p: BW.hit / 0.36, gl }), gR(P.fx)];
   if (ch == 'juno' && P.bk > 0) return [himg('juno', 'r', kst('idle', t)), gR(P.fx)];
   if (chgOn()) return [bwHaltung(ch, t, { run: Math.floor((t + (P.rx || 0)) * 12) & 7, dir: -1, act: '', p: 0, gl }), gR(P.fx)];
@@ -35127,6 +35203,7 @@ function brutQuake(x, y, k, d, src) {
   snd('quake_b', x, y);
 }
 function brutAxe(w) {
+  if (draOn()) return false; 
   const L = w.lv,
     rad = axeR(L) * areaMul() * (w.evo ? 1.3 : 1) * (1 + tk('wa_axe')),
     t = nearest(P.x, P.y, rad + 20);
@@ -35156,6 +35233,7 @@ function brutAxe(w) {
   return true;
 }
 function brutEye(w) {
+  if (draOn()) return false;
   const L = w.lv,
     reach = eyeL(L) * areaMul() * (1 + tk('wa_eye')) * (w.evo ? 1.8 : 1),
     t = nearest(P.x, P.y, reach);
@@ -35302,6 +35380,7 @@ function brutUpd(dt) {
   for (const w of P.wp) {
     if (w.id == 'axe' && w.sw && (w.sw.t -= dt) <= 0) w.sw = null;
     if (w.id != 'eye' || !(w.bm > 0)) continue;
+    if (draOn()) { w.bm = 0; continue; }
     w.bm -= dt;
     w.ba += w.bv * dt * 0.8;
     P.castT = Math.max(P.castT, 0.12);
@@ -35406,150 +35485,431 @@ function brutAir(ox, oy) {
   }
 }
  
-const BRUT_SPIN = new Map();
-function brutSpin(f, end) {
-  const k = f + '|' + (end ? 1 : 0);
-  if (BRUT_SPIN.has(k)) return BRUT_SPIN.get(k);
-  const Z = 172, im = mk(Z, Z, (x) => {
-    const C = ['#ffffff', '#dfe8f4', '#a8b4c6', '#c4943a', '#7a4a1c'];
-    for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
-      const dx = i - Z / 2 + 0.5, dy = (j - Z / 2 + 0.5) * 1.2, d = Math.hypot(dx, dy);
-      if (d < 30 || d > 84) continue;
-      let q = (Math.atan2(dy, dx) - (f * PI2) / 8) / PI2;
-      q = ((q % 1) + 1) % 1; 
-      const u = (q * 2) % 1, ro = 82 - (1 - u) * 5, ri = 84 - 44 * Math.pow(u, 1.5) * (q > 0.5 ? 1 : 0.6) + 3 * Math.sin(u * 19);
-      if (u < 0.25 || d > ro || d < ri) continue;
-      x.fillStyle = C[Math.min(4, Math.floor(((ro - d) / Math.max(1, ro - ri)) * 3 + (1 - u) * 2.6 + ((i + j) & 1) * 0.3))];
-      x.fillRect(i, j, 1, 1);
+const FO_P = { ...BRUTUS_PAL, 8: '#9a5cc4', 9: '#74409e', l: '#522a76', '+': '#341850', M: '#bd8ae0' };
+const FO = {
+  RUMPF: ['....GgGgGgGgGdGdD....', '..GgGgGttttttTGdGdD..', '.GgGgGtttttttTTdGdGD.', 'gGgGgT444444455jGdGdD', 'GgGgGttttttttTTTdGdGD', 'gGgGtttttttttTTTTdGdD', 'GgGGT4444444455jjdGdD', 'GgGttttttttttTTTTTdGD', '.gGT44444444455jjjdD.', '.OoXoOoYYaYYOoXoOuuU.', '.UOXuOuaYYYAuOXuOUUu.', '..BbBvBAAAAABvBvVVV..', '..bBvBBvBvBvVBvVV.V..', '...v.B..v.B..V.V.....'],
+  MAUL: ['....GgGgGgGgGdGdD....', '..GgGgGgGgGGGdGdGdD..', '.GgGkkkkkkkkkkkkGdGD.', 'gGgkwtkwtkwkwtkwtkGdD', 'GgkkwtkwtkwkwtkwtkkGD', 'gGkP%kt%%%%%%kt%%%kdD', 'GgkPPPP%PPP%PPP%%%kdD', 'GgkkeePPPePPPPP%%kkGD', '.gGkktkPPPPkPPktkkdD.', '.GgGkwtkkwtkkwtkkGdD.', '..GgGkkkkkkkkkkkGdD..', '.OoXoOoYYaYYOoXoOuuU.', '..BbBvBAAAAABvBvVVV..', '...v.BBvBvBv.V.V.....'],
+  BEIN: ['.GgGGdD.', 'gGgGGdGD', 'GgGGdGdD', '.GgGdGd.', 'gGgGGdGd', 'GgGGGGdd', 'wTwTwTwj'],
+  ARM: ['..rRRq..', '.rRqRRq.', 'rRqRRqRq', 'qRRqRqqq', '.gGgGGd.', 'gGgGGdD.', 'GgGGdGD.', 'gGgGGdD.', 'GgGGGGdD', 'gGGGgGdD', '.GgGGdD.', '.w.w.wi.', '.i.i.i..'],
+  HOCH: ['w.w.w...', 'iwiwi...', 'gGgGG...', 'GgGGdD..', 'gGgGdD..', '.GgGGd..', '.gGgGdD.', '..GgrRRq', '..rRqRRq', '..RqRRqq', '...qRqq.'],
+  HORN: ['w.......', 'wi......', 'iw......', '.iI.....', '.jiI....', '.iiIj...', '..jiIj..', '..iiIIj.', '...jjIIj', '...iiIIj', '....jjjj'],
+  SCHNAUZE: ['...dGgGgGGGd...', '..GgGgGgGGGdD..', '.GgkkgGgGGkkdD.', '.gGkGgGgGGGkGD.', 'GgGgGgGgGGGdGdD', 'GkkkkkkkkkkkkdD', 'kwtkwtkwkwtkwtk', '.ktk.ktkkt.kkk.', '.dGGgGGGGGdGdD.', '..dGGGGGGGdDD..'],
+ 
+  HAUBE: ['.......8M8M898.......', '.....8M8M8M89899.....', '...M8M8M8M8M898999...', '..M8M8M8M8M8M898999..', '.8Myyk8M8M8M898yYk9l.', '.M8yka8M8M8M898Yka9l.', '8M8kkk8M8M8M898kkk99l', 'M8M8M8M8M8M898989999l', '8M8M8M8M8M8M89899999l', 'M8Mkkkkkkkkkkkkkkk99l', '8M8wtkwtkkkkkwtkwt9ll', 'M8.wt.wt.....wt.wt.9l', '8..t...t.....t...t..l'],
+  KIEFER: ['8..t..t.....t..t...l', 'M8.wt.wt...wt.wt..9l', '8M8M8M8M8M8989899ll.', '.8M8M8M8M898989lll..', '...8989898999lll....'],
+};
+const FO_D = { g: 'G', G: 'd', d: 'D', D: 'f', r: 'R', R: 'q', q: 'U', w: 'i', i: 'I', I: 'j', t: 'T', T: 'j', 8: '9', M: '8', 9: 'l', l: '+', b: 'B', B: 'v', v: 'V' },
+  FO_L = { g: 'M', G: '8', d: '9', D: 'l', f: '+' };
+const foSp = (R, D = FO_D) => R.map((r) => [...r].reverse().map((c) => D[c] || c).join(''));
+const foFarbe = (R, D, a = 0, e = 99) => R.map((r) => [...r].map((c, i) => (i >= a && i <= e ? D[c] || c : c)).join(''));
+function foGrid() {
+  const W = 72, H = 60, G = Array.from({ length: H }, () => new Array(W).fill(0)), S = {
+    G, set: (x, y, c) => ((x = Math.round(x)), (y = Math.round(y)), x > 0 && y > 0 && x < W - 1 && y < H - 1 && (G[y][x] = c)),
+    put: (R, x, y) => R.forEach((r, j) => [...r].forEach((c, i) => c != '.' && S.set(x + i, y + j, c))),
+    ton: (C, s, x, y) => C[Math.max(0, Math.min(C.length - 1, Math.floor(s * C.length + ((x + y) & 1 ? 0.3 : -0.3))))],
+    limb: (x0, y0, x1, y1, r0, r1, C, d = 0) => {
+      const n = Math.max(1, (x1 - x0) ** 2 + (y1 - y0) ** 2);
+      for (let y = Math.floor(Math.min(y0, y1) - 6); y < Math.max(y0, y1) + 6; y++) for (let x = Math.floor(Math.min(x0, x1) - 6); x < Math.max(x0, x1) + 6; x++) {
+        const u = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / n)), dx = x - x0 - (x1 - x0) * u, dy = y - y0 - (y1 - y0) * u, r = r0 + (r1 - r0) * u;
+        if (Math.hypot(dx, dy) <= r) S.set(x, y, S.ton(C, 0.5 + ((dx + dy) / r) * 0.33 + d, x, y));
+      }
+    },
+ 
+    poly: (Q, C, s) => {
+      const ys = Q.map((q) => q[1]);
+      for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = 0; x < W; x++) {
+        let k = 0;
+        for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = Q[i], [c, d] = Q[j]; if (b > y + 0.01 != d > y + 0.01 && x < ((c - a) * (y + 0.01 - b)) / (d - b) + a) k = !k; }
+        if (k) S.set(x, y, S.ton(C, s(x, y), x, y));
+      }
+    },
+  };
+  return S;
+}
+ 
+function foFluegel(S, m, k, x, y, C, B) {
+  const F = { hoch: [[14, -22], [22, -6], [17, 4], [9, 9]], breit: [[17, -14], [24, 2], [16, 9], [8, 12]], tief: [[20, -5], [25, 10], [17, 14], [9, 14]] }[k], p = (q) => [x + m * q[0], y + q[1]], mi = (a, b, z) => [(a[0] + b[0]) / 2 + (0 - (a[0] + b[0]) / 2) * z, (a[1] + b[1]) / 2 + (-2 - (a[1] + b[1]) / 2) * z];
+  const E = [F[0], mi(F[0], F[1], 0.14), F[1], mi(F[1], F[2], 0.3), F[2], mi(F[2], F[3], 0.3), F[3]];
+  S.poly([[x, y - 3], ...E.map(p), [x, y + 6]], C, (X, Y) => 0.2 + (m > 0 ? 0.3 : 0) + (Math.abs(X - x) < 9 ? 0.28 : 0) + ((Y - y + 20) / 60) * 0.5);
+ 
+  const o = p(F[0]), v = p(F[1]);
+  for (let i = 0; i < 9; i++) if (i % 3 != 2) S.set(x + (v[0] - x) * (0.45 + i * 0.05), y - 5 + (v[1] - y + 1) * (0.45 + i * 0.05), m > 0 ? '9' : 'M');
+  for (let i = 0; i < 7; i++) S.set(o[0] + (v[0] - o[0]) * (i / 8) - m * 2, o[1] + 4 + (v[1] - o[1]) * (i / 8), m > 0 ? '9' : 'M');
+  for (const [i, j] of [[0, 0], [0, 1], [-m, 1], [-m, 2]]) { const X = Math.round(v[0] - m * 4 + i), Y = Math.round(v[1] + 3 + j); if (S.G[Y]) S.G[Y][X] = 0; }
+  for (const q of [F[1], F[2]]) S.limb(x, y - 1, ...p(q), 0.7, 0.6, [m > 0 ? 'l' : '9'], 0);
+  S.limb(x, y, ...p(F[0]), 1.8, 1.2, B, m > 0 ? 0.25 : 0);
+  S.set(p(F[0])[0], p(F[0])[1] - 2, 'w'), S.set(p(F[0])[0], p(F[0])[1] - 1, 'i'), S.set(p(F[0])[0] + m, p(F[0])[1] - 3, 'w');
+}
+function foSchwanz(S, x, y, C, k = 0, z = 0) {
+  let X = x, Y = y;
+  [[4, 1], [4, 0.6], [4, -0.6], [3, -2], [1.6, -3], [0.4, -3]].forEach(([a, b], i) => (S.limb(X, Y, X + a, Y + b, 3.6 - i * 0.45, 3.2 - i * 0.45, C, 0.12), (X += a), (Y += b - (i > 1 ? k * 0.3 : 0))));
+ 
+  for (const [i, j] of [[4, -4], [8, -3], [12, -4]]) S.set(x + i, y + j, 'M'), S.set(x + i, y + j + 1, '8'), S.set(x + i + 1, y + j + 1, '9');
+  S.put(z ? ['a..', '.a.', 'ry.', 'ryr', 'RrR'] : ['.a.', '.r.', 'ryr', 'rar', 'RrR'], X - 1, Y - 5);
+}
+const DRA_ = new Map(),
+  GRN = ['g', 'G', 'd', 'D'], VIO = ['M', '8', '9', 'l'], VIOd = ['8', '9', 'l', '+'];
+ 
+Object.assign(FO, {
+ 
+  RUMPF: ['....GgGgGgGgGdGdD....', '..GgGgtttttttTdGdGD..', '.gGdGtttttttttTdGdDD.', 'gGdGgT444444455jDdGdD', 'GdGgGtttttttttTTdDdGD', 'gGgdGtttttttttTTdGdDf', 'GgdGT44444444455jDdGD', 'gdGgttttttttttTTTTdDf', '.gGdT44444444455jjdD.', '.OYYOoOYYYYYOoOYYuuU.', '.UYAuOuAYYYAuOuYAUUU.', '..BbBvBAAAAABvBvVVV..', '..cBvBBvBcBvVBvVV.V..', '...v.B..vZB..V.V.....'],
+  BEIN: ['.GgGGdD.', 'gGdgGdGD', 'GdGGgdDD', '.GgdGgD.', 'gGdgGdGd', 'GgGGgGdd', 'wGwGwGwd', 'i.i.i.i.'],
+ 
+  ARM: ['.w..w...', '.irrRq..', 'rRqRRqR.', 'RqRRqRqq', 'qRrRqqqU', '.gGgGGd.', 'gGdgGdD.', 'GdGGgdD.', 'gGgdGGdD', 'GgGGgGdD', '.GgGGdD.', '.w.w.wi.', '.i.i.i..', '.I.I.I..'],
+  HOCH: ['w..w..w.', 'w..w..w.', 'iw.iw.i.', '.gGgGgG.', '.GgGGdD.', '.gGdgGD.', '..GdGgd.', '.wgGgGdD', '.irRrRRq', '..RqRRqR', '..qRRqqU', '...qRqq.'],
+ 
+  HORN: ['w.......', 'wi......', 'iwj.....', '.wi.....', '.jiI....', '.iwIj...', '..ijIj..', '..wiIIj.', '...oOOuj', '...yoOOu', '....jjjj'],
+ 
+  SCHNAUZE: ['...dGgGgGGGd...', '..GgdGgGdGGdD..', '.GgkkgGgGGkkdD.', '.gGkGgdGdGGkGD.', 'GgGgGgGgGGGdGdD', 'wkkkkkkkkkkkkwD', 'wwkwtkwkwtkwkww', 'kikt.tkkt.tkkik', '.dGGgGGGGGdGdD.', '..dGdGGGdGdDD..'],
+ 
+  OFFEN: ['...dGgGgGGGd...', '..GgdGgGdGGdD..', '.GgkkgGgGGkkdD.', '.gGkGgdGdGGkGD.', 'GgGgGgGgGGGdGdD', 'GkkkkkkkkkkkkdD', 'kwtkwtkwkwtkwtk', 'kt%kt%%k%%kt%tk', 'k%%PPPPPPPPP%%k', 'k%PPeePPPPPPP%k', 'k%PeePPPPPPPP%k', 'kkwPPPPPPPPPwkk', '.gkwtkwtkwtkkD.', '.GgGgGGGGGdGdD.', '..dGGGGGGGdDD..'],
+ 
+  VORN: ['.rRwq.........', 'rRqRRqgGg.....', 'RqRRqGgGGGgwwi', 'qRRqgGgGGGG...', '.qqGgGgGGGdwwi', '...GgGGGdGd...', '....dGdGdDdwwi', '......dDdD....'],
+});
+ 
+function draPic(row, f, w, h, z) {
+  const key = row + '|' + f + '|' + w + '|' + (h | 0) + (z | 0);
+  if (DRA_.has(key)) return DRA_.get(key);
+  const S = foGrid(), run = row == 'run', a = run ? (f / 8) * PI2 : 0, R = Math.round;
+  const b = run ? -R(Math.abs(Math.sin(a)) * 2) : row == 'idle' ? f : row == 'claw' ? (f ? 2 : -1) : row == 'breath' ? 1 : row == 'bite' ? 2 : 0;
+  const ln = run ? -2 : row == 'claw' ? (f ? -3 : 1) : row == 'bite' ? -3 : row == 'breath' ? -1 : 0, hx = ln + (run ? 0 : row == 'bite' ? -1 : 0), hd = b + (run ? R(Math.cos(a * 2) * 0.6) : row == 'roar' ? -1 : row == 'bite' ? 1 : 0), sh = R(ln * 0.6);
+  const auf = row == 'breath' || row == 'roar' || row == 'bite';
+  const F = [['hoch', 35], ['breit', 37], ['tief', 38]][w];
+  foFluegel(S, -1, F[0], 27 + sh, F[1] + b, VIO, GRN), foFluegel(S, 1, F[0], 44 + sh, F[1] + b, VIOd, ['G', 'd', 'D']);
+ 
+  foSchwanz(S, 43, 51, GRN, run ? Math.sin(a) * 2 : row == 'claw' ? (f ? 3 : -2) : row == 'idle' ? f : 1, h);
+ 
+  const bein = (x, k, Q) => {
+    const p = a + (k ? Math.PI : 0), dx = run ? R(Math.cos(p) * 4) : 0, up = run ? R(Math.max(0, Math.sin(p)) * 4) : 0;
+    S.put(Q.slice(0, 3), x + R(dx * 0.4), 50 + (up > 1 ? -1 : 0)), S.put(Q.slice(3), x + dx, 53 - up);
+  };
+  bein(37, 1, foSp(FO.BEIN)), bein(26, 0, FO.BEIN);
+  const arm = (k, up, sw) => {
+    const Q = up == 1 ? FO.HOCH : FO.ARM, x = k ? (up == 1 ? 44 : 44) : up == 1 ? 19 : 19, y = up == 1 ? 27 : 34;
+    const P0 = k ? foSp(Q) : Q;
+    if (up == 1 || !sw) return S.put(P0, x + sh, y + b);
+    S.put(P0.slice(0, 6), x + sh, y + b), S.put(P0.slice(6, 9), x + sh + R(sw * 0.5), y + 6 + b), S.put(P0.slice(9), x + sh + sw, y + 9 + b);
+  };
+  arm(1, row == 'roar' ? 1 : 0, run ? R(Math.sin(a) * 3) : 0);
+  S.put(FO.RUMPF, 25 + sh, 37 + b);
+ 
+  S.put(h ? ['8...8...8', '.8.8M8.8.', '..8M3M8..', '88M333M89', '..8M3M8..', '.8.8M8.9.', '8...8...9'] : ['....8....', '.8..M..8.', '...8M8...', '.88M3M89.', '...8M8...', '.8..8..9.'], 31 + sh, 40 + b);
+ 
+  if (b < 0) S.put(FO.RUMPF.slice(11, 13), 25, 49);
+  if (row == 'claw' && f) S.put(FO.VORN.map((r) => [...r].reverse().join('')), 12 + sh, 37 + b);
+  else arm(0, row == 'roar' || row == 'claw' ? 1 : 0, run ? -R(Math.sin(a) * 3) : 0);
+  const y = hd;
+  S.put(FO.HORN, 22 + hx, 8 + y), S.put(foSp(FO.HORN), 41 + hx, 8 + y);
+  S.put(BRUT_R.OHR, 21 + hx, 24 + y), S.put(BRUT_R.OHR_, 44 + hx, 24 + y);
+  S.put(BRUT_R.KO.wut, 27 + hx, 17 + y);
+  S.put(auf ? FO.OFFEN : FO.SCHNAUZE, 28 + hx, (auf ? 25 : 27) + y);
+  if (auf) S.put(BRUT_R.KO.wut.slice(4, 10), 27 + hx, 20 + y);
+  S.put(BRUT_R.HAAR, 31 + hx, 11 + y);
+  for (const [i, j] of [[28, 23], [28, 25], [29, 21], [30, 19], [40, 19], [41, 21], [42, 23], [42, 25]]) S.set(i + hx, j + y, i < 35 ? 'M' : '8'), S.set(i + 1 + hx, j + y, i < 35 ? '9' : 'l');
+ 
+  S.put(BRUT_R.BART.slice(0, auf ? 3 : 4), 32 + hx, (auf ? 39 : 36) + y);
+  if (z) S.put(['kkkkkk', 'GdGGdG'], 32 + hx, 23 + y), S.put(['GgGdGg'], 32 + hx, 22 + y);
+  const G = S.G, on = (i, j) => G[j] && G[j][i], im = mk(72, 60, (x) => {
+    for (let j = 0; j < 60; j++) for (let i = 0; i < 72; i++) {
+      const c = G[j][i];
+      if (c) (x.fillStyle = FO_P[c]), x.fillRect(i, j, 1, 1);
+      else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) (x.fillStyle = '#0d0a1a'), x.fillRect(i, j, 1, 1);
     }
   });
-  const r = ol(im);
-  BRUT_SPIN.set(k, r);
-  return r;
+  im.ox = 35;
+  DRA_.set(key, im);
+  return im;
 }
+ 
+ 
+const DRU = { claw: 0.36, breath: 0.8, eat: 0.25, most: 2.5 };
+const draOn = () => !!(ULT && ULT.P === P && ULT.h == 'brutus' && ULT.t >= ULT_IN);
+const DRA_HEART = ol(mk(15, 15, (x, r) => {
+  ['....4..5.......', '....44.5..4....', '..22.44544.22..', '.2112.45.22222.', '21112222222223.', '21122222222233.', '21222222222233.', '22222222222333.', '.222222222333..', '..2222222333...', '...22222333.4..', '..5.223333.44..', '..55..33...4...', '...5...........'].forEach((q, j) =>
+    [...q].forEach((c, i) => c != '.' && r({ 1: '#e0a8ff', 2: '#a040e0', 3: '#5a1c9a', 4: '#c8324a', 5: '#7a1428' }[c], i, j, 1, 1)));
+}));
+ 
+function draFrame() {
+  const U = ULT, A = U.A, t = P.t, w = [0, 1, 2, 1][((t * (P.mv ? 9 : 5)) | 0) & 3];
+  const h = (t * 2.4) % 1 < 0.35 ? 1 : 0, z = t % 2.7 > 2.55 ? 1 : 0;
+  const s = A ? (A.dx >= 0 ? -1 : 1) : P.fx > 0 ? -1 : 1;
+  if (U.m - U.k < 0.4 || U.k < 0.25) return [draPic('roar', 0, 0, h, 0), s];
+  if (U.bite > 0) return [draPic('bite', 0, 1, h, 0), s];
+  if (A && A.k == 'claw') return [draPic('claw', A.t < 0.13 ? 0 : 1, A.t < 0.13 ? 0 : 2, h, 0), s];
+  if (A && A.k == 'breath') return [draPic('breath', 0, ((t * 7) | 0) & 1, h, 0), s];
+  if (P.mv) return [draPic('run', ((t + (P.rx || 0)) * 13) & 7, w, h, z), s];
+  return [draPic('idle', ((t * 3) | 0) & 1, ((t * 2.2) | 0) & 1, h, z), s];
+}
+ 
+const draMouth = () => [P.x, P.y - 15 + (ULT.A && ULT.A.k == 'breath' ? 1 : 0)];
 function brutUlt(U, dt) {
   P.inv = Math.max(P.inv, 0.12);
-  const ar = 1 + tk('ulArea'), pull = 175 * (1 + tk('ulPull') * 0.4);
-  for (const q of ultFoes()) {
+  const ar = 1 + tk('ulArea'), pull = 170 * (1 + tk('ulPull') * 0.4), F = ultFoes(), mouth = draMouth();
+  U.bite = Math.max(0, (U.bite || 0) - dt);
+  let near = null, nd = 1e9;
+  for (const q of F) {
+    const dx = P.x - q.x, dy = P.y - q.y, d = Math.hypot(dx, dy) || 1;
+    if (d < nd) (nd = d), (near = q);
     if (q.boss) continue;
-    const dx = P.x - q.x, dy = P.y - q.y, d = Math.hypot(dx, dy);
-    if (d < 30 || d > pull) continue;
-    const v = (1 - d / (pull + 30)) * (q.mini ? 50 : 135) * (1 + tk('ulPull')) * dt;
-    moveBox(q, (dx / d) * v, (dy / d) * v, q.foot, bodyW(q), q.fly ? 'f' : 'w');
+ 
+    if (d > 34 && d < pull) {
+      const v = (1 - d / (pull + 30)) * (q.mini ? 45 : 120) * (1 + tk('ulPull')) * dt;
+      moveBox(q, (dx / d) * v, (dy / d) * v, q.foot, bodyW(q), q.fly ? 'f' : 'w');
+    }
+    if (q.mini || q.elite || d > 60 * ar + q.r || q.hp > Math.max(q.mhp * 0.4, ultDmg(0.5))) continue;
+    const im = mxImg(q), G = im && { im, x: q.x, y: q.y, z: q.sc || 1, t: 0, m: 0.24 };
+    hitE(q, (q.hp * 1.1 + 2) / Math.max(0.5, dmgMul() * tkDmg(q, 'smash')), 'smash', 0, 0);
+    if (!q.dy) continue;
+    ultFell(q);
+    q.a = 0;
+    if (G) U.L.push(G);
+    U.bite = 0.2;
+    U.ate = (U.ate || 0) + 1;
+    if ((U.got || 0) < DRU.most && P.hp < P.max) {
+      const v = healAmt(DRU.eat);
+      U.got = (U.got || 0) + v;
+      P.hp = Math.min(P.max, P.hp + v);
+      num(P.x, P.y - 44, v >= 0.5 ? '+½' : '+¼', HK.brutus[2]);
+    }
+    snd('draEat', q.x, q.y);
   }
-  if ((U.nx -= dt) > 0) return;
-  U.nx = 0.26;
+  ultSweep(P.x, P.y - 6, 40 * ar);
+  if (R() < dt * 20) bwBit('funke', P.x + (bwZ() - 0.5) * 46, P.y + 4, { vx: 0, vy: -28 - bwZ() * 30, l: 0.8, c: bwZ() < 0.6 ? '#a040e0' : '#e0a8ff', s: 1 + ((bwZ() * 2) | 0) });
+  const A = U.A;
+  if (A) {
+    A.t += dt;
+    if (A.k == 'claw' && !A.hit && A.t >= 0.13) {
+      A.hit = 1;
+      const r = 88 * ar;
+      for (const q of F) {
+        const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy) || 1;
+        if (q.a && !q.dy && d < r + q.r && (d < 34 + q.r || (dx * A.dx + dy * A.dy) / d > 0.2)) ultHit(q, 0.48, dx / d, dy / d, 70);
+      }
+      breakNear(P.x + A.dx * 30, P.y + A.dy * 30, 50 * ar);
+      shake = Math.max(shake, 2.5 * opt.shake);
+      snd('draClaw', null, null, 1, 0.9 + 0.1 * (U.n % 3));
+    }
+    if (A.k == 'breath' && A.t > 0.12 && (A.nx -= dt) <= 0) {
+      A.nx = 0.1;
+      const r = 185 * ar;
+      if (near) {
+ 
+        const l = Math.hypot(near.x - P.x, near.y - P.y) || 1, x = A.dx + ((near.x - P.x) / l) * 0.35, y = A.dy + ((near.y - P.y) / l) * 0.35, n = Math.hypot(x, y) || 1;
+        (A.dx = x / n), (A.dy = y / n);
+      }
+      for (const q of F) {
+        const dx = q.x - P.x, dy = q.y - P.y, u = dx * A.dx + dy * A.dy, v = Math.abs(dy * A.dx - dx * A.dy);
+        if (q.a && !q.dy && u > -6 && u < r + q.r && v < 14 + u * 0.24 + q.r) ultHit(q, 0.2, A.dx, A.dy, 24), (q.sl = Math.max(q.sl || 0, 0.8));
+      }
+      for (let u = 40; u < r; u += 40) ultSweep(P.x + A.dx * u, P.y + A.dy * u, 24 + u * 0.12);
+      breakNear(P.x + A.dx * 60, P.y + A.dy * 60, 34);
+    }
+    if (A.t < A.m) return;
+    U.A = null;
+  }
+  if (!near || nd > 230 || U.m - U.k < 0.45 || U.k < 0.2) return;
   U.n = (U.n | 0) + 1;
-  for (const q of ultFoes()) {
-    const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy) || 1;
-    if (d < 76 * ar + q.r) ultHit(q, 0.23, dx / d, dy / d, 40);
-  }
-  ultSweep(P.x, P.y, 80 * ar);
-  breakNear(P.x, P.y, 70 * ar);
-  shake = Math.max(shake, 2 * opt.shake);
-  snd('ult_sw', null, null, 1, U.n & 1 ? 0.8 : 0.9);
+  const k = U.n % 3 == 0 ? 'breath' : 'claw';
+  if (k == 'claw' && nd > 100 * ar) return void (U.n % 3 == 1 && nd < 190 * ar ? (U.n = 2) : U.n--);
+  U.A = { k, t: 0, m: DRU[k], nx: 0, dx: (near.x - P.x) / nd, dy: (near.y - P.y) / nd };
+  if (k == 'breath') snd('draBreath');
 }
 function brutUltEnd() {
   const e = tk('ulEnd');
-  ultBlast(P.x, P.y + 6, e ? 140 : 100, e ? 1.9 : 1.25, 300);
+  ultBlast(P.x, P.y + 6, e ? 150 : 110, e ? 1.9 : 1.25, 320);
+  snd('draEnd');
+  P.satT = Math.max(P.satT || 0, BRF.sat);
+  for (let i = 0; i < (opt.calm ? 10 : 26); i++) bwBit('funke', P.x + (bwZ() - 0.5) * 50, P.y - bwZ() * 50, { vx: (bwZ() - 0.5) * 90, vy: -10 - bwZ() * 50, g: 30, l: 0.9, c: ['#a040e0', '#e0a8ff', '#68773b', '#4a226c'][i & 3], s: 1 + (i % 3) });
   if (e) for (let i = 0; i < 3; i++) drop(P.x + (i - 1) * 26, P.y + (i == 1 ? 24 : 12), 'roast');
 }
-function brutUltOver(ox, oy) {
-  const z = 1 + tk('ulArea'), im = brutSpin((P.t * 26) & 7, 0), w = Math.round(im.width * z), h = Math.round(im.height * z);
-  g.globalAlpha = 0.92 * fxA();
-  g.drawImage(im, Math.round(P.x - ox + W / 2 - w / 2), Math.round(P.y - 4 - oy + H / 2 - h / 2), w, h);
+ 
+const DRA_S = new WeakMap();
+function draAura(im) {
+  if (!draOn()) return;
+  if (!DRA_S.has(im)) DRA_S.set(im, [tint(im, '#8a3ad0'), tint(im, '#d49aff')]);
+  const [a, b] = DRA_S.get(im), z = ((P.t * 8) | 0) & 1 ? 3 : 2;
+  g.globalAlpha = 0.6;
+  for (const [i, j] of [[-z, 0], [z, 0], [0, -z]]) g.drawImage(a, i - im.ox, j + 11 - im.height);
+  g.globalAlpha = 0.9;
+  for (const [i, j] of [[-1, 0], [1, 0], [0, -1]]) g.drawImage(b, i - im.ox, j + 11 - im.height);
   g.globalAlpha = 1;
 }
+function brutUltOver(ox, oy) {
+  const U = ULT, A = U.A, z = 1 + tk('ulArea'), sx = (x) => Math.round(x - ox + W / 2), sy = (y) => Math.round(y - oy + H / 2), M = draMouth();
+ 
+  for (const q of U.L) {
+    const u = q.t / q.m, k = u * u, s = q.z * (1 - 0.8 * k), x = q.x + (M[0] - q.x) * k, y = q.y + (M[1] - q.y) * k - Math.sin(u * Math.PI) * 14, w = Math.max(2, Math.round(q.im.width * s)), h = Math.max(2, Math.round(q.im.height * s));
+    g.drawImage(q.im, sx(x) - (w >> 1), sy(y) - (h >> 1), w, h);
+  }
+ 
+  g.globalAlpha = 0.7 * fxA();
+  for (let i = 0; i < (lowLv() > 1 ? 8 : 18); i++) {
+    const u = (P.t * 0.9 + i * 0.618) % 1, a = i * 2.4 + u * 1.3, r = 26 + (1 - u) * 110;
+    g.fillStyle = i % 3 ? '#8a3ad0' : '#e0a8ff';
+    g.fillRect(sx(P.x + Math.cos(a) * r), sy(P.y + 4 + Math.sin(a) * r * 0.7), u > 0.6 ? 2 : 3, u > 0.6 ? 2 : 1);
+  }
+  g.globalAlpha = 1;
+  if (!A) return;
+  if (A.k == 'claw' && A.t >= 0.11 && A.t < 0.32) {
+ 
+    const u = (A.t - 0.11) / 0.21, a0 = Math.atan2(A.dy, A.dx), d = U.n & 1 ? 1 : -1, hd = Math.min(1, u * 2.6), tl0 = Math.max(0, u * 1.7 - 0.7);
+    for (let c = 0; c < 3; c++) {
+      const r = (52 + c * 16) * z;
+      for (let k = tl0; k <= hd; k += 0.022) {
+        const a = a0 + d * (k * 2.2 - 1.1), th = Math.sin(Math.min(1, k + 0.02) * Math.PI) * 5 * (1 - u * 0.5), x = sx(P.x + Math.cos(a) * r), y = sy(P.y - 6 + Math.sin(a) * r * 0.85);
+        const q = Math.max(1, Math.round(th));
+        g.fillStyle = '#2a0e40', g.fillRect(x - q - 1, y - q - 1, 2 * q + 2, 2 * q + 2);
+        g.fillStyle = k > hd - 0.3 ? '#f4dcff' : k > hd - 0.6 ? '#c070ff' : '#8a3ad0', g.fillRect(x - q, y - q, 2 * q, 2 * q);
+      }
+    }
+  }
+  if (A.k == 'breath' && A.t > 0.1) {
+ 
+    const len = 185 * z * Math.min(1, (A.t - 0.1) * 6), fade = Math.min(1, (A.m - A.t) * 7), n = lowLv() > 1 ? 34 : 70, dx = P.x + A.dx * 185 * z - M[0], dy = P.y + A.dy * 185 * z - M[1], l = Math.hypot(dx, dy) || 1, c = dx / l, s = dy / l;
+    for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) {
+      const u = (P.t * 2.6 + i / n) % 1, r = u * len, w = 3 + r * 0.2, o = Math.sin(i * 2.4 + P.t * 7) * w, q = Math.max(1, Math.round((2.5 + u * 6) * (0.6 + 0.4 * ((i * 7) % 5) / 4) * fade)), x = sx(M[0] + c * r - s * o), y = sy(M[1] + s * r + c * o);
+      if (!p) g.fillStyle = '#1a0628', g.fillRect(x - q - 1, y - q - 1, 2 * q + 2, 2 * q + 2);
+      else (g.fillStyle = i % 5 == 0 ? '#f0d0ff' : i % 2 ? '#8a3ad0' : '#56207e'), g.fillRect(x - q + 1, y - q + 1, i % 5 ? 2 * q - 2 : q, i % 5 ? 2 * q - 2 : q);
+    }
+  }
+}
+ 
+function draScene(t) {
+  const u = t / ULT_IN;
+  if (u < 0.3) return [bwBild('brutus', { es: 2, hz: 1, oh: 1 }), 5, 0];
+  if (u < 0.56) return [bwBild('brutus', { es: 3, hz: 1, bl: 1, b: ((t * 14) | 0) & 1, hd: ((t * 14) | 0) & 1 }), 5, 0];
+  if (u < 0.68) return [bwBild('brutus', { es: 1, big: 1, wu: 0, hx: ((t * 30) | 0) & 1 ? 1 : -1 }), 5, 0];
+  return [draPic('roar', 0, ((t * 9) | 0) & 1), 4, 4];
+}
+function draMist(X, Y, t) {
+  const u = t / ULT_IN, m = u < 0.5 ? 0 : u < 0.68 ? (u - 0.5) / 0.18 : Math.max(0, 1 - (u - 0.68) / 0.3);
+  if (m > 0) for (let i = 0; i < 46; i++) {
+    const k = (i * 0.618 + t * (0.5 + (i % 5) * 0.12)) % 1, a = i * 2.39, x = Math.round(X + Math.cos(a) * (30 + (i % 7) * 14)), y = Math.round(Y + 60 - k * 170), r = Math.round((8 + (i % 4) * 5) * m);
+    g.globalAlpha = m * (0.8 - 0.5 * k);
+    g.fillStyle = i % 4 ? (i & 1 ? '#3a1454' : '#56207e') : '#a040e0';
+    for (let j = -r; j <= r; j += 4) { const w = Math.round(Math.sqrt(r * r - j * j) / 4) * 4; g.fillRect(x - w, y + j, w * 2, 4); }
+  }
+  g.globalAlpha = 1;
+}
+Object.assign(SD, {
+  ult_brutus: [['s', 62, 46, 0.12, 0.55], ['s', 56, 42, 0.12, 0.45, 0.16], ['n', 1400, 500, 0.08, 0.3, 0.42], ['n', 900, 300, 0.1, 0.3, 0.6], ['s', 62, 46, 0.12, 0.5, 0.8], ['s', 90, 210, 0.3, 0.26, 0.95, 0.03], ['s', 210, 55, 0.6, 0.34, 1.15, 0.03], ['n', 320, 1100, 0.7, 0.24, 1, 0.08]],
+  draClaw: [['n', 700, 3200, 0.14, 0.42, 0, 0.02], ['n', 2600, 1200, 0.1, 0.16, 0.05], ['s', 150, 64, 0.14, 0.24, 0.02]],
+  draEat: [['n', 1500, 420, 0.07, 0.34], ['s', 210, 90, 0.1, 0.26, 0.05], ['n', 700, 240, 0.09, 0.22, 0.11]],
+  draBreath: [['n', 260, 900, 0.8, 0.36, 0, 0.1, 0.2, 'lowpass'], ['w', 70, 46, 0.8, 0.14, 0, 0.08, 0.2], ['n', 1800, 700, 0.7, 0.1, 0.05, 0.1]],
+  draEnd: [['w', 92, 48, 0.55, 0.26, 0.04, 0.03, 0.15], ['w', 130, 60, 0.5, 0.12, 0.08, 0.04, 0.15], ['n', 420, 160, 0.5, 0.3, 0.04, 0.03, 0.1, 'lowpass']],
+});
 const BRUT_ROAST = ol(mk(16, 13, (x, r) => {
  
   r('#7a3a1c', 1, 4, 10, 7), r('#7a3a1c', 2, 3, 8, 9), r('#b0602c', 2, 4, 8, 6), r('#d88a44', 3, 4, 5, 3), r('#f4b868', 4, 4, 2, 1), r('#8a4520', 8, 8, 2, 2), r('#8a4520', 4, 9, 3, 1);
   r('#ece0c8', 11, 6, 3, 2), r('#ece0c8', 13, 4, 2, 2), r('#ece0c8', 13, 7, 2, 2), r('#c2b196', 11, 8, 2, 1), r('#fbf6e8', 13, 4, 1, 1);
 }));
  
-const EBER_T = ['#e0a664', '#be824a', '#9c6638', '#764e30'],
-  EBER_ = new Map();
+const RAPT_T = ['#e0a664', '#be824a', '#9c6638', '#764e30'],
+  RAPT_F = ['#a9b45a', '#828c3e', '#626b2e', '#454c22'],
+  RAPT_ = new Map();
  
-function eberPic(row, f, t) {
-  const U = f | 0, q = { b: 0, hx: 0, hd: 0, tw: 0, er: 0, L: [0, 0, 0, 0], up: [0, 0, 0, 0], bl: 0, sit: 0, cut: 0, st: 0 };
+const RK = 0.74;
+function raptPic(row, f, t) {
+  const U = f | 0, q = { b: 0, hx: 0, hy: 0, tl: 0, jaw: 0, L: [0, 0], up: [0, 0], bl: 0, sit: 0, cut: 0, cr: 0, arm: 0, lean: 0 };
   t = Math.floor(t * 10) / 10;
   if (row == 'walk') {
     const a = ((((U % 6) + 6) % 6) / 6) * PI2;
-    [0, Math.PI, Math.PI * 0.9, -0.3].forEach((p, i) => ((q.L[i] = Math.round(3 * Math.cos(a + p))), (q.up[i] = Math.max(0, Math.round(2.2 * Math.sin(a + p))))));
-    q.b = -Math.round(Math.abs(Math.sin(a)) * 1.6), (q.hd = Math.cos(a * 2) > 0.3 ? 1 : 0), (q.tw = Math.round(Math.sin(a * 2))), (q.er = Math.sin(a) > 0 ? 1 : 0);
+    [0, Math.PI].forEach((p, i) => ((q.L[i] = Math.round(6 * Math.cos(a + p))), (q.up[i] = Math.max(0, Math.round(5 * Math.sin(a + p))))));
+    (q.b = -Math.round(Math.abs(Math.sin(a)) * 2)), (q.hx = Math.round(Math.sin(a * 2) * 1.4)), (q.tl = Math.round(Math.cos(a) * 2)), (q.arm = Math.round(Math.sin(a)));
   } else if (row == 'hit') {
-    if (U <= 1) (q.hd = 3), (q.b = 1), (q.up[0] = U ? 3 : 0), (q.L[0] = U ? 2 : -2), (q.st = 1), (q.tw = 1);
-    else {
-      const a = (U % 4) * (PI2 / 4);
-      q.L = [-5, -3, 3, 5].map((v) => Math.round(v * Math.cos(a))), (q.up = [Math.sin(a) > 0 ? 3 : 0, Math.sin(a) > 0 ? 3 : 1, Math.sin(a) < 0 ? 3 : 0, Math.sin(a) < 0 ? 3 : 1]);
-      (q.b = -Math.round(Math.abs(Math.sin(a)) * 3)), (q.hd = 4), (q.hx = -2), (q.er = 2), (q.tw = 2), (q.st = 1);
-    }
-  } else if (row == 'sit') (q.sit = 1), (q.hd = Math.sin(t * 1.9) > 0.3 ? 1 : 0), (q.bl = t % 3.4 > 3.2 ? 1 : 0), (q.tw = t % 4 < 0.6 ? 1 : 0);
-  else if (row == 'rise') (q.cut = [26, 22, 17, 12, 7, 3, 0][Math.max(0, Math.min(6, U))]), (q.b = -1);
+    if (U <= 1) (q.b = 5), (q.hy = 4), (q.hx = -1 - U), (q.tl = -5), (q.cr = 1), (q.L = [2, -2]); 
+    else if (U <= 3) (q.b = -4), (q.hy = -1), (q.hx = -3), (q.jaw = 1), (q.tl = 5), (q.L = [-10, -6]), (q.up = [9, 5 + (U & 1)]), (q.arm = 3), (q.cr = 1); 
+    else (q.b = 3), (q.hy = U & 1 ? 9 : 5), (q.hx = -2), (q.jaw = U & 1 ? 0 : 1), (q.tl = -4 + (U & 1)), (q.L = [-4, 2]), (q.cr = 1), (q.arm = 2); 
+  } else if (row == 'sit') (q.sit = 1), (q.b = 7), (q.tl = Math.sin(t * 1.7) > 0.4 ? 2 : 1), (q.hy = Math.sin(t * 1.9) > 0.3 ? 1 : 0), (q.bl = t % 3.4 > 3.2 ? 1 : 0);
+  else if (row == 'hill') {
+ 
+    (q.cut = [60, 60, 19, 12][U]), (q.sh = 13), (q.mr = U ? 13 : 6), (q.mh = U ? 6 : 3);
+    if (U == 3) (q.bl = t % 3.1 > 2.9 ? 1 : 0), (q.jaw = t % 2.6 > 2.2 ? 1 : 0), (q.hy = t % 1.9 > 1.5 ? -1 : 0);
+    if (U == 2) q.cut += t % 1.6 > 1.2 ? 1 : 0;
+  } else if (row == 'rise') (q.cut = [22, 18, 14, 10, 5, 2, 0][Math.max(0, Math.min(6, U))]), (q.b = -1), (q.jaw = U > 3 ? 1 : 0);
   else {
  
     const c = t % 9, z = c > 4.4 && c < 6.6;
-    (q.b = Math.sin(t * 2.6) > 0.2 ? 1 : 0), (q.tw = t % 2.6 < 0.5 ? ((t * 10) & 1 ? 2 : 0) : 0), (q.er = t % 3.1 > 2.8 ? 1 : 0), (q.bl = t % 3.7 > 3.5 ? 1 : 0);
-    if (z) (q.hd = 5 + ((t * 5) & 1)), (q.hx = -1);
-    else q.hd = Math.sin(t * 2.6 - 0.8) > 0.4 ? 1 : 0;
+    (q.b = Math.sin(t * 2.6) > 0.2 ? 1 : 0), (q.tl = Math.round(Math.sin(t * 1.6) * 2)), (q.bl = t % 3.7 > 3.5 ? 1 : 0);
+    if (z) (q.up[0] = (t * 5) & 1 ? 4 : 1), (q.L[0] = (t * 5) & 1 ? -4 : 1), (q.hy = 3), (q.hx = -1);
+    else (q.hy = t % 2.4 < 0.5 ? -2 : 0), (q.hx = t % 2.4 < 0.5 ? 1 : 0), (q.jaw = c > 7.6 && c < 8.2 ? 1 : 0);
   }
   const key = row + JSON.stringify(q);
-  if (EBER_.has(key)) return EBER_.get(key);
-  const w = 52, h = 42, G = Array.from({ length: h }, () => new Array(w).fill(0));
-  const px = (x, y, c) => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && (G[y][x] = c);
+  if (RAPT_.has(key)) return RAPT_.get(key);
+  const w = 62, h = 56, G = Array.from({ length: h }, () => new Array(w).fill(0));
  
-  const lump = (cx, cy, rx, ry, d) => {
-    for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
-      const u = (x - cx) / rx, v = (y - cy) / ry, k = u * u + v * v;
-      if (k > 1.02) continue;
-      const n = bedRnd(Math.round(x - cx) + 40, Math.round(y - cy) + 40, 7 + rx), s = u * 0.45 + v * 0.85 + (n - 0.5) * 0.32 + (d || 0);
-      px(x, y, n > 0.965 ? '#f0c890' : n < 0.03 ? '#8f8a86' : EBER_T[s < -0.45 ? 0 : s < 0.2 ? 1 : s < 0.72 ? 2 : 3]);
+  let ox = 32, oy = 42, qx = 32, qy = 42, K = RK;
+  const px = (x, y, c) => ((x = Math.round(qx + (x - ox) * K)), (y = Math.round(qy + (y - oy) * K) + 12), x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && (G[y][x] = c));
+  const tone = (s, x, y, d) => {
+    const n = bedRnd(Math.round(x) + 40, Math.round(y) + 40, 7), k = s + (n - 0.5) * 0.34 + (d || 0);
+    return n > 0.985 ? '#f0c890' : n < 0.012 ? '#8f8a86' : RAPT_T[k < -0.45 ? 0 : k < 0.2 ? 1 : k < 0.68 ? 2 : 3];
+  };
+  const limb = (x0, y0, x1, y1, r0, r1, d) => {
+    [x0, y0, x1, y1] = [qx + (x0 - ox) * K, qy + (y0 - oy) * K, qx + (x1 - ox) * K, qy + (y1 - oy) * K];
+    (r0 = Math.max(1, r0 * K)), (r1 = Math.max(0.8, r1 * K));
+    const n = Math.max(0.5, (x1 - x0) ** 2 + (y1 - y0) ** 2), raw = (x, y, c) => (y += 12) > 0 && x >= 1 && x < w - 1 && y < h - 1 && (G[y][x] = c);
+    for (let y = Math.floor(Math.min(y0, y1) - r0 - 1); y <= Math.max(y0, y1) + r0 + 1; y++) for (let x = Math.floor(Math.min(x0, x1) - r0 - 1); x <= Math.max(x0, x1) + r0 + 1; x++) {
+      const u = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / n)), dx = x - x0 - (x1 - x0) * u, dy = y - y0 - (y1 - y0) * u, r = r0 + (r1 - r0) * u;
+      if (Math.hypot(dx, dy) <= r) raw(x, y, tone((dx * 0.4 + dy * 0.85) / r, x, y - Math.round(q.b * K), d));
     }
   };
-  const edge = (cx, cy, rx, ry) => {
-    for (let a = 0; a < 60; a++) {
-      const x = Math.round(cx + (rx + 0.6) * Math.cos((a / 60) * PI2)), y = Math.round(cy + (ry + 0.6) * Math.sin((a / 60) * PI2));
-      if (G[y] && G[y][x]) px(x, y, '#4a2e1c');
-    }
+ 
+  const tuft = (x, y, dx, dy, l, i) => { for (let k = 0; k < l; k += 0.5) px(x + dx * k + 1.4, y + dy * k, RAPT_F[3]), px(x + dx * k, y + dy * k, RAPT_F[k > l - 2 ? 0 : i & 1 ? 2 : 1]); };
+  const b = q.b, B = 24 + b, hipx = 35, hipy = B + 2;
+ 
+  const leg = (i, far) => {
+    const fx = hipx - 3 + q.L[i] + (far ? 4 : 0), fy = 42 - q.up[i], d = far ? 0.45 : 0, x0 = hipx + (far ? 3 : 0);
+    if (q.sit) return void (limb(x0, hipy + 4, x0 - 7, 38, 5, 3, d), limb(x0 - 7, 39, x0 - 12, 41, 1.8, 1.4, d));
+    const kx = (x0 + fx) / 2 - 4, ky = Math.min(hipy + 9, fy - 8), ax = fx + 4, ay = fy - 6;
+    limb(x0, hipy, kx, ky, 5.6, 3.4, d), limb(kx, ky, ax, ay, 2.9, 1.7, d), limb(ax, ay, fx, fy - 1, 1.6, 1.4, d);
+    for (const k of [-1, -2, -3]) px(fx + k, fy - 1, RAPT_T[far ? 3 : 1]), px(fx + k, fy, RAPT_T[far ? 3 : 2]);
+    px(fx - 4, fy, '#3a2618'), px(fx - 1, fy, '#3a2618');
+ 
+    for (const [x, y, c] of [[-1, -3, '#d8c8a4'], [-2, -4, '#fff6e0'], [-3, -4, '#fff6e0'], [-4, -3, '#fff6e0']]) px(fx + x, fy + y, far ? '#a4906a' : c);
   };
-  const leg = (x, y, i, far) => {
-    const X = x + q.L[i], Y = 40 - q.up[i];
-    for (let j = y; j <= Y; j++) {
-      const k = Math.round(x + ((X - x) * (j - y)) / Math.max(1, Y - y));
-      for (let a = 0; a < 5; a++) px(k + a, j, j > Y - 2 ? '#3a2618' : EBER_T[far ? 3 : a < 1 ? 1 : a < 4 ? 2 : 3]);
-    }
-  };
-  const b = q.b, sit = q.sit ? 4 : 0;
-  if (!sit) leg(22, 33 + b, 1, 1), leg(34, 33 + b, 3, 1);
+  leg(1, 1);
  
-  for (const [x, y] of [[41, 26 + sit], [42, 25 + sit], [43, 25 + sit], [44, 24 + sit - q.tw], [44, 23 + sit - q.tw], [43, 22 + sit - q.tw]]) px(x, y + b, EBER_T[2]), px(x, y + b + 1, EBER_T[3]);
-  lump(35, 29 + b + sit * 1.1, 7, 6.6 - (sit ? 1 : 0), 0.12);
-  lump(27.5, 27.5 + b + sit * 0.3, 8.8, 7.8);
-  if (sit) lump(36, 36.5, 5.5, 4, 0.1), edge(36, 36.5, 5.5, 4);
+  const T0 = [hipx + 4, B - 1], T1 = [hipx + 21, B - 5 - q.tl + (q.sit ? 6 : 0)];
+  limb(T0[0], T0[1], T1[0], T1[1], 4.6, 1.1, 0.05);
+  for (let i = 0; i < 7; i++) { const u = 0.5 + i * 0.08, x = T0[0] + (T1[0] - T0[0]) * u, y = T0[1] + (T1[1] - T0[1]) * u; tuft(x, y - 2, 0.9, -0.55, 4 + (i > 4 ? 1 : 0), i), i > 2 && tuft(x + 1, y + 1, 0.9, 0.5, 3, i + 1); }
  
-  for (let i = 0; i < 13; i++) {
-    const x = 18 + i * 1.6, y = 20 + b + sit * 0.4 + Math.pow((i - 5) / 6, 2) * 2, l = 2 + ((i * 7) % 3) + (i < 7 ? 1 : 0) + (q.st ? 1 : 0);
-    for (let j = 0; j < l; j++) px(Math.round(x + j * (q.st ? 0.9 : 0.5)), Math.round(y - j + 1), j > l - 2 ? '#a9b45a' : i & 1 ? '#6f7a34' : '#565f2a');
-  }
-  leg(25, 34 + b, 0), sit ? 0 : leg(37, 34 + b, 2);
+  limb(hipx, B, 25, B - 2 + (q.cr ? 1 : 0), 7.2, 5.6, 0);
+  for (let i = 0; i < 6; i++) px(26 + i * 2, B + 5, RAPT_T[0]), px(27 + i * 2, B + 4, RAPT_T[1]);
  
-  const X = 17 + q.hx, Y = 27 + b + q.hd + (sit ? 1 : 0);
-  edge(X, Y, 6.8, 6.2), lump(X, Y, 6.8, 6.2, -0.06);
-  for (const [i, j] of [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [0, -1], [1, -1], [0, -2]]) px(X + 2 + i + (q.er == 2 ? 2 : 0), Y - 7 + j + (q.er ? 1 : 0), j == 1 && i == 1 ? '#7a3a28' : EBER_T[i + j > 2 ? 3 : 1]);
-  lump(X - 6, Y + 2, 3.4, 3, -0.05), edge(X - 6, Y + 2, 3.4, 3);
-  for (let j = -1; j <= 2; j++) px(X - 10, Y + 1 + j, '#8a4a38'), px(X - 9, Y + 1 + j, '#a85e46');
-  px(X - 9, Y + 1, '#3a1c14'), px(X - 9, Y + 3, '#3a1c14');
-  for (const [i, j] of [[-7, 4], [-7, 3], [-7, 2], [-4, 5], [-4, 4], [-4, 3], [-4, 2]]) px(X + i, Y + j, j < 4 ? '#fff6e0' : '#d8c8a4');
-  if (q.bl) for (const i of [-3, -2]) px(X + i, Y - 1, '#2a1810');
-  else px(X - 3, Y - 2, '#120c14'), px(X - 2, Y - 2, '#120c14'), px(X - 3, Y - 1, '#120c14'), px(X - 2, Y - 1, '#120c14'), px(X - 3, Y - 2, '#fffdf0');
-  if (q.st) for (const i of [-5, -4, -3, -2, -1]) px(X + i, Y - 4 + (i < -3 ? 1 : 0) + (i < -4 ? 1 : 0), '#4a2e1c');
+  for (let i = 0; i < 12; i++) { const x = 21 + i * 1.8, y = B - 6 + (i > 6 ? 0 : (6 - i) * -0.1) + (i > 8 ? (i - 8) * 0.4 : 0); tuft(x, y, 0.75, q.cr ? -0.55 : -0.3, 4 + ((i * 7) % 3) + (q.cr ? 1 : 0), i); }
+  leg(0, 0);
+ 
+  const hx = 13 + q.hx, hy = B - 12 + q.hy;
+  limb(24, B - 2, 19 + q.hx * 0.5, (B + hy) / 2 + 1, 5, 3.8, 0), limb(19 + q.hx * 0.5, (B + hy) / 2 + 1, hx + 3, hy + 1, 3.9, 3.6, 0);
+  for (let i = 0; i < 5; i++) tuft(hx + 6 + i * 1.7, hy + i * 2.1, 0.8, q.cr ? -0.6 : -0.1, 4, i);
+ 
+  const ax = 21, ay = B + 4;
+  limb(ax + 2, ay, ax - 2, ay + 4 - q.arm, 2, 1.5, 0.05), limb(ax - 2, ay + 4 - q.arm, ax - 6, ay + 4 - q.arm * 2, 1.4, 1.1, 0);
+  for (let i = 0; i < 4; i++) tuft(ax - 3 + i * 1.6, ay + 5 - q.arm, 0.45, 0.8, 4 - (i & 1), i);
+  for (const i of [-1, 0, 1]) px(ax - 8 - (i == 0 ? 1 : 0), ay + 4 + i - q.arm * 2, '#fff6e0');
+  (qx += (hx + 4 - ox) * K), (qy += (hy + 2 - oy) * K), (ox = hx + 4), (oy = hy + 2), (K = RK * 1.12);
+ 
+  for (let i = 0; i < 7; i++) tuft(hx - 1 + i * 1.2, hy - 4 + i * 0.35, 0.75, -0.85 + i * 0.08 + (q.cr ? -0.1 : 0.1), 6 - (i > 4 ? 1 : 0) + (i & 1), i);
+  limb(hx + 2, hy, hx - 1, hy, 4.4, 3.8, -0.05);
+  const jw = q.jaw ? 3 : 0;
+  if (jw) for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) px(hx - 9 + i, hy + 2 + j, j > 1 ? '#8a3a3a' : '#4a1c1c');
+  limb(hx, hy + 3 + jw, hx - 8, hy + 3 + jw * 1.5, 1.8, 1, 0.3);
+  limb(hx - 1, hy, hx - 9, hy + 0.6, 3.2, 1.9, -0.1);
+  for (const i of [-9, -6.6, -4.2]) px(hx + i, hy + 2.6, '#fff6e0'), jw && px(hx + i + 1, hy + 2 + jw * 1.35, '#fff6e0');
+  if (!jw) for (const i of [-7.8, -5.4, -3, -1.6]) px(hx + i, hy + 2.6, '#4a2e1c');
+  px(hx - 10, hy - 1, '#4a2e1c');
+  const eye = (i, j, c) => { const X = Math.round(qx + (hx - 1 - ox) * K) + i, Y = Math.round(qy + (hy - 1 - oy) * K) + j + 12; Y > 0 && Y < h && (G[Y][X] = c); };
+  if (q.bl) for (const i of [-1, 0, 1]) eye(i, 0, '#2a1810');
+  else eye(-1, 0, '#120c14'), eye(0, 0, '#ffc433'), eye(0, -1, '#ffe06a'), eye(-1, -1, '#120c14'), eye(1, 0, '#120c14');
+  for (let i = -4; i <= 1; i++) px(hx + i, hy - 3 + (i < -2 ? 1 : 0), RAPT_T[3]);
   const im = mk(w, h, (x) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const J = j - q.cut;
-      let c = J >= 0 && j <= 40 ? G[J][i] : 0;
+      let c = J >= 0 && j <= 54 ? (q.sh ? (Math.abs(i - 31) < 13 && G[J][i - q.sh]) || 0 : G[J][i]) : 0;
  
       if (q.cut) {
-        const u = (i - 25) / 15, m = 41 - Math.round(6 * Math.sqrt(Math.max(0, 1 - u * u)));
-        if (Math.abs(u) < 1 && j >= m && j <= 40) c = EBER_T[j == m ? 0 : j < m + 3 ? 1 : bedRnd(i, j, 3) > 0.8 ? 3 : 2];
+        const u = (i - 32) / (q.mr || 16), m = 55 - Math.round((q.mh || 6) * Math.sqrt(Math.max(0, 1 - u * u)));
+        if (Math.abs(u) < 1 && j >= m && j <= 54) c = RAPT_T[j == m ? 0 : j < m + 3 ? 1 : bedRnd(i, j, 3) > 0.8 ? 3 : 2];
       }
       if (c) (x.fillStyle = c), x.fillRect(i, j, 1, 1);
     }
@@ -35558,58 +35918,71 @@ function eberPic(row, f, t) {
   const a = im.getContext('2d'), d = a.getImageData(0, 0, w, h).data, on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 99;
   a.fillStyle = '#0d0a1a';
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) a.fillRect(i, j, 1, 1);
-  EBER_.set(key, im);
+  RAPT_.set(key, im);
   return im;
 }
-function eberDraw(row, f, x, by, S, right, al) {
-  const im = eberPic(row, f, P.t);
+function raptDraw(row, f, x, by, S, right, al) {
+  const im = raptPic(row, f, P.t);
   g.save();
+  if (GO && GO.p === P && GO.m == 'pounce' && st == 'play') by -= GO.zz;
   g.translate(Math.round(x), Math.round(by));
   if (right) g.scale(-1, 1);
   if (al != null) g.globalAlpha = al;
-  g.drawImage(im, -26 * S, -41 * S, im.width * S, im.height * S);
+  g.drawImage(im, -31 * S, -55 * S, im.width * S, im.height * S);
   g.restore();
 }
-function eberStrike() {
+ 
+function raptStrike() {
   const e = nearest(GO.x, GO.y, 170);
   if (!e) return false;
-  goStart('ram', e);
-  GO.hit = new Set();
-  GO.back = GO.c[0] ? 1 : 0;
-  GO.fx = e.x >= GO.x ? 1 : -1;
-  goSnd('dig', GO.x, GO.y, 0.5);
+  goStart('pounce', e);
+  Object.assign(GO, { back: GO.c[0] ? 1 : 0, ph: 0, pt: 0, zz: 0, bites: 0, fx: e.x >= GO.x ? 1 : -1 });
+  goSnd('rapt', GO.x, GO.y, 0.6);
   return true;
 }
-function eberRam(dt) {
-  const G = GO;
-  if (G.t < 0.34) {
-    if (((G.t * 60) | 0) % 5 == 0) spark(G.x - G.fx * 8, G.y + 8, GO_TONE[2], 1);
-    if (goFoe(G.e)) G.a = Math.atan2(G.e.y + G.e.foot - 7 - G.y, G.e.x - G.x), (G.fx = Math.cos(G.a) >= 0 ? 1 : -1);
-    G.len = Math.min(190, Math.hypot(G.e.x - G.x, G.e.y - G.y) + 60);
-    return;
-  }
-  const s = Math.min(330 * dt, Math.max(0, G.len)), hit = moveBox(G, Math.cos(G.a) * s, Math.sin(G.a) * s, 7, 5, 'h');
-  G.len -= s;
-  if (((G.t * 60) | 0) % 3 == 0) spark(G.x - G.fx * 10, G.y + 8, GO_TONE[1], 1);
-  for (const e of E)
-    if (goFoe(e) && !G.hit.has(e) && Math.hypot(e.x - G.x, e.y - G.y) < e.r + 13) {
-      G.hit.add(e);
-      const side = Math.sin(Math.atan2(e.y - G.y, e.x - G.x) - G.a) >= 0 ? 1 : -1;
-      goHit(e, 1, Math.cos(G.a) * 90 - Math.sin(G.a) * side * 150, Math.sin(G.a) * 90 + Math.cos(G.a) * side * 150);
-      if (G.c[2]) ignite(e, 2 + G.lv);
-      goSnd('bone', e.x, e.y, 0.6, 0.8);
-    }
-  if (hit) goSlam(G.x, G.y, 1, 0.6), goSnd('wood', G.x, G.y, 0.6, 0.7), (shake = Math.max(shake, 1.5 * opt.shake));
-  if (G.len > 0 && !hit) return;
-  const n = G.back-- > 0 && nearest(G.x, G.y, 150);
-  if (n) {
-    G.e = n, (G.t = 0.12), G.hit.clear();
-    return;
-  }
-  G.m = 'run';
-}
+function raptPounce(dt) {
+  const G = GO, e = G.e, ok = goFoe(e);
+  G.pt += dt;
+  if (G.ph == 0) {
+    if (ok) G.fx = e.x >= G.x ? 1 : -1;
+    if (((G.pt * 60) | 0) % 6 == 0) spark(G.x + G.fx * 5, G.y + 8, GO_TONE[2], 1);
+    if (G.pt < 0.32) return;
+    if (!ok) return void (G.m = 'run');
+    const l = Math.hypot(e.x - G.x, e.y - G.y);
+    (G.ph = 1), (G.pt = 0), (G.len = Math.max(0.2, Math.min(0.42, l / 420)));
+    goDust(G.x, G.y + 6, 6);
+  } else if (G.ph == 1) {
  
-function eberRoot() {
+    const u = Math.min(1, G.pt / G.len), left = Math.max(dt, G.len - G.pt);
+    if (ok) moveBox(G, ((e.x - G.fx * (e.r + 5) - G.x) * dt) / left, ((e.y + e.foot - 7 - G.y) * dt) / left, 7, 4, 'r');
+    G.zz = Math.sin(u * Math.PI) * 20;
+    if (u < 1) return;
+    (G.ph = 2), (G.pt = 0), (G.zz = 0), (G.bites = 0);
+    goSlam(G.x, G.y, 1, 0.75);
+    if (ok && G.c[2]) ignite(e, 2 + G.lv);
+    goSnd('wood', G.x, G.y, 0.5, 0.8);
+    shake = Math.max(shake, 1.5 * opt.shake);
+  } else {
+    if (ok && G.pt < 0.72) {
+      if (!e.boss && !e.mini) e.sl = Math.max(e.sl || 0, 0.3), (e.kx *= 0.6), (e.ky *= 0.6);
+      if (Math.hypot(e.x - G.x, e.y + e.foot - 7 - G.y) > e.r + 26) G.pt = 9;
+      else if (G.pt > 0.16 + G.bites * 0.2) {
+        G.bites++;
+        goHit(e, 0.5, 0, 0);
+        spark(e.x, e.y, '#d84a4a', 3);
+        goSnd('bone', e.x, e.y, 0.5, 1.2);
+      }
+      if (G.pt < 0.72) return;
+    }
+    const n = G.back-- > 0 && nearest(G.x, G.y, 170);
+    if (n) return void Object.assign(G, { e: n, ph: 0, pt: 0.14 });
+    G.zz = 0;
+    G.m = 'run';
+  }
+}
+const raptPose = (G) => (G.ph == 0 ? (G.pt < 0.1 ? 0 : 1) : G.ph == 1 ? 2 + (((G.pt * 14) | 0) & 1) : 4 + (((G.pt * 10) | 0) & 1));
+ 
+function raptRoot() {
   const G = GO;
   G.root = (G.root || 0) + 1;
   if (G.root < (G.c[1] ? 2 : 4)) return;
@@ -35618,11 +35991,11 @@ function eberRoot() {
   goSnd('dig', G.x, G.y);
   drop(G.x + G.fx * 14, G.y + 4, 'roast');
 }
+Object.assign(SD, { rapt: [['w', 620, 980, 0.14, 0.08, 0, 0.02, 0.1], ['n', 2400, 1400, 0.16, 0.1, 0.02, 0.02], ['w', 760, 420, 0.16, 0.07, 0.12, 0.02, 0.1]] });
 Object.assign(SD, {
   axe_b: [['n', 420, 1900, 0.22, 0.36, 0, 0.05], ['s', 120, 52, 0.18, 0.28, 0.04], ['n', 3200, 2400, 0.06, 0.05, 0.08]],
   quake_b: [['s', 92, 28, 0.42, 0.4], ['n', 900, 120, 0.34, 0.3, 0, 0.003, 0.1, 'lowpass'], ['n', 2200, 900, 0.1, 0.1, 0.08]],
   eye_b: [['w', 140, 420, 0.7, 0.06, 0, 0.05, 0.2], ['t', 560, 1120, 0.6, 0.06, 0.05, 0.05, 0.2], ['n', 1800, 3600, 0.6, 0.1, 0, 0.08]],
-  ult_brutus: [['s', 70, 70, 0.12, 0.5], ['s', 70, 70, 0.12, 0.5, 0.18], ['s', 105, 88, 0.2, 0.5, 0.36], ['n', 300, 160, 0.14, 0.3, 0, 0.003, 0, 'lowpass'], ['n', 300, 160, 0.14, 0.3, 0.18, 0.003, 0, 'lowpass'], ['n', 900, 300, 0.3, 0.3, 0.36, 0.003, 0.2, 'lowpass'], ['w', 98, 82, 0.8, 0.12, 0.3, 0.06, 0.3]],
 });
 Object.assign(TR, {
  
@@ -35722,7 +36095,7 @@ function drawHero(ox, oy) {
   else if (P.inv > 0) g.globalAlpha = 0.72 + 0.2 * Math.cos(P.t * 9);
   if (P.cloak > 0) g.globalAlpha = 0.28;
   if (P.hurtT > 0) g.globalAlpha = 0.7;
-  if (ultOn() && ULT.h == 'kam') g.globalAlpha = 1;
+  if (ultOn() && (ULT.h == 'kam' || ULT.h == 'brutus')) g.globalAlpha = 1;
   ultAura(im);
   if (im.ox) g.drawImage(im, -im.ox, 11 - im.height);
   else g.drawImage(im, -29, -35);
