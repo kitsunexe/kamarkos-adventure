@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 24.4</title>
+<title>Kamarkos' Adventures 24.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -6202,9 +6202,8 @@ const golemOn = (k) => !GQ[k] || gqOf(k).s >= GQ[k].length;
 const gqStep = (k) => GQ[k][gqOf(k).s];
 const gqText = (k) => tl(gqStep(k).d) + (gqStep(k).n > 1 && gqOf(k).n > 0 ? ' (' + Math.floor(gqOf(k).n) + '/' + gqStep(k).n + ')' : '');
 let MOUND = null, 
-  GQ_TIP = { t: 0, s: '' };
+  GQ_TIP = { t: 0 };
 const gqKnown = () => sv.tips.smash || (sv.st.runs | 0) > 1;
-const gqTip = (s, t) => ((GQ_TIP.s = s), (GQ_TIP.t = t));
 const gqBy = (x, y, k) => inTiles(x, y, MOUND.x, MOUND.y, k || GQ_REACH);
  
 function gqSpot(rm) {
@@ -6242,7 +6241,6 @@ function gqUpd(dt) {
       MOUND = { x: s[0], y: s[1], t: 0, p: P, dg: DG, rm: FIGHT, seen: new Set(BLOOMS), a: null, turn: 0, sf: 0, bk: P.bkU, am: P.amb };
       goDust(s[0], s[1], 6);
       goSnd('dig', s[0], s[1], 0.7);
-      if ((P.gqN = (P.gqN | 0) + 1) <= 3) gqTip((gqOf(CHAR).s ? '' : _('Something stirs in the earth. ', 'In der Erde regt sich etwas. ')) + gqText(CHAR), gqOf(CHAR).s ? 5 : 7);
     }
   }
   const M = MOUND;
@@ -6321,7 +6319,6 @@ function gqAdd(v) {
   goSnd('dig', MOUND.x, MOUND.y);
   sfx.ready();
   if (golemOn(CHAR)) gqWake();
-  else gqTip(_('Something stirs. It will wait on the next floor.', 'Es regt sich etwas. Auf der nächsten Etage geht es weiter.'), 5);
   save();
 }
  
@@ -6377,6 +6374,7 @@ function gqDraw(ox, oy) {
     g.fillRect(Math.round(x) - 10 + i * 8, Math.round(y) - 26, 4, 4);
   }
   if (q.n > 0) pbar(Math.round(x) - 11, Math.round(y) - 19, 22, 3, q.n / gqStep(CHAR).n, '#e0a664');
+  if (!M.ok && FIGHT) gqSign(x, y, M.t);
 }
  
 const TFR = {};
@@ -6393,20 +6391,6 @@ function seeThru(k, x, y, w, h) {
   o.t = P.t;
   o.v += ((hid ? 0 : 1) - o.v) * Math.min(1, FDT * (hid ? 14 : 4));
   return { bg: 0.18 + 0.82 * o.v, tx: 0.6 + 0.4 * o.v };
-}
-function gqTipDraw() {
-  if (GQ_TIP.t <= 0 || TIP.k || st != 'play' || INTRO) return;
-  const L = lines(GQ_TIP.s, 46), 
-    w = Math.max(...L.map((q) => q.length)) * 8 + 20,
-    h = 8 + L.length * 12;
-  g.save();
-  const ga = Math.min(1, GQ_TIP.t * 2),
-    sf = seeThru('gq', W / 2 - w / 2, H - 22 - h, w, h);
-  g.globalAlpha = ga * sf.bg;
-  box(W / 2 - w / 2, H - 22 - h, w, h, '#be824a', 'rgba(20,14,34,.92)');
-  g.globalAlpha = ga * sf.tx;
-  L.forEach((q, i) => T(q, W / 2, H - 8 - h + i * 12, 8, '#f0cf9a', 'center'));
-  g.restore();
 }
  
 const gqCamp = (x, y) => (shadow(x, y - 1, 24, 4, 0.4), gqPic(CHAR, gqFrame(CHAR, P.t), x, y, 2));
@@ -27918,7 +27902,36 @@ function tsqPic(col, m) {
   TSQ.set(k, c);
   return c;
 }
+const TSB = new Map();
+function tileBlock(tx, ty, k0, k1, ox, oy, col, fa, la) {
+  const n = k1 * 2 + 1, B = [];
+  let key = col + '|' + k0 + '|';
+  for (let y = 0; y < n; y++) {
+    let m = 0;
+    for (let x = 0; x < n; x++) {
+      const a = tx - k1 + x, b = ty - k1 + y, on = Math.max(Math.abs(x - k1), Math.abs(y - k1)) >= k0 && a >= 0 && b >= 0 && a < RW && b < WH && !ZW[b * RW + a];
+      B.push(on);
+      m = m * 2 + (on ? 1 : 0);
+    }
+    key += m.toString(36) + ',';
+  }
+  let q = TSB.get(key);
+  if (!q) {
+    if (TSB.size > 80) TSB.clear();
+    const at = (x, y) => x >= 0 && y >= 0 && x < n && y < n && B[y * n + x], each = (f) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (at(x, y)) f(x, y); };
+    TSB.set(key, (q = [
+      mk(n * RT, n * RT, (c) => { c.fillStyle = col; each((x, y) => c.fillRect(x * RT + 1, y * RT + 1, RT - 2, RT - 2)); }),
+      mk(n * RT, n * RT, (c) => each((x, y) => c.drawImage(tsqPic(col, (at(x, y - 1) ? 0 : 1) + (at(x, y + 1) ? 0 : 2) + (at(x - 1, y) ? 0 : 4) + (at(x + 1, y) ? 0 : 8)), x * RT, y * RT))),
+    ]));
+  }
+  const X = Math.round(-ox + W / 2) + (tx - k1) * RT, Y = Math.round(-oy + H / 2) + (ty - k1) * RT, o = g.globalAlpha;
+  if (X > W || Y > H || X + n * RT < 0 || Y + n * RT < 0) return;
+  if (fa > 0) (g.globalAlpha = Math.min(1, fa)), g.drawImage(q[0], X, Y);
+  if (la > 0) (g.globalAlpha = Math.min(1, la)), g.drawImage(q[1], X, Y);
+  g.globalAlpha = o;
+}
 function tileSq(tx, ty, k0, k1, ox, oy, col, fa, la) {
+  if (k1 > 0 && k1 < 9) return tileBlock(tx, ty, k0, k1, ox, oy, col, fa, la);
   const X0 = Math.round(-ox + W / 2),
     Y0 = Math.round(-oy + H / 2),
     inS = (x, y) => {
@@ -31218,7 +31231,6 @@ function drawActSlot() {
 }
 function featHUD() {
   drawTip();
-  gqTipDraw();
   drawActSlot();
   drawRoutePanel();
   drawTowerPanel();
@@ -37496,9 +37508,45 @@ function bwGrid(w, h, x0, y0) {
     },
   };
 }
+const BW_RGB = new Map();
+const bwRgb = (c) => {
+  let v = BW_RGB.get(c);
+  if (v === undefined) {
+    const m = typeof c == 'string' && /^#([0-9a-f]{6})$/i.exec(c), q = typeof c == 'string' && /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c), n = parseInt(m ? m[1] : q ? q[1] + q[1] + q[2] + q[2] + q[3] + q[3] : '0', 16);
+    v = m || q ? (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0 : 0;
+    BW_RGB.set(c, v);
+  }
+  return v;
+};
+const BW_LE = new Uint8Array(new Uint32Array([1]).buffer)[0] == 1;
+function bwFast(D, pal, w, h) {
+  const W2 = w + 2, c = document.createElement('canvas');
+  c.width = W2;
+  c.height = h + 2;
+  const x = c.getContext('2d'), I = x.createImageData(W2, h + 2), P_ = new Uint32Array(I.data.buffer), O = 0xff1a0a0d;
+  for (let j = 0; j < h; j++) {
+    const R_ = D.G[j];
+    for (let i = 0; i < w; i++) {
+      const q = R_[i];
+      if (!q) continue;
+      const v = bwRgb(q[1] ? q : pal[q]);
+      if (!v) return null;
+      const n = (j + 1) * W2 + i + 1;
+      P_[n] = v;
+      if (!P_[n - 1]) P_[n - 1] = O;
+      if (!P_[n - W2]) P_[n - W2] = O;
+      P_[n + 1] = O;
+      P_[n + W2] = O;
+    }
+  }
+  x.putImageData(I, 0, 0);
+  return c;
+}
 function bwImg(D, pal) {
   const h = D.G.length,
     w = D.G[0].length;
+  const F = BW_LE && bwFast(D, pal, w, h);
+  if (F) return F;
   return kolo(
     mk(w, h, (x, r) => {
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (D.G[j][i]) r(D.G[j][i][1] ? D.G[j][i] : pal[D.G[j][i]], i, j, 1, 1);
@@ -44295,6 +44343,32 @@ Object.entries({
   w_axe2: [{ a: '#f2f6fc', b: '#b4c0d0', c: '#6c7890', e: '#a86a38', f: '#6e4020', o: '#ff9a3a' }, '..ooo......', '.o...bb....', 'o...abbe...', '...aabeebb.', '..aabbefbba', '..abb.ef.ba', '.....ef..bc', '....ef...co', '...ef...c.o', '..ef.....o.', '......ooo..'],
   w_fett: [{ y: '#ffe27a', o: '#ff9a3a', r: '#d8481e', a: '#8a92a4', b: '#565e70', c: '#343a48', f: '#ffd9a0' }, '.....y.....', '...o.yo....', '...oyyo.o..', '..royyyor..', '..rooyyor..', '.fffffffff.', 'aabbbbbbbca', '.abbbbbbbc.', '.abbbbbbcc.', '..abbbbcc..', '...c...c...'],
 }).forEach(([k, a]) => (ICONS[k] = ol(mk(11, 11, (x, r) => a.slice(1).forEach((l, y) => [...l].forEach((c, i) => a[0][c] && r(a[0][c], i, y, 1, 1)))))));
+ 
+Object.entries({
+  gq_tur: [{ a: '#e8dcff', b: '#b48cff', c: '#6c4ab0', d: '#ffd35a', e: '#5a6480', f: '#343a50' }, '...........', '....bbb....', '...baabc...', 'aabbabbcc..', 'bbbbbbbcc..', '...cbbcc...', '....ddd....', '....eef....', '...e.e.f...', '..e..e..f..', '.ee..e..ff.'],
+  gq_mark: [{ r: '#ff5a5a', w: '#ffffff', g: '#b8c0d0', k: '#17121f' }, 'rrr.....rrr', 'r.........r', 'r..wwwww..r', '..wwwwwww..', '..wkkwkkw..', '..wkkwkkw..', '..gwwkwwg..', '...gwwwg...', 'r..wkwkw..r', 'r.........r', 'rrr.....rrr'],
+  gq_turn: [{ y: '#ffe27a', o: '#e0a030', b: '#a86a38', c: '#6e4020' }, '...yyyyy...', '..yy...yy.y', '.y.......yy', 'y.......yyy', 'y....b.....', 'y...bbb...o', '...bbbbc..o', '..bbbbccc.o', 'oo.......o.', 'oo..o..oo..', 'o.oooooo...'],
+  gq_hide: [{ a: '#dcecff', b: '#8ab4f0', c: '#4a78c8', k: '#17304c' }, '..a.....a..', '.ab.....ab.', '.ab.....ab.', '.abb...abb.', '..abbbbbb..', '..bkbbbkb..', '..bbbbbbb..', '...cbbbc...', '.b.......b.', '...c.c.c...', '.b.......b.'],
+  gq_amb: [{ a: '#dcecff', b: '#8ab4f0', c: '#4a78c8', k: '#17304c', y: '#ffe27a', w: '#ffffff', s: '#c08040' }, '.a...a.....', '.b...b.....', '.bb.bb.....', '.bbbbb.....', '.bkbkb...w.', '.bbbbb...ww', '..cbc.sssww', '.cbbbc...ww', '.c.b.c...w.', '...........', '...........'],
+  gq_two: [{ a: '#c8ffb0', b: '#4fd67c', c: '#2a8a4a', p: '#ff7ab0', q: '#ffd0e4', y: '#ffe27a' }, '..q.....q..', '.qpq...qpq.', 'qpypq.qpypq', '.qpq...qpq.', '..q.....q..', '..b.....b..', 'b.b.b.b.b.b', '.bbb...bbb.', '..c.....c..', '..c.....c..', '..c.....c..'],
+}).forEach(([k, a]) => (ICONS[k] = ol(mk(11, 11, (x, r) => a.slice(1).forEach((l, y) => [...l].forEach((c, i) => a[0][c] && r(a[0][c], i, y, 1, 1)))))));
+const GQ_SIGN = { kill: 'skull', stay: 'clock', turret: 'gq_tur', marked: 'gq_mark', orbit: 'gq_turn', hide: 'gq_hide', ambush: 'gq_amb', cover: 'shld', root: 'root', bloom: 'bloom', garden: 'gq_two', eat: 'roast' };
+const GQ_SGL = new Map();
+function gqSign(x, y, t) {
+  const w = gqStep(CHAR).w, im = w == 'smash' ? ufSym(CHAR, 15) : ICONS[GQ_SIGN[w]];
+  if (!im) return;
+  let s = GQ_SGL.get(im);
+  if (!s) GQ_SGL.set(im, (s = tint(im, '#ffd34d')));
+ 
+  const q = t % 6, up = t < 0.3 ? Math.round((1 - t / 0.3) * 12) : 0, hop = opt.calm ? 0 : q < 0.6 ? Math.round(Math.sin((q / 0.6) * Math.PI) * 4) : 0;
+  const X = Math.round(x) - (im.width >> 1), Y = Math.round(y) - 34 - im.height + up - hop;
+  g.save();
+  g.globalAlpha *= Math.min(1, t * 4);
+  g.drawImage(LT, x - 20, Y + im.height / 2 - 20, 40, 40);
+  for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(s, X + a, Y + b);
+  g.drawImage(im, X, Y);
+  g.restore();
+}
 const HSUM = { on: false };
  
 const deathN = () => {
