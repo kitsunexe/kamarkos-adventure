@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.5</title>
+<title>Kamarkos' Adventures 20.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -34129,7 +34129,7 @@ function mxEmit(e, m, dt) {
   const L = MX_E[e.k];
   if (!L || e.sum > 0 || e.under || e.dy > 0 || e.fade > 0.5 || Math.abs(e.x - P.x) > W / 2 + 30 || Math.abs(e.y - P.y) > H / 2 + 30) return;
  
-  const q = (opt.calm ? 0.4 : touch ? 0.6 : 1) * (mxLoad > 24 ? 0.25 : mxLoad > 12 ? 0.5 : 1) * (e.boss ? 1.8 : e.mini ? 1.4 : 1);
+  const q = (opt.calm ? 0.4 : touch ? 0.6 : 1) * (mxLoad > 24 ? 0.25 : mxLoad > 12 ? 0.5 : 1) * (e.boss ? 1.8 : e.mini ? 1.4 : 1) * (e.boss || e.mini ? 1 + 0.6 * batStage(e) : 1);
   for (const F of L) {
     if (Math.random() > F.n * q * dt) continue;
     const u = F.a[0] + Math.random() * (F.a[1] - F.a[0]),
@@ -34340,6 +34340,62 @@ function heldDraw(e, im, x, by, w, h) {
   g.restore();
   if (ready) g.drawImage(ready, X - hw - 6, Y - Math.round(h) - 8);
 }
+ 
+const BATP = new WeakMap();
+const batStage = (e) => (e.hp < e.mhp / 3 ? 2 : e.hp < (e.mhp * 2) / 3 ? 1 : 0);
+ 
+function batLines(k) {
+  let s = 7;
+  for (const c of k) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const r = () => ((s = (s * 1103515245 + 12345) >>> 0), (s >>> 8) % 1000) / 1000, L = [];
+  for (let i = 0; i < 9; i++) {
+    const side = i & 1 ? 1 : -1, low = i % 3 != 2;
+    L.push([side * (low ? 0.05 + r() * 0.17 : 0.12 + r() * 0.12), low ? 0.16 + r() * 0.24 : 0.74 + r() * 0.1, 9 + ((r() * 5) | 0), (r() < 0.5 ? 1 : -1) * (0.6 + r() * 0.8)]);
+  }
+  return L;
+}
+function batPic(im, k, n) {
+  let q = BATP.get(im);
+  if (!q) BATP.set(im, (q = []));
+  if (q[n]) return q[n];
+  const w = im.width, h = im.height, c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0);
+  const D = x.getImageData(0, 0, w, h).data, O = x.createImageData(w, h),
+    at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? -1 : (j * w + i) * 4),
+ 
+    skin = (i, j) => { const a = at(i, j); return a >= 0 && D[a + 3] > 200 && D[a] + D[a + 1] + D[a + 2] > 110; },
+    put = (i, j, f, add) => {
+      if (!skin(i, j)) return;
+      const a = at(i, j);
+      for (let m = 0; m < 3; m++) O.data[a + m] = Math.min(255, D[a + m] * f + (m ? add * 0.8 : add));
+      O.data[a + 3] = 255;
+    };
+ 
+  const R = monPick(k, false, 'idle', 0, 0) || im;
+  let foot = h;
+  while (foot > h / 2 && !D.subarray((foot - 1) * w * 4, foot * w * 4).some((v, i) => (i & 3) == 3 && v > 200)) foot--;
+  batLines(k).slice(0, n == 1 ? 4 : 9).forEach(([u, v, l, s]) => {
+    const X = w / 2 + u * R.width, Y = foot - v * R.height;
+ 
+    for (const [o, m] of [[0, l], [4, l - 3]])
+      for (let t = 0; t < m; t++) {
+        const a = Math.round(X + o + (t - m / 2) * s * 0.7), b = Math.round(Y + t - m / 2), fat = t > 1 && t < m - 2;
+        put(a + (fat ? 2 : 1), b, 1.3, 46);
+        put(a, b, 0.2, 6);
+        if (fat) put(a + 1, b, 0.2, 6);
+      }
+  });
+  x.clearRect(0, 0, w, h);
+  x.putImageData(O, 0, 0);
+  return (q[n] = c);
+}
+function batDraw(e, im, w, h) {
+  const n = batStage(e);
+  if (n && !(e.sum > 0)) g.drawImage(batPic(im, e.k, n), Math.round(-w / 2), -h, w, h);
+}
 function drawEnemy(e, ox, oy) {
   if (e.dy > 0) return; 
   const x = e.x - ox + W / 2,
@@ -34383,6 +34439,7 @@ function drawEnemy(e, ox, oy) {
   if (e.mid > 0) midAura(e, im, w, h);
   wutBack(e, im, w, h);
   g.drawImage(im, Math.round(-w / 2), -h, w, h);
+  if (e.boss || e.mini) batDraw(e, im, w, h);
  
   const wind_ = e.st ? Math.min(1, mx.w / 0.45) : 0;
   if (e.st) windGlow(im, w, h, sc, wind_);
@@ -37144,7 +37201,8 @@ function draw() {
   for (const e of E) if (e.a) list.push([e.y + e.foot + 3, () => drawEnemy(e, ox, oy)]);
   for (const u of QTUR) list.push([u.y, () => qtTurDraw(u, ox, oy)]);
   list.push([P.y + 8.9, () => drawComps(ox, oy, false)]);
-  if (GO) list.push([GO.y + 9, () => golemDraw(ox, oy)]);
+ 
+  if (GO) list.push([Math.abs(GO.x - P.x) < 26 && GO.y > P.y && GO.y < P.y + 26 ? P.y + 8.8 : GO.y + 9, () => golemDraw(ox, oy)]);
   if (TI.dg === DG) for (const q of TI.l) list.push([q.y + (q.z > 20 ? 40 : 0), () => tiDraw(q, ox, oy)]);
   tiFood(list, ox, oy);
   if (BKPT && BKPT.dg === DG) list.push([BKPT.y, () => bkpDraw(ox, oy)]);
@@ -39223,6 +39281,7 @@ function titleBake() {
 }
  
 function fogLayer(L) {
+  if (!TS.L) titleBake();
   const x = TS.x;
   x.globalCompositeOperation = 'source-over';
   x.globalAlpha = 1;
@@ -39464,6 +39523,22 @@ const KEEP = {
   bm_behemoth: { n: ['A flower that never wilts', 'Eine Blume, die nie welkt'], c: { y: '#ffd35a', Y: '#fff0b0', o: '#8a5a20', g: '#3a8a3a', G: '#7dc85a', p: '#a85a3a' }, a: ['..y.y.y..', '..yYoYy..', '.yyoooyy.', '..yYoYy..', '..y.g.y..', '..GGg....', '....gGG..', '..ppppp..', '...ppp...'] },
   bm_mephisto: { n: ['A book with no last page', 'Ein Buch ohne letzte Seite'], c: { r: '#8a1a2a', R: '#c83a4a', P: '#ecdcb0', p: '#b89a64', G: '#ffd35a' }, a: ['.........', '.RRRRRRr.', '.RrGGGrrP', '.Rrrrrrrp', '.RrGGGrrP', '.RrrrrrrP', '.RRRRRRrp', '.PPPPPPPp', '.rrrrrrr.'] },
 };
+ 
+const KEEP2 = {
+  ka_minotaur: { n: ['A blunt axe head', 'Eine stumpfe Axtklinge'], c: { s: '#8e94a8', S: '#d4dae8', d: '#4c5064', b: '#8a5a34' }, a: ['..S......', '.SSs...b.', 'SSssd.bb.', 'Ssssdbb..', 'Sssssb...', 'Ssssbdd..', 'SSsb.dd..', '.Sbb.....', '..b......'] },
+  ka_cycking: { n: ['A glass eye', 'Ein Glasauge'], c: { w: '#f4f0e6', W: '#b8b2a4', r: '#c0303a', R: '#ff6a5a', k: '#1a0a10' }, a: ['..www....', '.wwwwww..', 'wwRrrwww.', 'wRrkrrwW.', 'wrkkkrwW.', 'wrrkrrwW.', '.wrrrwWW.', '.wwwwWW..', '..WWWW...'] },
+  ka_dragon: { n: ['A dragon tooth', 'Ein Drachenzahn'], c: { w: '#fff6dc', W: '#c8b890', d: '#8a7a58', r: '#a02a34' }, a: ['.rrr.....', 'rwwwr....', 'wwwwW....', 'wwwwWW...', '.wwwwWd..', '.wwwwWd..', '..wwwWd..', '...wwWd..', '.....Wd..'] },
+  ka_lich: { n: ['A book in chains', 'Ein Buch in Ketten'], c: { p: '#8a4ac8', P: '#c898f8', u: '#4a2478', s: '#c8ccd8', w: '#efe6cc' }, a: ['pppppppu.', 'pPpsppsuw', 'pppspspuw', 'sppsspppw', '.ssPPsspw', 'pppssppsw', 'pspsppsuw', 'uuuuuuuuw', '.wwwwwwww'] },
+  nb_candle: { n: ['A candle that never goes out', 'Eine Kerze, die nie ausgeht'], c: { f: '#ff9a2a', F: '#fff0a0', w: '#efe6cc', W: '#b0a284', k: '#55351c', o: '#c08a3a' }, a: ['....f....', '...fF....', '...FF....', '....k....', '...wwW...', '..wwwW...', '...wwWW..', '...wwW...', '.ooooooo.'] },
+  nb_hydra: { n: ['A coin with a bite in it', 'Eine angebissene Münze'], c: { o: '#e0a83a', O: '#ffe08a', q: '#8a5a1c' }, a: ['..OOOO...', '.OooooO..', 'OooqqO...', 'Ooqoo....', 'Ooqooo...', 'OooqqoO..', 'ooooooooq', '.ooooooq.', '..qqqqq..'] },
+  nb_mold: { n: ['A mushroom that hums', 'Ein Pilz, der summt'], c: { p: '#8a4ac8', P: '#d8b0ff', w: '#efe6cc', W: '#b0a284', g: '#4fae4a' }, a: ['...ppp...', '.pPppppp.', 'pPPppPppp', 'pppppPPpp', '.WWWWWWW.', '...wwW...', '...wwW...', '.g.wwW.g.', '.ggggggg.'] },
+  nb_abbot: { n: ['A bell without a clapper', 'Eine Glocke ohne Klöppel'], c: { o: '#c8902e', O: '#ffe08a', q: '#7a4e18' }, a: ['....q....', '...qoq...', '...Ooo...', '..Oooqo..', '..Oooqo..', '..Ooqoo..', '.OoooqooS'.replace('S', '.'), 'Oooooooqq', 'qqqqqqqqq'] },
+  nb_digger: { n: ['A little spade', 'Ein kleiner Spaten'], c: { b: '#a06a3c', B: '#64401f', s: '#8e94a8', S: '#d4dae8', d: '#4c5064' }, a: ['......bb.', '.....b.Bb', '......Bbb', '.....bB..', '....bB...', '.SsbB....', 'SssBd....', 'Ssssd....', '.sdd.....'] },
+  nb_spider: { n: ['A crown of cobweb', 'Eine Krone aus Spinnweben'], c: { w: '#dfe4f0', W: '#8e94a8', r: '#ff4a5a', k: '#2a2036' }, a: ['.........', 'w...w...w', 'wW.wWw.Ww', 'w.w.W.w.w', 'wWwwWwwWw', 'w.wkkkw.w', 'wWkrkrkWw', 'WwWkkkWwW', '.k.k.k.k.'] },
+  nb_golem: { n: ['A stone that crackles', 'Ein Stein, der knistert'], c: { n: '#6a6e80', N: '#a4a8b8', m: '#3e4152', f: '#ff9a2a', F: '#fff0a0' }, a: ['..NNNN...', '.NnnnFn..', 'NnnnFnnn.', 'NnnFfnnm.', 'NnFFFFnmm', 'nnnnFfnmm', 'nnnFfnmmm', '.nnFnmmm.', '..mmmmm..'] },
+  nb_witch: { n: ['A shard of a mirror', 'Eine Spiegelscherbe'], c: { c: '#5ac8e8', C: '#d0f6ff', s: '#8e94a8', w: '#ffffff' }, a: ['......s..', '.....sCs.', '....sCcs.', '...swCcs.', '..swCccs.', '.sCCcws..', '.sCcwcs..', '..sccs...', '...ss....'] },
+};
+Object.assign(KEEP, KEEP2);
 const KEEP_IM = {};
 function keepPic(k, on) {
   const id = k + (on ? 1 : 0);
@@ -39482,12 +39557,13 @@ function keepPic(k, on) {
     }
   return (KEEP_IM[id] = c);
 }
-function campShelf() {
-  const ks = Object.keys(KEEP).filter((k) => MONK[k]),
+function campShelf(up) {
+  const ks = Object.keys(KEEP).filter((k) => MONK[k] && !KEEP2[k] == !up),
     has = (k) => sv.br[k] && sv.br[k].n > 0;
   if (!ks.some(has)) return;
   const X = 32,
-    Y = 214,
+    Y = up ? 185 : 214,
+    gap = up ? 23 : 28,
     q = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(X + a, Y + b, w, h));
   q('#07050e', -4, -1, 284, 8);
   q('#7a5a34', -2, 0, 280, 4);
@@ -39497,10 +39573,10 @@ function campShelf() {
   for (const a of [18, 252]) (q('#07050e', a - 1, 6, 8, 8), q('#543c22', a, 6, 6, 6), q('#7a5a34', a, 6, 2, 6));
   let tip = null;
   ks.forEach((k, i) => {
-    const x = X + 2 + i * 28,
+    const x = X + 2 + i * gap,
       y = Y - 22;
     if (has(k)) {
-      const h = pointed(x - 2, y - 2, 26, 26);
+      const h = pointed(x - 1, y - 2, up ? 22 : 26, 26);
       g.drawImage(keepPic(k, true), x, y - (h ? 2 : 0) + 1, 22, 22);
       if (h) tip = [k, x + 11, y];
     } else {
@@ -39524,6 +39600,7 @@ function campShelfTip(t) {
   T(s, x + 7, t[2] - 8, 8, '#fff6c8');
 }
 function drawCamp() {
+  let keep = null;
   titleBG();
   titleVeil();
   lagBack();
@@ -39554,8 +39631,9 @@ function drawCamp() {
     if (sv.st.runs < 3) T(_('for the shop', 'für den Shop'), 302, 168, 8, '#9ad8ff', 'right');
   } else {
     campBanners();
+    keep = campShelf(1);
   }
-  const keep = campShelf();
+  keep = campShelf() || keep;
   fmCamp(touch ? 344 : 341);
   const cm = CM(),
     cs = Math.min(40, Math.floor(262 / cm.length));
