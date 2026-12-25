@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 20.4</title>
+<title>Kamarkos' Adventures 20.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3580,6 +3580,7 @@ function killE(e) {
       TQ.length = 0;
       BZ.length = 0;
       bossRecord(e);
+      bkpDrop(e);
       muSting('bossdown');
       sv.ach.mino = sv.ach.mino || e.bi == 0;
       bossIdx++;
@@ -20456,6 +20457,75 @@ const LZS = [];
 function bwSmoke(x, y, d) {
   if (LZS.length < 24) LZS.push({ x, y, t: -Math.random() * 0.25, d });
 }
+ 
+const BKP_C = { o: '#e0a83a', O: '#ffe08a', q: '#8a5a1c', s: '#8e94a8', S: '#d4dae8', d: '#4c5064', r: '#c0303a', R: '#ff6a5a', x: '#6a1420', w: '#efe6cc', W: '#b0a284', b: '#8a5a34', B: '#55351c', g: '#4fae4a', G: '#9ae07a', h: '#24602c',
+  p: '#8a4ac8', P: '#c898f8', u: '#4a2478', c: '#5ac8e8', C: '#d0f6ff', t: '#1e6a7a', n: '#6a6e80', N: '#9a9eb0', m: '#3e4152', f: '#ff9a2a', F: '#fff0a0', i: '#f07aa0', z: '#ffffff', k: '#0d0a1a' };
+const BKP = {
+ 
+  ka_minotaur: ['..Ss......sS....', '.SSsd....dsSS...', 'SSssdd..ddssSS..', 'SssssdbBdssssS..', 'SssssdbBdssssS..', 'SSssdd..ddssSS..', '.SSsdbB..dsSS...', '..Ss.bB...sS....', '.....bB.........', '......b..bB.....', '..........bBb...', '...........bBBb.'],
+ 
+  ka_cycking: ['..............bb', '............bbBb', '..O..O....bbbBB.', '.oO.oO.O.bbwBB..', '.ooooooO.bbBB...', '.orooroo.bBB....', '.oooooooBBB.....', '.qqqqqqqB.......', '................'],
+ 
+  ka_dragon: ['...........wW...', '.........wwW....', '.......wwwW.....', '.....wwwWW......', '...rwwwWW...R...', '..rrrWWW...RrR..', '..xrrrW...rrrrr.', '...xxr..R..xrx..', '.......RrR..x...', '......rrrrr.....', '.......xrx......', '........x.......'],
+ 
+  ka_lich: ['.uuuuuuu.uuuuuu.', 'uwwwwwwwuwwwwwwu', 'uwWWwWwwuwWwWWwu', 'uwwwwwwwuwwPPwwu', 'uwWwWWwwuwPzzPwu', 'uwwwwwwwuwPzzPwu', 'uwWWwWwwuwwPPwwu', 'uwwwwwwwuwwwwwwu', 'uuuuuuuupuuuuuuu', '.pppppppupppppp.'],
+ 
+  nb_candle: ['.......F........', '......FfF.......', '......fff.......', '.......B........', '.....wwwww......', '.....wwwwW......', '....wwwwwWW.....', '..wwwwwwwwWWW...', '.wwwwWwwwwwwWWW.', 'wwwwwwwwWwwwwwWW', '.WWwwwwwwwwWWWW.', '...WWWWWWWWW....'],
+ 
+  nb_hydra: ['...ggg..........', '..gGGGg.........', '..gG.gGg...ggg..', '..gg..gGg.gGGg..', '.......gGgGgg...', '...O....gGg..O..', '..OoO.....O.OoO.', '.OoqoO.OoOoOoqoO', 'OoooooOooooooooo', 'qoOoqoooOoqoOooq', '.qqqqqqqqqqqqqq.'],
+ 
+  nb_mold: ['......PPP.......', '.....PpppP......', '.....ppppp..iii.', '..ii...w...iiiii', '.iiii..w.....w..', '..w...ww.....w..', '..w.ggGgggg.ww..', '.ggGggggGgggggg.', 'gGgggGggggggGggg', 'hgggggggGggggggh', '.hhhhhhhhhhhhhh.'],
+ 
+  nb_abbot: ['......qq........', '.....qooq.......', '.....oOoo.......', '....oOoooq......', '....oOokoq......', '...oOookooq.....', '...oOooKkoq.....', '...oOoookoq.....', '..oOooookooq....', '.oOooooooooqq...', '.qqqqqqqqqqqq...', '......ddd.......'],
+ 
+  nb_digger: ['.....bbbb.......', '.....b..b.......', '......bB........', '......bB........', '......bB........', '......bB........', '.....SssS.......', '.....SsSs.......', '...bbSssdbb.....', '..bbBbssbBbbb...', '.bBbbbbbbbbBbbb.', '.BBBBBBBBBBBBBB.'],
+ 
+  nb_spider: ['N......N.......N', '.N..o..N..o...N.', '..N.ooNoN.oo.N..', '...Nuo.ouuo.N...', 'NNNNuuuruuuuNNNN', '...NuuuuuuuuN...', '..N.oooooooo.N..', '.N..N..N...N..N.', 'N....NNNNNN....N', '.......N........'],
+ 
+  nb_golem: ['....NNNNN.......', '...NnnnnnNN.....', '..NnnnFFnnnn....', '.NnnnFfnnnnnm...', '.NnnFFnnnnnnm...', '.nnnfFFFnnnnm...', '.nnnnnFfnnnmm...', '.nnnnFFnnnnmm.N.', '.mnnnfnnnnmm.Nnm', '..mmmmmmmmm..mmm'],
+ 
+  nb_witch: ['...SSSSS........', '..SCcCCcS.......', '.SCcCkcCcS...C..', '.ScCkCcCCS..CcC.', '.SCkkCkkCS..cC..', '.ScCCkCcCS......', '..ScCkCcS..C....', '...SSkSS..Cc....', '....SsS.........', '....pP....c.....', '....pP...Cc.....', '....pP..........'],
+ 
+  bm_asmodi: ['..........oo....', '..rRr.....oo....', '.rRrRr...iiii...', '.rrRrr..iizzii..', '..rrrx..iziiii..', '...gx...iiiiii..', '..Gg.g..iiiiix..', '.gg.gg...iixx...', '....g...........', '...gg.R.........', '....g...R.......'],
+ 
+  bm_belial: ['.......OO.......', '.oooooooqqqqqq..', '.q.....oq....q..', 'q.q....oq...q.q.', 'q.q....oq...q.q.', 'ooooo..oq.......', '.qqq...oq.......', '.......oq..O....', '......ooqq.oOo..', '.....oooqqqooooo', '....qqqqqqq.qqq.'],
+ 
+  bm_astaroth: ['...........zO...', '..........OOOO..', '.........zOoOoz.', '..........OOOO..', '.........pPzO...', '........pP......', '.......pP.......', '......oO........', '.....pP.........', '....pP..........', '...pP...........', '..oO............', '..o.............'],
+ 
+  bm_diabolus: ['..S....S........', '..Ss...Ss...S...', '..Ss...Ss...Ss..', '..Ss...Ss.......', '..sssssss.......', '.....rx.........', '.....rx.........', '.....rx.........', '......rx........', '......rx........', '.......rx.......', '.......rx.......'],
+ 
+  bm_samael: ['...OOOOOOO......', '.OOo.....oOO....', '.Oo........oO...', '.oOO....oOOo....', '...ooooo........', '........zz......', '.z.....zSSz.....', '.zSz..zSSz..z...', '..zSzz.Sz..zSz..', '...zSSz...zSz...', '....zz...sz.....'],
+ 
+  bm_baal: ['.......cC.......', '......cC........', '.....cC.........', '....cCCCc.......', '......cCc.......', '.....cCc........', '....cCc.........', '...cCCCCc.......', '.....cCc........', '..n..cC..nn.....', '.nNn.Cc.nNNn....', 'nnNnncnnnnnnnn..'],
+ 
+  bm_beelzebub: ['..CC.......CC...', '.CcCC.....CCcC..', '.CCcCC...CCcCC..', '..CCcCC.CCcCC...', '...CCcC.CcCC....', '....CC...CC.....', '..........oo....', '..oOOOo..oo.....', '.oxxoooooqo.....', '.oxxooqqq.oo....', '..oooq....oo....', 'xxx.............'],
+ 
+  bm_leviathan: ['....tcctct......', '..tcCtcCtcct....', '.tcCctcCtcCct...', '.tcctccCtcctc...', '..ttttttttttt...', '...ttzzztt......', '..tCzzSzzCct....', '.tcCzzzzSCcct...', '..tcCSSSCcct....', '...tttttttt.....'],
+ 
+  bm_behemoth: ['.....gGGg.......', '...gGGgggGg...w.', '..gGgggggggg..ww', '.gGggggGggggg.wW', '.hgggGggggggh.wW', '..hhhhhhhhhh.wwW', '.NnnnnnnnnnnwwW.', '.nnnNnnnnmwwWW..', '..mmmmmmmmWW....'],
+ 
+  bm_mephisto: ['............zS..', '...........zSs..', '.wwwwwwwwwzSs...', 'WwkkkwkkwzSsw...', '.wwwwwwwwSsww...', '.wkkwkkkwswkw...', '.wwwwwwwkwwww...', '.wkkkwkkwwRrw...', '.wwwwwwwwRrrr...', '.wwwwwwwwrrrxW..', '..WWWWWWWWxxW...'],
+};
+BKP.nb_abbot[6] = '...oOookkoq.....';
+const BKP_IM = {};
+const bkpPic = (k) => BKP_IM[k] || (BKP_IM[k] = ol(mk(18, 15, (x, r) => BKP[k].forEach((l, j) => [...l].forEach((c, i) => c != '.' && r(BKP_C[c], i + 1, j + 1, 1, 1))))));
+let BKPT = null;
+function bkpDrop(e) {
+  const k = BOSSES[e.bi] && BOSSES[e.bi].k;
+  if (!BKP[k] || !DG) return;
+  const y = e.y + e.foot - 2;
+  BKPT = { dg: DG, k, x: e.x, y: ZW[Math.floor(y / RT) * RW + Math.floor(e.x / RT)] ? DG.bossRoom.cy : y, t: 0 };
+}
+ 
+function bkpDraw(ox, oy) {
+  const K = BKPT, im = bkpPic(K.k), t = (K.t += st == 'play' ? FDT : 0) - 0.9;
+  if (t < 0) return;
+  const z = t < 0.35 ? 30 * (1 - (t / 0.35) ** 2) : t < 0.6 ? 7 * Math.sin(((t - 0.35) / 0.25) * Math.PI) : 0, x = Math.round(K.x - ox + W / 2), y = Math.round(K.y - oy + H / 2);
+  if (x < -30 || x > W + 30 || y < -40 || y > H + 40) return;
+  if (!K.snd && t >= 0.35) (K.snd = 1), snd('pot', K.x, K.y, 0.5, 0.8), spark(K.x, K.y, '#b0a284', 5);
+  shadow(x, y, 15, 4, 0.4);
+  g.drawImage(im, x - (im.width >> 1), y - im.height + 2 - Math.round(z));
+}
 function lzUpd(dt) {
   if (LZG.dg !== DG) (LZG.dg = DG), LZG.m.clear(), (LZS.length = 0);
   if (!DG || !P) return;
@@ -37074,9 +37144,11 @@ function draw() {
   for (const e of E) if (e.a) list.push([e.y + e.foot + 3, () => drawEnemy(e, ox, oy)]);
   for (const u of QTUR) list.push([u.y, () => qtTurDraw(u, ox, oy)]);
   list.push([P.y + 8.9, () => drawComps(ox, oy, false)]);
-  if (GO) list.push([GO.y + 9, () => golemDraw(ox, oy)]);
+ 
+  if (GO) list.push([Math.abs(GO.x - P.x) < 26 && GO.y > P.y && GO.y < P.y + 26 ? P.y + 8.8 : GO.y + 9, () => golemDraw(ox, oy)]);
   if (TI.dg === DG) for (const q of TI.l) list.push([q.y + (q.z > 20 ? 40 : 0), () => tiDraw(q, ox, oy)]);
   tiFood(list, ox, oy);
+  if (BKPT && BKPT.dg === DG) list.push([BKPT.y, () => bkpDraw(ox, oy)]);
   if (LZS.length) list.push([1e9, () => lzSmoke(ox, oy)]);
   if (MOUND && MOUND.p === P) list.push([MOUND.y, () => gqDraw(ox, oy)]);
   list.push([
@@ -39152,6 +39224,7 @@ function titleBake() {
 }
  
 function fogLayer(L) {
+  if (!TS.L) titleBake();
   const x = TS.x;
   x.globalCompositeOperation = 'source-over';
   x.globalAlpha = 1;
@@ -39393,6 +39466,22 @@ const KEEP = {
   bm_behemoth: { n: ['A flower that never wilts', 'Eine Blume, die nie welkt'], c: { y: '#ffd35a', Y: '#fff0b0', o: '#8a5a20', g: '#3a8a3a', G: '#7dc85a', p: '#a85a3a' }, a: ['..y.y.y..', '..yYoYy..', '.yyoooyy.', '..yYoYy..', '..y.g.y..', '..GGg....', '....gGG..', '..ppppp..', '...ppp...'] },
   bm_mephisto: { n: ['A book with no last page', 'Ein Buch ohne letzte Seite'], c: { r: '#8a1a2a', R: '#c83a4a', P: '#ecdcb0', p: '#b89a64', G: '#ffd35a' }, a: ['.........', '.RRRRRRr.', '.RrGGGrrP', '.Rrrrrrrp', '.RrGGGrrP', '.RrrrrrrP', '.RRRRRRrp', '.PPPPPPPp', '.rrrrrrr.'] },
 };
+ 
+const KEEP2 = {
+  ka_minotaur: { n: ['A blunt axe head', 'Eine stumpfe Axtklinge'], c: { s: '#8e94a8', S: '#d4dae8', d: '#4c5064', b: '#8a5a34' }, a: ['..S......', '.SSs...b.', 'SSssd.bb.', 'Ssssdbb..', 'Sssssb...', 'Ssssbdd..', 'SSsb.dd..', '.Sbb.....', '..b......'] },
+  ka_cycking: { n: ['A glass eye', 'Ein Glasauge'], c: { w: '#f4f0e6', W: '#b8b2a4', r: '#c0303a', R: '#ff6a5a', k: '#1a0a10' }, a: ['..www....', '.wwwwww..', 'wwRrrwww.', 'wRrkrrwW.', 'wrkkkrwW.', 'wrrkrrwW.', '.wrrrwWW.', '.wwwwWW..', '..WWWW...'] },
+  ka_dragon: { n: ['A dragon tooth', 'Ein Drachenzahn'], c: { w: '#fff6dc', W: '#c8b890', d: '#8a7a58', r: '#a02a34' }, a: ['.rrr.....', 'rwwwr....', 'wwwwW....', 'wwwwWW...', '.wwwwWd..', '.wwwwWd..', '..wwwWd..', '...wwWd..', '.....Wd..'] },
+  ka_lich: { n: ['A book in chains', 'Ein Buch in Ketten'], c: { p: '#8a4ac8', P: '#c898f8', u: '#4a2478', s: '#c8ccd8', w: '#efe6cc' }, a: ['pppppppu.', 'pPpsppsuw', 'pppspspuw', 'sppsspppw', '.ssPPsspw', 'pppssppsw', 'pspsppsuw', 'uuuuuuuuw', '.wwwwwwww'] },
+  nb_candle: { n: ['A candle that never goes out', 'Eine Kerze, die nie ausgeht'], c: { f: '#ff9a2a', F: '#fff0a0', w: '#efe6cc', W: '#b0a284', k: '#55351c', o: '#c08a3a' }, a: ['....f....', '...fF....', '...FF....', '....k....', '...wwW...', '..wwwW...', '...wwWW..', '...wwW...', '.ooooooo.'] },
+  nb_hydra: { n: ['A coin with a bite in it', 'Eine angebissene Münze'], c: { o: '#e0a83a', O: '#ffe08a', q: '#8a5a1c' }, a: ['..OOOO...', '.OooooO..', 'OooqqO...', 'Ooqoo....', 'Ooqooo...', 'OooqqoO..', 'ooooooooq', '.ooooooq.', '..qqqqq..'] },
+  nb_mold: { n: ['A mushroom that hums', 'Ein Pilz, der summt'], c: { p: '#8a4ac8', P: '#d8b0ff', w: '#efe6cc', W: '#b0a284', g: '#4fae4a' }, a: ['...ppp...', '.pPppppp.', 'pPPppPppp', 'pppppPPpp', '.WWWWWWW.', '...wwW...', '...wwW...', '.g.wwW.g.', '.ggggggg.'] },
+  nb_abbot: { n: ['A bell without a clapper', 'Eine Glocke ohne Klöppel'], c: { o: '#c8902e', O: '#ffe08a', q: '#7a4e18' }, a: ['....q....', '...qoq...', '...Ooo...', '..Oooqo..', '..Oooqo..', '..Ooqoo..', '.OoooqooS'.replace('S', '.'), 'Oooooooqq', 'qqqqqqqqq'] },
+  nb_digger: { n: ['A little spade', 'Ein kleiner Spaten'], c: { b: '#a06a3c', B: '#64401f', s: '#8e94a8', S: '#d4dae8', d: '#4c5064' }, a: ['......bb.', '.....b.Bb', '......Bbb', '.....bB..', '....bB...', '.SsbB....', 'SssBd....', 'Ssssd....', '.sdd.....'] },
+  nb_spider: { n: ['A crown of cobweb', 'Eine Krone aus Spinnweben'], c: { w: '#dfe4f0', W: '#8e94a8', r: '#ff4a5a', k: '#2a2036' }, a: ['.........', 'w...w...w', 'wW.wWw.Ww', 'w.w.W.w.w', 'wWwwWwwWw', 'w.wkkkw.w', 'wWkrkrkWw', 'WwWkkkWwW', '.k.k.k.k.'] },
+  nb_golem: { n: ['A stone that crackles', 'Ein Stein, der knistert'], c: { n: '#6a6e80', N: '#a4a8b8', m: '#3e4152', f: '#ff9a2a', F: '#fff0a0' }, a: ['..NNNN...', '.NnnnFn..', 'NnnnFnnn.', 'NnnFfnnm.', 'NnFFFFnmm', 'nnnnFfnmm', 'nnnFfnmmm', '.nnFnmmm.', '..mmmmm..'] },
+  nb_witch: { n: ['A shard of a mirror', 'Eine Spiegelscherbe'], c: { c: '#5ac8e8', C: '#d0f6ff', s: '#8e94a8', w: '#ffffff' }, a: ['......s..', '.....sCs.', '....sCcs.', '...swCcs.', '..swCccs.', '.sCCcws..', '.sCcwcs..', '..sccs...', '...ss....'] },
+};
+Object.assign(KEEP, KEEP2);
 const KEEP_IM = {};
 function keepPic(k, on) {
   const id = k + (on ? 1 : 0);
@@ -39411,12 +39500,13 @@ function keepPic(k, on) {
     }
   return (KEEP_IM[id] = c);
 }
-function campShelf() {
-  const ks = Object.keys(KEEP).filter((k) => MONK[k]),
+function campShelf(up) {
+  const ks = Object.keys(KEEP).filter((k) => MONK[k] && !KEEP2[k] == !up),
     has = (k) => sv.br[k] && sv.br[k].n > 0;
   if (!ks.some(has)) return;
   const X = 32,
-    Y = 214,
+    Y = up ? 185 : 214,
+    gap = up ? 23 : 28,
     q = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(X + a, Y + b, w, h));
   q('#07050e', -4, -1, 284, 8);
   q('#7a5a34', -2, 0, 280, 4);
@@ -39426,10 +39516,10 @@ function campShelf() {
   for (const a of [18, 252]) (q('#07050e', a - 1, 6, 8, 8), q('#543c22', a, 6, 6, 6), q('#7a5a34', a, 6, 2, 6));
   let tip = null;
   ks.forEach((k, i) => {
-    const x = X + 2 + i * 28,
+    const x = X + 2 + i * gap,
       y = Y - 22;
     if (has(k)) {
-      const h = pointed(x - 2, y - 2, 26, 26);
+      const h = pointed(x - 1, y - 2, up ? 22 : 26, 26);
       g.drawImage(keepPic(k, true), x, y - (h ? 2 : 0) + 1, 22, 22);
       if (h) tip = [k, x + 11, y];
     } else {
@@ -39453,6 +39543,7 @@ function campShelfTip(t) {
   T(s, x + 7, t[2] - 8, 8, '#fff6c8');
 }
 function drawCamp() {
+  let keep = null;
   titleBG();
   titleVeil();
   lagBack();
@@ -39483,8 +39574,9 @@ function drawCamp() {
     if (sv.st.runs < 3) T(_('for the shop', 'für den Shop'), 302, 168, 8, '#9ad8ff', 'right');
   } else {
     campBanners();
+    keep = campShelf(1);
   }
-  const keep = campShelf();
+  keep = campShelf() || keep;
   fmCamp(touch ? 344 : 341);
   const cm = CM(),
     cs = Math.min(40, Math.floor(262 / cm.length));
