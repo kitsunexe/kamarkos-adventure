@@ -5,6 +5,6 @@
         android:shortcutShortLabel="@string/privacy">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="@string/privacy_url" />
+            android:data="https://github.com/kitsunexe/kamarkos-adventure/blob/main/PRIVACY.md" />
     </shortcut>
 </shortcuts>

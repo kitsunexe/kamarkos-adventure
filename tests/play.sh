@@ -19,7 +19,7 @@ begin play-first; sleep 12; shot play-first; screen first
 grep -qi 'privacy policy' test-out/first.xml || { echo 'no privacy policy at the first start'; exit 1; }
 read -r x y < <(node -e "const m = require('fs').readFileSync('test-out/first.xml', 'utf8').match(/text=.play.[^>]*bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]/i).slice(1).map(Number); console.log((m[0] + m[2]) >> 1, (m[1] + m[3]) >> 1)")
 adb shell input tap $x $y; sleep 3; shot play-title
-adb shell dumpsys shortcut > test-out/shortcut.txt; grep -q 'PRIVACY.md' test-out/shortcut.txt || { grep -A20 $APP test-out/shortcut.txt | head -60; echo 'no shortcut to the privacy policy'; exit 1; }
+adb shell dumpsys shortcut > test-out/shortcut.txt; grep -q 'dat=https://github.com' test-out/shortcut.txt || { grep -A20 $APP test-out/shortcut.txt | head -60; echo 'no shortcut to the privacy policy'; exit 1; }
 node tests/android-page.mjs
 sleep 4; adb shell am force-stop com.google.android.documentsui || true
 adb shell am force-stop $APP
