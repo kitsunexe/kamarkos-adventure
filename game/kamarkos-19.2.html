@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.0</title>
+<title>Kamarkos' Adventures 19.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2474,7 +2474,7 @@ const bossTr = () => {
   return LP[k] ? 'p_' + k : 'boss';
 };
  
-const SONG_PIC = { kam: 0.15, qt: 1 / 6, juno: 0.2, lux: 0.18 };
+const SONG_PIC = { kam: 0.15, qt: 1 / 6, juno: 0.2, lux: 0.18, brutus: 1 / 6 };
 const songN = () => {
   const c = MU.cur;
   return Math.max(0, c && c.id == 'title' ? c.lp * 128 + c.s - (c.t - AC.currentTime) / c.sd : P.t * 4.8);
@@ -2764,6 +2764,8 @@ const pipeN = (L) => 1 + (L >= 4) + (L >= 7),
   pipeD = (L) => 5.6 + 2.1 * L,
   pipeC = (L) => 1.2 - 0.07 * L;
 const WD = {
+  axe: { n: ['Montu', 'Montu'], c: '#c8d4e4', d: ['A heavy axe that splits the ground', 'Schwere Axt, die den Boden spaltet'] },
+  eye: { n: ["Cyclops' Gaze", 'Zyklopenblick'], c: '#c070ff', d: ['A beam that sweeps across the room', 'Ein Strahl, der durch den Raum streicht'] },
   herbs: { n: ['Herb Pouch', 'Kräuterbeutel'], c: '#9ab86a', d: ['A cloud of sharp powder', 'Wolke aus scharfem Pulver'] },
   pipe: { n: ['Blowpipe', 'Blasrohr'], c: '#c99437', d: ['Hard seeds that pierce', 'Harte Samen, die durchschlagen'] },
   blaster: { n: ['Moon Blaster', 'Mondblaster'], c: '#c9a0ff', d: ['Fast salvos at the nearest foe', 'Schnelle Salven auf den nächsten Gegner'] },
@@ -2791,6 +2793,7 @@ const HK = {
   qt: ['#a56bf0', '#5a2c9a', '#dcc4ff'],
   juno: ['#4a8cff', '#1c4a9e', '#b4d4ff'],
   lux: ['#3ccb6a', '#17703a', '#b0f0c0'],
+  brutus: ['#ff8a1c', '#8a3c08', '#ffcf9a'],
 };
 const hc = (i) => (HK[CHAR] || HK.kam)[i | 0];
  
@@ -2847,6 +2850,11 @@ const LUX_ICONS = {
 };
 Object.assign(ICON_SRC, LUX_ICONS);
  
+Object.assign(ICON_SRC, {
+  axe: [{ e: '#ffffff', s: '#c8d4e4', S: '#7c879a', o: '#c4943a', q: '#a02c28' }, '..ess..oo..', '.essSSooo..', 'essSSSSoo..', 'essSSSSoo..', 'essSSSSoo..', '.essSSooo..', '..ess..qo..', '.......qq..', '.......oq..', '.......qq..', '.......qo..'],
+  eye: [{ g: '#7f9c48', G: '#4a612d', w: '#fbf6e8', a: '#ffc433', k: '#0d0a1a', p: '#c070ff' }, '...........', '..ggggggg..', '.ggwwwwwgg.', 'ggwwaaawwgg', 'gwwaakaawwg', 'gwwakkkawwg', 'gwwaakaawwg', 'GgwwaaawwgG', '.GGwwwwwGG.', '..GGGGGGG..', '...p.p.p...'],
+  roast: [{ b: '#7a3a1c', m: '#b0602c', l: '#d88a44', h: '#f4b868', w: '#ece0c8' }, '...........', '...bbbb....', '..bllmmb...', '.blhlmmmb..', '.blllmmmb..', '.bllmmmmb..', '.bmmmmmb...', '..bmmmbww..', '...bbb.wwww', '.......wwww', '........ww.'],
+});
 const JUNO_ICONS = {
   pipe: [{ h: '#8b6047', d: '#4a2e20', Y: '#f2da5e', O: '#e07a35' }, '........Y..', '.......hKY.', '......hhKK.', '.....hhhdY.', '....YhhYd..', '...hYhYd...', '..hhhYd....', '.OhYhd.....', '.dOhd......', 'hdOd.......', '.d.........'],
   herbs: [{ L: '#7fc46a', q: '#2f652b', R: '#97332f', a: '#6b3b1f', h: '#c99437', y: '#f2da5e' }, '..L...LL...', '.LqL.LqL...', '..LqLqL....', '...RRRRy...', '..aRRRa.y..', '..ahhha....', '.ahhhhha...', '.ahyhhha...', '.ahhhhha...', '.aahhhaa...', '..aaaaa....'],
@@ -2888,6 +2896,8 @@ const WTXT = {
   },
   chain: (L) => [`Jumps to ${2 + (L >= 3) + (L >= 5) + (L >= 7)} enemies, ${(5 + 1.6 * L).toFixed(0)} dmg, x1.5 on frozen`, `Springt auf ${2 + (L >= 3) + (L >= 5) + (L >= 7)} Gegner, ${(5 + 1.6 * L).toFixed(0)} Schaden, x1,5 auf Gefrorene`],
   frost: (L) => [`A frost field that slows and freezes, ${(1 + 0.45 * L).toFixed(1)} dmg a tick`, `Ein Frostfeld, verlangsamt und friert ein, ${(1 + 0.45 * L).toFixed(1)} Schaden pro Takt`],
+  axe: (L) => [`${axeD(L)} dmg, every ${axeC(L).toFixed(2)}s, every 4th blow splits the ground`, `${axeD(L)} Schaden, alle ${axeC(L).toFixed(2)}s, jeder 4. Hieb spaltet den Boden`],
+  eye: (L) => [`A sweeping beam through everyone, ${eyeD(L).toFixed(1)} dmg a tick`, `Ein streichender Strahl durch alle, ${eyeD(L).toFixed(1)} Schaden pro Takt`],
   blaster: (L) => [`Salvo of ${blasN(L)} shots, ${blasD(L).toFixed(0)} dmg each`, `Salve aus ${blasN(L)} Schüssen, je ${blasD(L).toFixed(0)} Schaden`],
   scatter: (L) => [`${scatN(L)} stars at close range, ${scatD(L).toFixed(0)} dmg each`, `${scatN(L)} Sterne auf kurze Entfernung, je ${scatD(L).toFixed(0)} Schaden`],
   pipe: (L) => [`${pipeN(L)} seed${pipeN(L) > 1 ? 's' : ''} straight ahead through one monster, ${pipeD(L).toFixed(0)} dmg`, `${pipeN(L)} Samen geradeaus durch ein Monster hindurch, je ${pipeD(L).toFixed(0)} Schaden`],
@@ -3536,6 +3546,7 @@ function killE(e) {
   perkKill(e);
   gqKill(e);
   kamKill();
+  brutKill(e);
   if (e.mini) miniFell(e);
   luxSeed(e);
   junoSeek(e);
@@ -3635,7 +3646,7 @@ function hurt(dm, who) {
   if (P.inv > 0 || P.dash > 0 || dead) return false;
   if (junoBlock()) return false;
   const ar = pl('arm');
-  const bk = P.blk + (CHAR == 'kam' && DG && !DG.fl ? 0.2 : 0) + (P.hp <= 2 ? tk('lastBlk') : 0) + (tk('frostShield') && Z.some((z) => z.a && inTiles(P.x, P.y + 7, z.x, z.y, Math.max(1, Math.floor(z.r / RT)))) ? tk('frostShield') : 0);
+  const bk = P.blk + (CHAR == 'kam' && DG && !DG.fl ? 0.2 : 0) + (P.hp <= 2 ? tk('lastBlk') : 0) + (P.satT > 0 ? tk('satArm') : 0) + (tk('frostShield') && Z.some((z) => z.a && inTiles(P.x, P.y + 7, z.x, z.y, Math.max(1, Math.floor(z.r / RT)))) ? tk('frostShield') : 0);
   const hp_ = opt.help ? helpV() : 0;
   if ((bk && R() < bk) || (hp_ && R() < hp_) || (ar && R() < 0.12 * ar)) {
     num(P.x, P.y - 12, _('Block', 'Block'), '#9ad8ff');
@@ -3805,6 +3816,8 @@ function fireWeapon0(w, dt) {
     return true;
   }
   if (w.id == 'herbs') return junoHerbs(w);
+  if (w.id == 'axe') return brutAxe(w);
+  if (w.id == 'eye') return brutEye(w);
   if (w.id == 'pipe') return junoPipe(w);
   if (w.id == 'blaster') return qtBlaster(w);
   if (w.id == 'scatter') return qtScatter(w);
@@ -4005,7 +4018,7 @@ function drawBows(ox, oy) {
       g.globalAlpha = k ? 0.3 / k : 1;
       g.translate(x, y);
       g.rotate(((Math.floor((q.t * 26 - k) * 1) % 16) * Math.PI) / 8);
-      g.drawImage(CHAR == 'juno' ? ARS_PIC.stick : BOWP[q.evo], -11.5 * s, -11.5 * s, 23 * s, 23 * s);
+      g.drawImage(CHAR == 'juno' ? ARS_PIC.stick : CHAR == 'brutus' ? BRUT_HATCH : BOWP[q.evo], -11.5 * s, -11.5 * s, 23 * s, 23 * s);
       g.restore();
     }
   }
@@ -4591,6 +4604,7 @@ function updateWeapons(dt) {
   updBows(dt);
   updCinder(dt);
   luxUpd(dt);
+  brutUpd(dt);
   for (const w of P.wp) {
     if (w.id == 'blade') {
       if (w.sw) {
@@ -4864,7 +4878,7 @@ function update(dt) {
   const trav = 0.35 * P.trv + 0.1 * Math.max(0, P.trv - 1);
   P.rx = (P.rx || 0) + trav * dt; 
   if (P.trv > 1.5 && P.dash <= 0 && ((time * 9) | 0) != (((time - dt) * 9) | 0)) spark(P.x - P.fx * 4, P.y + 7, '#8a7c6c', 1);
-  const spd = P.sp * (1 + trav) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1) * (ultOn() ? (ULT.h == 'kam' ? 1.35 : ULT.h == 'juno' ? 1.7 : 1) : 1);
+  const spd = P.sp * (1 + trav) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1) * (ultOn() ? (ULT.h == 'kam' ? 1.35 : ULT.h == 'brutus' ? 1.2 : ULT.h == 'juno' ? 1.7 : 1) : 1);
   if (P.dash > 0) {
     const rt = Math.min(dt, P.dash) * P.sp * CONFIG.dashMul * (P.roll ? P.rollK : 1);
     P.dash -= dt;
@@ -5186,6 +5200,7 @@ function update(dt) {
       p.a = 0;
       if (p.t == 'chick') sfx.eat();
       if (p.t == 'herb') junoEat();
+      if (p.t == 'roast') sfx.eat(), brutEat();
       if (p.t == 'chick') P.hp = Math.min(P.max, P.hp + healAmt(1 + tk('food')));
       else if (p.t == 'coin') {
         const c = coinGain();
@@ -5526,6 +5541,7 @@ const GOLEMS = {
   qt: { k: 'mond', n: ['Dirt Moon', 'Dreckmond'], d: ['Bounces through the whole room and glows in the dark', 'Prallt durch den ganzen Raum und leuchtet im Dunkeln'], cd: 3.4, dm: 1.1 },
   juno: { k: 'baer', n: ['Dirt Bear', 'Dreckbär'], d: ['Stands before you, catches shots and smashes pots', 'Stellt sich vor dich, fängt Schüsse und zerschlägt Töpfe'], cd: 3.2, dm: 1 },
   lux: { k: 'langarm', n: ['Dirt Longarm', 'Drecklangarm'], d: ['Grabs monsters from afar and fetches coins', 'Greift Monster von weitem und holt Münzen'], cd: 3.4, dm: 1.2 },
+  brutus: { k: 'eber', n: ['Dirt Boar', 'Dreckeber'], d: ['Runs straight through monsters and roots up roasts', 'Rennt durch Monster hindurch und wühlt Braten aus dem Boden'], cd: 3.2, dm: 1.4 },
 };
 const GO_TONE = ['#e0a664', '#be824a', '#9c6638', '#764e30'];
  
@@ -5608,6 +5624,7 @@ const goAir = (e) => Math.max(0.2, Math.min(0.42, Math.hypot(e.x - GO.x, e.y - G
 const goStart = (m, e) => (m == 'leap' && (GO.air = goAir(e)), e && (e.hand = null), (GO.m = m), (GO.t = 0), (GO.e = e), (GO.x0 = GO.x), (GO.y0 = GO.y), (GO.done = 0), (GO.mv = false), (GO.rest = 0), e && (GO.fx = e.x >= GO.x ? 1 : -1));
  
 const GO_ATK = {
+  eber: () => eberStrike(),
   fuchs() {
     const e = nearest(GO.x, GO.y, 130);
     if (!e) return false;
@@ -5644,6 +5661,7 @@ const GO_ATK = {
   },
 };
 const GO_ACT = {
+  ram: (dt) => eberRam(dt),
  
   guard() {
     const G = GO,
@@ -5817,7 +5835,7 @@ function golemUpd(dt) {
     goStart('guard', null);
     G.fx = -G.side;
   }
-  if (G.wasF && !F && G.m == 'run' && P.hp > 0) goStart('joy', null);
+  if (G.wasF && !F && G.m == 'run' && P.hp > 0) goStart('joy', null), G.k == 'eber' && eberRoot();
   if (F || G.m == 'run' || G.m == 'joy') G.wasF = F;
   if (G.m == 'rise') {
     if (G.t > 0.6) G.m = 'run';
@@ -5936,6 +5954,7 @@ function golemCamp(x, y) {
 }
  
 function golemPic(k, row, f, x, by, S, right, al) {
+  if (k == 'eber') return eberDraw(row, f, x, by, S, right, al);
   if (!GOLEM_IMG.complete || !GOLEM_IMG.naturalWidth) return;
   const bw = bwGolem(k, row, f, P.t, GO && GO.p === P && st == 'play' ? GO.an : null);
   if (bw) {
@@ -5970,6 +5989,7 @@ function golemFrame() {
     case 'slam':
     case 'throw': return ['hit', t < 0.12 ? 0 : t < 0.36 ? 1 + ((t * 10) & 1) : t < 0.6 ? 3 + ((t * 10) & 1) : 5];
     case 'grab': return ['hit', t < 0.1 ? 0 : t < 0.18 ? 1 : t < 0.6 ? 3 : t < 0.65 ? 4 : 5];
+    case 'ram': return ['hit', t < 0.34 ? (t * 12) & 1 : 2 + ((t * 18) & 3)];
     case 'roll': return ['hit', (t * 20) | 0];
   }
   if (G.mv) return G.k == 'mond' && !FIGHT && G.stuck == 0 && P.trv > 0.6 ? ['hit', (G.an * 18) | 0] : ['walk', (G.an * 10) | 0];
@@ -6078,6 +6098,11 @@ const GQ = {
     { n: 2, w: 'garden', d: ['Two thorn blooms at once beside the mound', 'Zwei Dornenblüten zugleich neben dem Erdhügel'] },
   ],
 };
+GQ.brutus = [
+  { n: 1, w: 'eat', d: ['Eat a roast by the mound', 'Iss einen Braten beim Erdhügel'] },
+  { n: 5, w: 'kill', d: ['Fell 5 monsters by the mound', 'Besiege 5 Monster beim Erdhügel'] },
+  { n: 1, w: 'smash', d: ['Use your ultimate by the mound', 'Setz deine Ultimate beim Erdhügel ein'] },
+];
 const GQ_ROW = { fuchs: 0, baer: 1, langarm: 2, mond: 3 },
   GQ_IMG = new Image();
 GQ_IMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAABgCAYAAABsbvwBAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOjRiMzU1YzAxLWQ0NmEtNGZiMS1iMTk3LThhNzY1ZGFlYTc5NQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNonsEQaxi3XAtq6akrrbvbJwAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6ZjFiOGRlMmUtMGM0ZS00ODg5LTlhZTYtNWU1MDY3N2IzMDI0bHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaNQEJ2j3D7jpB+MkbK5B9L8AAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYINseER4KvxTWauV/1ag2dtSRSk5HulhMJJS6QaJwCduOpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2i8LdSusJLXySAN/Fgez02YAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggF1etaowyh+7g52VuakLmujO1WIGHEapa3zG3lOZtLT9kbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTo0YjM1NWMwMS1kNDZhLTRmYjEtYjE5Ny04YTc2NWRhZWE3OTUvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDo5ZDZjODhiMi1mY2YyLTRhYmEtYjBjNS03ZTNiNjI0ZGIxNzByY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg2x4RHgq/FNZq5X/VqDZ21JFKTke6WEwklLpBonAJ246iY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIK6mBd9MUktvWzkK6Ugniv+x3wErzg4dVvrVWi+w389RomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYILGmCi91beSbiKP7c0O1ec833c93HguvfMXT81xt+2QRdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2WED+9rgussPw/QDX/6ZuvSocf+uAFs2W8bn2m7nbbolqOjGHVZg2qRWclo7jHwQ+mArDN49WysOpwf3ODGbAto35rsoKcgAACpFJREFUeJztnW9IG2kex79K6ZbQHCUcUuaC5wUpUrpgRZbdclhfSCnugktflLKIr4qsu3CscOzJvlik7AtZDrw3hyB9JdlyyCLnQUVKXrjl6EkRK7SIiORsLjcEKWE5JXjLYvZFfCbPTGaSmWQmPpN+PzBMMpmZPL/MfOf5/w1ACCGEEEIUIhrRirX2aW9GQggJC9GIVhTLD/N3a4roXLMSRkgjRCNa8bCgt/m9r3wMALx++gD7O69cH8cciChPNKIVXz4cdlWkika04vJUr6t95WNeP32A108feE4bBURCw4d9sarCEOKZf5JxfU4hHpmunmsAgJvji6iVk1FAJFQ45S5+iccrFBAJBek9HeO3Om0/E+JJZ/MYunrRcT/rMa+fPsDWyhIAYGn+oWn9t8U1V+migEjomB3tNHIhIR4ASMRjSG0fIZ3NVz1eHLO1soR0Nm8S0W7u2BCRGyggEgqEKMR6YqjDlPMA8FR8S3RrpSUeM7bt5o5NazewGZv4Rj3Nx25ZWNsHsG/atjzVh+nk5um7fWgdv8bQ1YuuBZDe043XiXgMibj0WY1cTEABkYaQK/Q/zN/FzfHFQES0MP0RgPJNP53cxHRyE/fGP0VP4TnS2XxJZFcvYi51ULP1TBaPYHVDx+1+DasbuqtzABRQy6Jqx6PX8wOllrf+8e+x+OUN4/Pp0b7Si1PxDA1ew8LavqfiF1DKaXZzx7jdrxnvr1y+4Pp41oFaEJU7HmudVyzLU70QixN3v31mvF7R4xgb7ML6Tq7m9xwW9LaRmS0AMNWB6oECamFU7Hisdt532gt4p71giEauhyx+eQPpbN5YBOL1+d1VAMC98U89fW86m0fXwMdY3dA95TwCCsgj8lNS3naWaapGtY5HABiZ2cLjzbyxzRqb9Ri/cx3BYUFv+/9JBEBZFCJ3kEWzmztGIh7D6oaOmU960DfwvnGOhbV9/OnreU8iTsRjOL+7ahLPZDLj+hysA7nAWh4XjMygKLaNzCCwFqh6sHY8WkXhVDRKZ/NIxGNGbEDp5pY7HnuH72Bp/iHujN831m47HqtxWNDbENGKQji9w3dKa5t9LyVe4eb4IpCUc89SfmCNVaRfvj6lYhyKy1O9SMRjrlvdrChzwVVEXAjR11CrvCzK1QDqLsr4gSiajcxsQV4DsI2j2jbRIjU72onJZAazo52mG243d4wrly9gN3fsuuXKTfrF6+vxE9Nnf3/0DX478DWA2g8Bgfw7yMh9SAKvcQR6ke2KAio9pZ2QhSOQL4p4bd0m46UY4Dci/S8fDuPd+ytGHIluzbb5VqbWk3gymTFuPGuLl18CkrG7h9wIx+mhIDOZzOB6/ARjg10AvIsHCFBA8hALGfEUUFVIcrp3Iu+hp/Dc9Ll8E65ulNZOlc+zElE0ohVnRzsxNHgN6T29ok4hsN5kbosxQkTWcwUZr1MxWkZcG6uQRC5px+RpEVDksF7TH0gdSNyEiW4NqbVXpmBmR0vl8smkWnUGoPJpZxUPANMNWa3Vxmt/RBAIoTsVPZ1yTyesMdXT8VgPdg9ju9xUfi/HJF8nq5gmhjoA1P+w870VTg5WBGRtekxtHxljmfz+/noR6RYCBypvLGscACrGUokFQFNjtLag2eUs1uZfu3h+unLb9F6ORzAx1GGUJLx2PDaCnF67oqhdPAIRg6iv2cVVD4Fnt9VQPQfyg7OuBwVFs+NqtXgIIYQQQgghJAjkmatBnJ9j4UjokFscaw2W/eCLBKIRrfj5oxuuj/MCWx5IqLDrExqZ2TJa0eyE8fmjG/jrJ88qhu740fFLAZHQIOY5yX1AYrSI6Jd6+XDY+Cy9pxvb7ca9AY2LiAIiocBOPILp5KYx5Ruw72SdTm5ibLCrYiAs0NgYPk5nIKFBFoYYh7i+k6vwS7BjerRkQKJ1HAEAOmP+3PpsRCChQ+QgTuJxGtIzPdoH/eCN8f7K5QvI5H9uKC0UEAkFso8BUD3nGRq85jhQdmywC/rBG2TyPyO1fYTHm/mG6kAUEAkVpgGxezq0W38wmYsAQGqt7BKUiMfw+89mcPfbZ3XPOq0G60DEhJj6HKRJYr0cFvS2yWRpqvnsaBcAQOsaqNjPOn3Dus/7PZcxlzowztlImpT6gUgw2HkEOO33wRcJ/OsvaaPvxM1xzUaebwbYNx7Ik+uAynlAfk3+Yw7U4th3PJYnM1rFJYunsuNRrUmQtq1uby7hz0/+iT/euoT0cTntXQMfA6fWV6ntI9/SwDpQCyP6TmR2Iu8ZVlfic7EIodmJBzD/K4JKmOpFx2nTWnB+d9W3SXQyyjxNwoJ8A8lPcZWezEDtjscX2erPTmG24XfHo19EI1rxevzEsPiVRbSwto+xwS5jDZTTvr6Tw4tsu2/pV+qiq4qzL9yWsU0ej6UC1qKbnaWTHWVfuPL+H/bF8Hgzb/gHqCIgt/tODHVgLnUAITg/r5UyF1xFwuoLB5jT7qcvnBDTWfveAY37wvkRA33hbAi7LxxQLsIF4Qt31nH56QunbDM2feFa2xfuLE1FgvCFU2owKX3h3g5fuGbRDF+4uVR99yN94U4Juy+claB94c4iLvrCWVA9B/ID+sL5g6rxKHUDE+InwgsBKHUOByF6jkQgLc/m89p/+0gIkYhGtOLoQI+vDjyEvBXI4jnrtBASKpotHtaBCCGElGlmLsQciJAG4IxUYkI8tVXr5K6FU24TdDyh+pFIsDSj49Fv5H8kF1gHlALBDWJmDkQqCEvHo92U9fSebpiNAOUR52J8puwH4QfKP2FIc4hGtOJI/6+wvPE/AOoX4azisY7EdhqBns7mfZ2OwUYEYhLPYUFvU108Muk9Hf3j35u2WcUjTBWDMFakgN5yrOI56/R4RS6uWbcnurUKQxS/YR2IhJZq09Nle1+g7AtHWyviO2HMhUwTN6t4Uwhk4fjpKhSKH0slwuILV4tavfRhiEd4wwEw/N8AGIYvsmjWd0oti356wgEUkCvC6AtnxSoYL75wqprNux2qcz1+ghfZ9kCuk1I/iGqE2RcOMP/Tgl++cKrEBdAXTlnoC+eMCnHRFw7qCom+cLWhL1wZ+sJJ0BeuOvSFq4S+cKfQF64EfeG8QV84CfrCuYe+cIQQQgghhBBCCCGEEEJITbx6X9Mrm5BTohGt+Ga7WPzHNxlXovC6vxs4pZuEmmdL/wl0f0JaFq8WvvzXBkIsuBVFUOKhqQhpGZzEEeQ4Nw6gI6FHmKJkcj9iYfojY7sYsT0ys4WgTFPYiEBCjZh5K4snvaebbK2Wp3qRyf0YyPczByKhRbb3FZ7Y1nlC808yxuvxW52+m4owB3rLaJWOR6s3djXxdMbOoTN2DoluDctTvb7OLaKAPCJuKPkiqHiD2RGNaMV/b/wX3321borDbrHb/6zTL7Cb4u1kltIZM7eT+S0itsK5wNkXDoZ7j99/m+E3Iobf9f8GgBtfOBj7f/fVepNSWRs553n3/oqrYyaGOjCXOsBn98qeFqVtjV8zZS+4CtAXTj1fODfuPG594YDGrxN94WygL5wzKsRFXzioKyT6wtWGvnBl6AsnQV+46tAXrhL6wp1CX7gS9IXzBn3hJOgL5x76wpX4BV+EDhIzNXflAAAAAElFTkSuQmCC';
@@ -6135,6 +6160,7 @@ function gqUpd(dt) {
     by = gqBy(P.x, P.y + 7);
   if (w == 'smash' && smashFlash > M.sf && by) gqAdd(1);
   else if (w == 'stay' && by) gqAdd(dt);
+  else if (w == 'eat' && P.satT > (M.sat || 0) + 0.5 && by) gqAdd(1);
   else if (w == 'turret' && QTUR.some((u) => gqBy(u.x, u.y))) gqAdd(1);
   else if (w == 'hide' && P.bk > 0 && by) gqAdd(1);
   else if (w == 'ambush' && M.am && !P.amb && by) gqAdd(1);
@@ -6164,6 +6190,7 @@ function gqUpd(dt) {
         if (!M.ok && gqBy(f.x, f.y)) gqAdd(1);
       }
   M.sf = smashFlash;
+  M.sat = P.satT || 0;
   M.am = P.amb;
   M.bk = P.bkU;
 }
@@ -9841,7 +9868,7 @@ function dashTrail() {
   }
   dtrLast = [dtrLast[0] + dx * gap * n, dtrLast[1] + dy * gap * n];
 }
-const DTR_LIFE = { kam: 0.55, qt: 0.5, juno: 0.7, lux: 0.95 };
+const DTR_LIFE = { kam: 0.55, qt: 0.5, juno: 0.7, lux: 0.95, brutus: 0.6 };
 const DTR_PIC = (() => {
   const pic = (w, h, fn) =>
       mk(w + 2, h + 2, (x) => {
@@ -9853,6 +9880,13 @@ const DTR_PIC = (() => {
     J = HK.juno,
     L = HK.lux;
   return {
+ 
+    brutus: [0, 1, 2, 3].map((v) =>
+      pic(9, 12, (q) => {
+        const [c, l] = [['#8a7664', '#c4a888'], ['#6a5a50', '#a08a78'], [HK.brutus[1], HK.brutus[0]], ['#8a7664', '#c4a888']][v];
+        q(c, 2 - (v & 1), 6, 6 + (v & 1), 6), q(c, 3, 3 + (v >> 1), 4, 9 - (v >> 1)), q(l, 3, 3 + (v >> 1), 2, 5), q(l, 2, 6, 1, 3);
+      }),
+    ),
  
     kam: [0, 1, 2, 3].map((f) =>
       pic(15, 26, (q) => {
@@ -9937,7 +9971,7 @@ function dashSorted(list, ox, oy) {
         g.globalAlpha = Math.min(1, (1 - u) * 3) * fxA();
         g.drawImage(im, X - 5 + Math.round(Math.sin(u * 7 + q.v) * 4), Y - 8 - Math.round(Math.sin(u * Math.PI) * (12 + q.v * 3)));
       } else {
-        const im = DTR_PIC.lux[q.v],
+        const im = (DTR_PIC[q.h] || DTR_PIC.lux)[q.v],
           h = Math.max(1, Math.round(im.height * k));
         g.drawImage(im, 0, 0, im.width, h, X - 5, Y - h + 2, im.width, h);
       }
@@ -21495,8 +21529,17 @@ function slamWall(e, hit, v) {
   if (e.slW > 0 && e.slW > time) return;
   e.slW = time + 0.7;
   slamDust(x, y, wx ? sx : 0, wy ? sy : 0, v);
+  slamProp(e, wx ? sx : 0, wy ? sy : 0);
   hitE(e, slamD(v) * (e.mini ? 0.5 : 1), 'gust', 0, 0);
   if (e.a && !e.dy) e.sl = Math.max(e.sl || 0, 0.5);
+}
+ 
+function slamProp(e, dx, dy) {
+  const X = e.x + dx * (e.r + 6), Y = e.y + e.foot + dy * 8;
+  for (const [a, b] of [[0, 0], [dy * 6, dx * 6], [-dy * 6, -dx * 6]]) {
+    const i = Math.floor((Y + b) / RT) * RW + Math.floor((X + a) / RT);
+    if (i >= 0 && i < RW * WH && breakProp(i)) return;
+  }
 }
 const slamD = (v) => (2 + lvl * 0.6) * Math.min(1.6, v / 160);
  
@@ -22002,9 +22045,9 @@ function deepStone(ox, oy) {
   g.drawImage(deepPic(), x, y);
   T('' + n, x + 25, y + 21, 16, '#a5a0b4', 'center', true);
   T('' + n, x + 24, y + 20, 16, '#14111c', 'center', true);
-  ['kam', 'qt', 'juno', 'lux'].forEach((k, i) => {
+  CK_.forEach((k, i) => {
     if (deepOf(k) < n) return;
-    const X = x + 9 + i * 9, Y = y + 25, c = CHARS[k].col;
+    const X = x + 7 + i * 8, Y = y + 25, c = CHARS[k].col;
     g.fillStyle = c;
     g.fillRect(X, Y, 4, 3);
     g.fillStyle = mixC(c, '#ffffff', 0.6);
@@ -22387,6 +22430,7 @@ const ULT_IN = 0.95,
     qt: { n: ['MOONFALL', 'MONDSTURZ'], d: ['A moonbeam draws your foes in, then the moon falls on them', 'Ein Mondstrahl zieht Gegner an, dann stürzt der Mond auf sie'], t: 5.4 },
     juno: { n: ['ARROW STORM', 'PFEILSTURM'], d: ['She leaps up, arrows hit everyone. Steer to where she lands', 'Sie springt hoch, Pfeile treffen alle. Du lenkst, wo sie landet'], t: 4.2 },
     lux: { n: ['WILD HUNT', 'WILDE JAGD'], d: ['A herd of forest spirits tramples through the room', 'Eine Herde Waldgeister trampelt durch den Raum'], t: 4.6 },
+    brutus: { n: ['SLAUGHTER FEAST', 'SCHLACHTFEST'], d: ['Spins with Montu and draws everyone in, then the axe comes down', 'Wirbelt mit Montu, zieht alle heran, dann kracht die Axt nieder'], t: 4.4 },
   };
 const smashNeed = () => 900 * (DG ? fm() : 1);
 const ultOn = () => !!(ULT && ULT.P === P && ULT.t >= ULT_IN);
@@ -22425,7 +22469,7 @@ function smashGo() {
 const ULT_BOSS = 0.34;
  
 const ULT_FL = [1, 1, 1.35, 1.7],
-  ULT_HB = { kam: 0.85, qt: 1, juno: 1.35, lux: 0.8 };
+  ULT_HB = { kam: 0.85, qt: 1, juno: 1.35, lux: 0.8, brutus: 1 };
 const ultBossF = () => ULT_FL[Math.min(3, DG ? DG.fl : 0)] * (ULT_HB[CHAR] || 1);
  
 function ultHit(e, f, ux, uy, v) {
@@ -22485,6 +22529,7 @@ function ultSweep(x, y, r) {
   }
 }
 const ULT_ACT = {
+  brutus: (U, dt) => brutUlt(U, dt),
   kam(U, dt) {
     P.inv = Math.max(P.inv, 0.12);
     if ((U.nx -= dt) > 0) return;
@@ -22627,10 +22672,12 @@ const ULT_END = {
     if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + (q ? 2 : 1))), num(P.x, P.y - 24, q ? _('+2 hearts', '+2 Herzen') : _('+1 heart', '+1 Herz'), '#7dff8a');
   },
   lux: () => 0,
+  brutus: () => brutUltEnd(),
 };
  
 const ultPic = (rows, C, s) => ol(mk(Math.max(...rows.map((l) => l.length)) + 2, rows.length + 2, (x, r) => rows.forEach((l, j) => [...l].forEach((q, i) => C[q] && r(C[q], i + 1, j + 1, 1, 1)))));
 const ULT_IC = {
+  brutus: ultPic(['...ee.....oo...', '..esSS...oo....', '.esSSSS.oo.....', '.esSSSSoo...bb.', '.esSSSoo..bbmmb', '..esSoo..bmhmmb', '...eoo..bmhmmmb', '...oo...bmmmmb.', '..oo...wwbmmb..', '.oo...ww..bb...', 'oo...www.......', 'o....ww........', '...............', '...............'], { e: '#ffffff', s: '#c8d4e4', S: '#7c879a', o: '#c4943a', b: '#7a3a1c', m: '#d88a44', h: '#f4b868', w: '#ece0c8' }),
   kam: ultPic(['............ww.', '...........wrw.', '..........wrkr.', '...r.....wrkr..', '...rr...wrkr...', '..r.rr.wrkr....', '..rr..wrkr..r..', '...r.wrkr..rr..', '.g..wrkr..rr...', '.gg.rkr....r...', '..gggr.........', '..ggg..........', '.bb.ggg........', 'bb...gg........', 'b..............'], { w: '#ffe27a', r: '#ff5a3a', k: '#2a1020', g: '#d8a030', b: '#7a4a2a' }),
   qt: ultPic(['....vvvvv......', '..vvwwwwwvv....', '.vwwwlwwwwwv...', '.vwllwwwwlwv...', 'vwwllwwwwwwwv..', 'vwwwwwwllwwwv..', 'vwwwwwlllwwwv..', 'vwlwwwwllwwwv..', '.vwwwwwwwwwv...', '.vwwwlwwwwwv...', '..vvwwwwwvv..y.', '....vvvvv...y..', '..........y....', '.......y..yy...', '...........y...'], { v: '#8c5fd0', w: '#f0e4ff', l: '#c0a0e8', y: '#fff0a0' }),
   juno: ultPic(['w....w....w....', 'b....b....b....', 'bb...bb...bb...', '.b....b....b...', '.wb...wb...wb..', '..w....w....w..', '..w....w....w..', '..ww...ww...ww.', '...w....w....w.', '..sss..sss..sss', '...s....s....s.', '...............', '..g..g.........', '.ggggggg.g.g...', '..g..g..ggg....'], { w: '#f4f8ff', b: '#4a8cff', s: '#c8d0dc', g: '#3ccb6a' }),
@@ -22808,6 +22855,7 @@ function ultAura(im) {
 function ultOver(ox, oy) {
   if (!ultOn()) return;
   const U = ULT, sx = (x) => Math.round(x - ox + W / 2), sy = (y) => Math.round(y - oy + H / 2);
+  if (U.h == 'brutus') brutUltOver(ox, oy);
   if (U.h == 'kam')
     for (const q of U.L) {
       const im = ultSickle(q.a, q.s, Math.min(4, Math.floor((q.t / q.m) * 5)));
@@ -22853,6 +22901,7 @@ function ultGlow(ox, oy) {
   if (UBL && UBL.L.length) { const c = UBL.L[UBL.L.length >> 1]; lit(c[0] * RT + 8, c[1] * RT + 8, 330, 260, Math.max(0, 0.9 - UBL.t * 2)); }
   if (ultOn()) {
     const U = ULT;
+    if (U.h == 'brutus') lit(P.x, P.y, 230, 190, 0.5);
     if (U.h == 'kam') lit(P.x, P.y, 230, 190, 0.5 + 0.12 * Math.sin(P.t * 17));
     if (U.h == 'qt') lit(U.x, U.y, 170, 110, 0.7), lit(U.x, U.y - 90, 90, 240, 0.35);
     if (U.h == 'juno') for (const q of U.S) if (q.t < 0.3) lit(q.x, q.y - 8, 56, 60, 0.4 * (1 - q.t / 0.3));
@@ -23178,6 +23227,14 @@ const uLong = (n) => [n, ['The ultimate lasts 20% longer', 'Die Ultimate dauert 
 const uFast = (n) => [n, ['The ultimate fills 15% faster', 'Die Ultimate lädt 15 % schneller'], { smash: 0.15 }, 'haste', 1];
  
 const TREE_U = {
+  brutus: [
+    uFast(['Growling Belly', 'Knurrender Magen']),
+    [['Strong Pull', 'Starker Sog'], ['The whirl draws foes in 60% harder', 'Der Wirbel zieht Gegner 60 % stärker heran'], { ulPull: 0.6 }, 'mag', 1],
+    [['Great Whirl', 'Großer Wirbel'], ['The whirl reaches 25% further and hits 15% harder', 'Der Wirbel reicht 25 % weiter und trifft 15 % härter'], { ulArea: 0.25, smashD: 0.15 }, 'area', 2],
+    uLong(['Long Feast', 'Langes Festmahl']),
+    uHeal(['Fresh Meat', 'Frischfleisch']),
+    [['Dessert', 'Nachtisch'], ['The last blow is 40% bigger, hits 50% harder and leaves three roasts', 'Der letzte Schlag ist 40 % größer, trifft 50 % härter und lässt drei Braten liegen'], { ulEnd: 1 }, 'roast', 3],
+  ],
   kam: [
     uFast(['Prelude', 'Vorspiel']),
     [['Broad Flames', 'Breite Flammen'], ['The sword of fire reaches 25% further and hits 15% harder', 'Das Flammenschwert reicht 25 % weiter und trifft 15 % härter'], { ulArea: 0.25, smashD: 0.15 }, 'area', 1],
@@ -25976,6 +26033,7 @@ const CHARS = {
   qt: { n: 'QT-314', t: ['Artificer Ranger', 'Artificer Ranger'], hp: 5, sp: 1.05, blk: 0, wp: ['blaster', 'scatter'], ps: { mag: 1 }, col: HK.qt[0], g: ['Marks its prey. Rolling charges a turret that builds itself.', 'Markiert die Beute. Fahren lädt ein Geschütz, das sich selbst aufbaut.'], u: () => true, ud: ['', ''] },
   juno: JUNO_CHAR,
   lux: LUX_CHAR,
+  brutus: { n: 'Brutus', t: ['Ogre Berserker', 'Ork-Berserker'], hp: 6, sp: 0.93, blk: 0, wp: ['axe', 'eye'], ps: {}, col: HK.brutus[0], g: ['The fallen leave roasts that heal. Sated he deals +20% damage.', 'Besiegte lassen Braten fallen. Satt macht er +20 % Schaden.'], u: () => true, ud: ['', ''] },
 };
 const CK_ = Object.keys(CHARS);
 if (!CHARS[CHAR] || !CHARS[CHAR].u()) CHAR = 'kam';
@@ -25993,6 +26051,7 @@ function padHero(im) {
 }
 function heroFrameBM() {
   if (CHAR == 'qt') return qtFrame();
+  if (CHAR == 'brutus') return [bwBild('brutus', { b: 0, hd: 0 }), 1];
   if (CHAR == 'juno' && P.bk > 0) return [himg('juno', 'r', kst('idle', P.t)), P.fx > 0 ? -1 : 1];
   const t = P.t,
     f0 = heroFace(),
@@ -27851,6 +27910,8 @@ function drawFire(ox, oy) {
 const EVO = {
   pipe: { p: 'thorns', n: ['Thornblaster', 'Dornenrohr'], d: ['Seeds burst into four thorns on impact', 'Samen zerplatzen beim Aufprall in vier Dornen'] },
   herbs: { p: 'hp', n: ['Old Recipe', 'Großmutters Rezept'], d: ['A wider cloud, healing herbs twice as often', 'Größere Wolke, Heilkräuter doppelt so oft'] },
+  axe: { p: 'hp', n: ['Worldsplitter', 'Weltenspalter'], d: ['Wider, and every blow splits the ground', 'Größer, und jeder Hieb spaltet den Boden'] },
+  eye: { p: 'crit', n: ['Double Gaze', 'Doppelblick'], d: ['A second beam behind you, both set foes ablaze', 'Ein zweiter Strahl nach hinten, beide setzen in Brand'] },
   blaster: { p: 'luck', n: ['Full Moon Rifle', 'Vollmondgewehr'], d: ['+2 shots, wider, each pierces two foes', '+2 Schüsse, breiter, durchschlagen je zwei Gegner'] },
   scatter: { p: 'boom', n: ['Supernova', 'Supernova'], d: ['+3 stars that burst, and a ring of stars all around', '+3 berstende Sterne und ein Sternenkranz ringsum'] },
   blade: { p: 'crit', n: ["Executioner's Edge", 'Henkersklinge'], d: ['A huge full circle, twice in a row, executes the weak', 'Riesiger Vollkreis, zweimal, richtet Geschwächte hin'] },
@@ -27886,6 +27947,7 @@ function evoBurst(x, y, d, src, col, skip) {
 }
  
 const EVO_D = {
+  brutus: { bow: ['One axe more, larger, flies out twice', 'Eine Axt mehr, größer, fliegt zweimal los'], cinder: ['+4 puddles, your dash spills more', '+4 Pfützen, dein Dash verschüttet mehr'] },
   qt: { chain: ['Two jumps more, then the bolt leaps back', 'Zwei Sprünge mehr, dann springt der Blitz zurück'], orbit: ['Two moons more and a second ring inside', 'Zwei Monde mehr und innen ein zweiter Ring'] },
   juno: { bow: ['One stick more, larger, flies out twice', 'Ein Holz mehr, größer, fliegt zweimal los'], cinder: ['+4 traps, foes bleed, your dash lays more', '+4 Fallen, Gegner bluten, dein Dash legt weitere'] },
   lux: { frost: ['Wider and longer, holds foes twice as fast', 'Größer und länger, hält Gegner doppelt so schnell fest'], nova: ['60% more reach, more often, thorns keep stinging', '60 % mehr Reichweite, öfter, Dornen stechen nach'], orbit: ['Two leaves more and a second ring inside', 'Zwei Blätter mehr und innen ein zweiter Ring'], cinder: ['+4 seeds, thorns keep stinging, your dash sows', '+4 Saaten, Dornen stechen nach, dein Dash sät mit'] },
@@ -28519,6 +28581,37 @@ TREE_H.lux = [
   [['Heart of the Forest', 'Herz des Waldes'], ['Two more thorn blooms, and the ultimate holds everything it hits for 2.5 seconds', 'Zwei Dornenblüten mehr, und die Ultimate hält alles Getroffene 2,5 Sekunden fest'], { blMore: 2, smashIce: 1 }, 'trophy'],
 ];
 
+TREE_W.axe = [
+  [['Heavy Hand', 'Schwere Hand'], ['Montu +8% damage', 'Montu +8 % Schaden'], { wd_axe: 0.08 }, 'axe'],
+  [['Long Arm', 'Langer Arm'], ['Montu reaches 12% further', 'Montu reicht 12 % weiter'], { wa_axe: 0.12 }, 'area'],
+  [['Swing', 'Schwung'], ['Montu strikes 8% sooner', 'Montu schlägt 8 % früher zu'], { wc_axe: 0.08 }, 'haste'],
+  [['Ground Split', 'Bodenspalter'], ['Every 3rd blow splits the ground instead of every 4th', 'Jeder 3. statt jeder 4. Hieb spaltet den Boden'], { axeQuake: 1 }, 'boom'],
+  [['Battering', 'Rammwucht'], ['Montu throws monsters 40% further', 'Montu wirft Monster 40 % weiter'], { axeKick: 0.4 }, 'arm'],
+  [['Dizzy', 'Benommen'], ['Split ground slows monsters for a second longer', 'Gespaltener Boden verlangsamt Monster 1 Sekunde länger'], { axeDaze: 1 }, 'clock'],
+  [['Butcher', 'Metzger'], ['Montu fells monsters below a quarter of their health at once', 'Montu fällt Monster unter einem Viertel Leben sofort'], { axeExec: 1 }, 'skull'],
+  [['Master of Montu', 'Meister von Montu'], ['Montu starts one level higher and deals +12%', 'Montu startet eine Stufe höher und macht +12 %'], { wl_axe: 1, wd_axe: 0.12 }, 'trophy'],
+];
+TREE_W.eye = [
+  [['Hard Look', 'Harter Blick'], ["Cyclops' Gaze +8% damage", 'Zyklopenblick +8 % Schaden'], { wd_eye: 0.08 }, 'eye'],
+  [['Far-sighted', 'Weitsicht'], ['The beam reaches 20% further', 'Der Strahl reicht 20 % weiter'], { wa_eye: 0.2 }, 'area'],
+  [['Quick Blink', 'Schneller Lidschlag'], ['The beam comes 8% sooner', 'Der Strahl kommt 8 % früher'], { wc_eye: 0.08 }, 'haste'],
+  [['Embers', 'Glühender Blick'], ['The beam sets monsters ablaze', 'Der Strahl setzt Monster in Brand'], { eyeBurn: 1 }, 'fire'],
+  [['Wide Open', 'Weit aufgerissen'], ['The beam is 50% wider', 'Der Strahl ist 50 % breiter'], { eyeWide: 0.5 }, 'multi'],
+  [['Stare', 'Starren'], ['The beam lasts 40% longer', 'Der Strahl hält 40 % länger'], { eyeHold: 0.4 }, 'clock'],
+  [['Burn Away', 'Wegbrennen'], ['The beam burns up monster shots', 'Der Strahl verbrennt Schüsse der Monster'], { eyeGuard: 1 }, 'arm'],
+  [['Master of the Gaze', 'Meister des Blicks'], ['The gaze starts one level higher and deals +12%', 'Der Blick startet eine Stufe höher und macht +12 %'], { wl_eye: 1, wd_eye: 0.12 }, 'trophy'],
+];
+TREE_H.brutus = [
+  ['Feasting', 'Festmahl'],
+  [['Big Appetite', 'Großer Appetit'], ['Being sated lasts 2 seconds longer', 'Satt sein hält 2 Sekunden länger'], { satLong: 2 }, 'roast'],
+  [['Thick Belly', 'Dicker Bauch'], ['Sated, you block 20% of all hits', 'Satt wehrst du 20 % der Treffer ab'], { satArm: 0.2 }, 'arm'],
+  [['Tough Heart', 'Zähes Herz'], ['+1 heart', '+1 Herz'], { hp: 1 }, 'hp', 2],
+  [['Good Nose', 'Gute Nase'], ['A roast turns up 3 monsters earlier', 'Ein Braten kommt 3 Monster früher'], { roastMore: 3 }, 'mag'],
+  [['Light-footed', 'Leichtfüßig'], ['+4% speed', '+4 % Tempo'], { sp: 0.04 }, 'spd'],
+  [['Second Helping', 'Nachschlag'], ['With half your hearts or fewer a roast heals a whole heart', 'Mit halb vollen Herzen oder weniger heilt ein Braten ein ganzes Herz'], { roastHeal: 1 }, 'heal'],
+  [['Belch', 'Rülpser'], ['Eating shakes the ground around you', 'Beim Essen bebt der Boden um dich herum'], { roastBoom: 1 }, 'boom'],
+  [['Lord of the Feast', 'Herr des Festmahls'], ['Sated, you deal 15% more, and every roast fills the ultimate a little', 'Satt machst du 15 % mehr Schaden, und jeder Braten lädt die Ultimate ein Stück'], { satDmg: 0.15, roastUlt: 1 }, 'trophy'],
+];
 TREE_W.pipe = [
   [['Firm Breath', 'Fester Atem'], ['Blowpipe +8% damage', 'Blasrohr +8 % Schaden'], { wd_pipe: 0.08 }, 'pipe'],
   [['Long Pipe', 'Langes Rohr'], ['Seeds fly 20% further', 'Samen fliegen 20 % weiter'], { wa_pipe: 0.2 }, 'area'],
@@ -29284,8 +29377,38 @@ const tArs = (a, b, A, B_, f) => [
   [f[7], ['Both weapons start one level higher, all weapons deal +5%', 'Beide Waffen starten eine Stufe höher, alle Waffen machen +5 %'], { ['wl_' + a]: 1, ['wl_' + b]: 1, dmg: 0.05 }, 'trophy'],
 ];
  
-const ARSENAL = { kam: ['bow', 'cinder'], qt: ['chain', 'orbit'], juno: ['bow', 'cinder'], lux: ['orbit', 'cinder'] };
+const ARSENAL = { kam: ['bow', 'cinder'], qt: ['chain', 'orbit'], juno: ['bow', 'cinder'], lux: ['orbit', 'cinder'], brutus: ['bow', 'cinder'] };
 const TREE_P = {
+  brutus: [
+    [['Butchery', 'Metzgerei'], [
+      [['Muscles', 'Muskeln'], ['+6% damage with everything', '+6 % Schaden mit allem'], { pk_dmg: 0.4 }, 'dmg'],
+      [['Sharpened', 'Frisch geschliffen'], ['+12% critical hits', '+12 % kritische Treffer'], { pk_crit: 1 }, 'crit'],
+      [['Wide Swing', 'Weiter Schwung'], ['+6% area for all weapons', '+6 % Fläche für alle Waffen'], { pk_area: 0.5 }, 'area'],
+      [['Burst Bellies', 'Geplatzte Bäuche'], ['12% of the fallen explode', '12 % der Gefallenen explodieren'], { pk_boom: 1 }, 'boom'],
+      [['Good Pace', 'Guter Takt'], ['Weapons 5% faster', 'Waffen 5 % schneller'], { pk_haste: 0.5 }, 'haste'],
+      [['Bone Breaker', 'Knochenbrecher'], ['+30% damage to unhurt monsters', '+30 % Schaden an unverletzten Monstern'], { full: 0.3 }, 'skull'],
+      [['Raw Power', 'Rohe Kraft'], ['+9% damage with everything', '+9 % Schaden mit allem'], { pk_dmg: 0.6 }, 'dmg'],
+      [['Slaughterer', 'Schlächter'], ['+12% critical hits, +12% damage with everything', '+12 % kritische Treffer, +12 % Schaden mit allem'], { pk_crit: 1, dmg: 0.12 }, 'trophy'],
+    ]],
+    [['Festive Table', 'Festtafel'], [
+      [['Tough Hide', 'Dickes Fell'], ['Blocks 12% of all hits', 'Wehrt 12 % der Treffer ab'], { pk_arm: 1 }, 'arm'],
+      [['Table Talk', 'Tischgespräche'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Belly Charge', 'Bauchrammer'], ['Your dash deals 35 damage', 'Dein Dash macht 35 Schaden'], { pk_dashx: 1 }, 'dashx'],
+      [['Leftovers', 'Reste'], ['3% of kills heal half a heart', '3 % der Kills heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
+      [['Collection Plate', 'Zeche geprellt'], ['+30% coins, merchants 5% cheaper', '+30 % Münzen, Händler 5 % billiger'], { pk_greed: 0.5 }, 'greed'],
+      [['Heavyweight', 'Schwergewicht'], ['Dash +15 damage and ready 10% sooner', 'Dash +15 Schaden und 10 % früher bereit'], { pk_dashx: 1 }, 'dashx'],
+      [['Scales', 'Schuppenpanzer'], ['Blocks 12% more hits, heavy blows hurt less', 'Wehrt weitere 12 % ab, schwere Treffer tun weniger weh'], { pk_arm: 1 }, 'arm'],
+      [['Too Hungry to Die', 'Zu hungrig zum Sterben'], ['Once per run you rise again with 2 hearts, sated for 12 seconds', 'Einmal pro Run stehst du mit 2 Herzen wieder auf und bist 12 Sekunden satt'], { pk_phoenix: 1 }, 'phoenix'],
+    ]],
+    [['Larder', 'Vorratskammer'], tArs('bow', 'cinder', ['Throwing Axe', 'Wurfaxt'], ['Burning Grease', 'Brennendes Fett'], [
+      ['Throwing Axe', 'Wurfaxt'], ['Good Steel', 'Guter Stahl'],
+      [['Loose Arm', 'Lockerer Arm'], ['The throwing axe flies 10% more often', 'Die Wurfaxt fliegt 10 % öfter'], { wc_bow: 0.1 }, 'haste'],
+      ['Burning Grease', 'Brennendes Fett'], ['Hot Fat', 'Heißes Fett'],
+      [['Second Axe', 'Zweite Wurfaxt'], ['One more throwing axe', 'Eine Wurfaxt mehr'], { bowMore: 1 }, 'multi'],
+      [['Dripping Roast', 'Triefender Braten'], ['Three more puddles on your path', 'Drei Pfützen mehr auf deinem Weg'], { cinMore: 3 }, 'cinder'],
+      ['Head Chef', 'Küchenchef'],
+    ])],
+  ],
   kam: [
     [['Bloodlust', 'Blutrausch'], [
       [['Fire Power', 'Feuerkraft'], ['+6% damage with everything', '+6 % Schaden mit allem'], { pk_dmg: 0.4 }, 'dmg'],
@@ -29439,6 +29562,16 @@ arsName('lux', {
   },
   ic: { orbit: 'leaf', cinder: 'seed' },
 });
+arsName('brutus', {
+  wn: { bow: ['Throwing Axe', 'Wurfaxt'], cinder: ['Burning Grease', 'Brennendes Fett'] },
+  en: { bow: ['Falcon Axe', 'Falkenaxt'], cinder: ['Kitchen Fire', 'Küchenbrand'] },
+  wc: { bow: '#c8d4e4', cinder: '#ff8a3a' },
+  wt: {
+    bow: (L) => [`${bowN(L)} axe${bowN(L) > 1 ? 's fly' : ' flies'} out and back, ${bowD(L).toFixed(0)} dmg`, `${bowN(L)} ${bowN(L) > 1 ? 'Wurfäxte fliegen' : 'Wurfaxt fliegt'} hin und zurück, ${bowD(L).toFixed(0)} Schaden`],
+    cinder: (L) => [`Up to ${cinN(L)} burning puddles on your path, ${cinD(L).toFixed(0)} dmg`, `Bis zu ${cinN(L)} brennende Pfützen auf deinem Weg, je ${cinD(L).toFixed(0)} Schaden`],
+  },
+  ic: { bow: 'axe' },
+});
 const ARS_PIC = (() => {
   const C = { K: '#2a1612', b: '#6b3b1f', o: '#a8692a', y: '#dca04a', r: '#c23a30', S: '#c8d0dc', s: '#7c879a', d: '#3e4656', g: '#2f652b', G: '#4f9a48', L: '#8fd07a', R: HK.lux[0], P: HK.lux[2], Y: HK.qt[0] },
     pic = (rows) => ol(mk(rows[0].length, rows.length, (x, r) => rows.forEach((s, j) => [...s].forEach((c, i) => C[c] && r(C[c], i, j, 1, 1)))));
@@ -29548,6 +29681,7 @@ function arsGround(c, x, y) {
 function risen() {
   if (CHAR == 'kam') P.fuT = 5;
   if (CHAR == 'qt') P.bat = 1;
+  if (CHAR == 'brutus') P.satT = 12;
   if (CHAR == 'juno') ((P.bk = 1 + tk('blanketMore')), (P.bkU = 0), (P.bkC = 0));
   if (CHAR == 'lux') for (const e of E) if (e.a && !e.dy) e.fz = Math.max(e.fz, e.boss ? 1 : 3);
 }
@@ -29572,7 +29706,7 @@ function tkDmg(e, src) {
   let m = (1 + tk('dmg') + golemMul()) * (CHAR == 'lux' && e.boss ? 1.45 : 1); 
   if (e.sl > 0 || e.fz > 0) m += tk('vsCold');
   if (e.hp >= e.mhp) m += tk('full');
-  m += kamFury();
+  m += kamFury() + brutRage();
   if (P.dsT > 0) m += tk('dashDmg');
   if (P.over > 0) m += tk('batDmg');
   m += qtMarked(e);
@@ -29601,11 +29735,11 @@ const FEAT_ACH = [
   { k: 'afx', n: ['Elite Hunter', 'Elitejäger'], d: ['Defeat 50 elites with traits', 'Besiege 50 Elite mit Eigenschaft'], goal: 50, rew: 30, cur: () => sv.st.afx | 0 },
   { k: 'bio', n: ['Wanderer', 'Weltenwanderer'], d: ['Visit five biomes', 'Besuche fünf Gebiete'], goal: 5, rew: 40, cur: () => Object.keys(sv.bio || {}).length },
   { k: 'camp', n: ['Full Camp', 'Volles Lager'], d: ['Free all camp folk', 'Befreie alle Bewohner'], goal: 4, rew: 60, cur: () => NK_.filter((k) => sv.npc[k]).length },
-  { k: 'allwin', n: ['Everyone a Hero', 'Jeder ein Held'], d: ['Win with every hero', 'Gewinne mit allen Figuren'], goal: 4, rew: 150, cur: () => CK_.filter((k) => (sv.cw || {})[k]).length },
+  { k: 'allwin', n: ['Everyone a Hero', 'Jeder ein Held'], d: ['Win with every hero', 'Gewinne mit allen Figuren'], goal: 5, rew: 150, cur: () => CK_.filter((k) => (sv.cw || {})[k]).length },
   { k: 'heat', n: ['Trial by Fire', 'Feuerprobe'], d: ['Win with heat 5', 'Gewinne mit Hitze 5'], goal: 5, rew: 100, cur: () => sv.st.heat | 0 },
   { k: 'tower5', n: ['Halfway Up', 'Halb oben'], d: ['Beat five princes in the tower', 'Besiege fünf Fürsten im Turm'], goal: 5, rew: 60, cur: () => sv.st.tw | 0 },
   { k: 'tower', n: ['Prince Slayer', 'Fürstenbezwinger'], d: ['Beat all ten princes', 'Besiege alle zehn im Turm'], goal: 10, rew: 200, cur: () => sv.st.tw | 0 },
-  { k: 'towerall', n: ['Four on the Roof', 'Vier auf dem Dach'], d: ['Climb it with every hero', 'Turm mit allen Figuren schaffen'], goal: 4, rew: 250, cur: () => Object.keys(sv.tw || {}).length },
+  { k: 'towerall', n: ['Five on the Roof', 'Fünf auf dem Dach'], d: ['Climb it with every hero', 'Turm mit allen Figuren schaffen'], goal: 5, rew: 250, cur: () => Object.keys(sv.tw || {}).length },
   { k: 'pool', n: ['Lifeguard', 'Bademeister'], d: ['Knock 25 foes into pools', 'Wirf 25 Gegner in Becken'], goal: 25, rew: 30, cur: () => (sv.st.q || {}).pool | 0 },
   { k: 'lava', n: ['Hot Bath', 'Heißes Bad'], d: ['Knock 10 foes into lava', 'Wirf 10 Gegner in Lava'], goal: 10, rew: 30, cur: () => (sv.st.q || {}).lava | 0 },
   { k: 'enc', n: ['Curious', 'Neugierig'], d: ['Win 10 encounters', 'Gewinne 10 Begegnungen'], goal: 10, rew: 40, cur: () => (sv.st.q || {}).enc | 0 },
@@ -29617,7 +29751,7 @@ FEAT_ACH.push(
   { k: 'takt2', n: ['Show Stopper', 'Star des Abends'], d: ['Unleash 100 ultimates', '100 Ultimates auslösen'], goal: 100, rew: 100, cur: () => sv.st.takt | 0 },
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
-  { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
+  { k: 'deepall', n: ['Five in the Deep', 'Fünf in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 5, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
   { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 15, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.length, rew: 250, cur: () => BOSSES.filter((b) => besRec(b.k).k > 0).length },
@@ -34017,7 +34151,214 @@ function bwKam(D, q) {
   if (!q.v && q.sp) for (const [i, j, v] of KHAND.griff) D.set(i + q.wx + sx(j), j + by + q.wy, col(v)); 
 }
 
-const BW_FIG = { lux: bwLux, juno: bwJuno, qt: bwQt, kam: bwKam };
+ 
+ 
+const BRUTUS_PAL = {"1": "#d880ff", "2": "#a040e0", "3": "#fff0ff", "4": "#e0bd8e", "5": "#c49a68", "6": "#8a6440", "7": "#a88a74", "A": "#c87a10", "B": "#6c9cb0", "C": "#2c90b8", "D": "#4b5830", "G": "#87984b", "H": "#56413a", "I": "#c2b196", "K": "#1a587c", "L": "#322e38", "N": "#66422a", "O": "#c4943a", "R": "#ba4a22", "S": "#6f7988", "T": "#c0ae92", "V": "#2c4a60", "W": "#cfc8b4", "Y": "#ecc832", "Z": "#3a363e", "a": "#ffc433", "b": "#a4cbd8", "c": "#6cc8dc", "d": "#68773b", "f": "#303a22", "g": "#adba64", "h": "#86695a", "i": "#ece0c8", "j": "#8a755f", "k": "#0d0a1a", "m": "#432a1c", "n": "#8e633f", "o": "#f0cc6a", "p": "#b9c0ca", "q": "#7c2b18", "r": "#e27a3a", "t": "#f4ead2", "u": "#7e5420", "v": "#456f86", "w": "#fbf6e8", "x": "#33252a", "y": "#fff08a", "z": "#6a655f", "E": "#e8edf4", "F": "#b4bccb", "Q": "#f0cc6a", "X": "#c4943a", "s": "#7f889a", "J": "#4c5566", "e": "#ff3a2a", "U": "#7e5420", "P": "#b02424", "0": "#2f3543", "$": "#a32626", "%": "#5c1616"};
+const BRUT_R = {"RU": ["RRRhRtRhtRhtRhqqq", "RRoTRtRqRtRqTOuqq", "RoBbOtRqRqRtObvuq", "obBbBORtRtRObBvvu", "oBbBbBOOOOObBbBvu", "uoBbBbBbObBbBbvOu", "ZuoOBbBoYoBbBOuuZ", "ZZzoOOOOOOOOOuZZZ", "zZcCcZCcccCZcCCZZ", "ZKYyKZyYYYZKYyKZZ", "ZKAYKZAYYAZKAAKZZ", "ZTtTtTSpSTtTtTTjZ", ".LzcCLTjLLTzLzLL.", "LzLzLzLZLLSptSLLL", ".TtTtTL.LtSpStSL.", ".LzLzL...LzSzLL..", ".tGtGd...GtGtGd..", "TgGgGtT..TtgGgGtj"],
+  "AR": [".rRRq", "rRqRR", "RqRRq", "RRqRq", "qRRqq", ".bBBv", "bBbBv", "vBBvV", ".gGGd", "gGGdD", "GGddD", ".dD.."],
+  "KE": ["..rRRq...", ".n6nnnN..", "n6nnnnNN.", "nnnnnNNm.", "nnnnNNNm.", ".nNNNNm..", "..NNmm...", "...Tj....", "...Tj...."],
+  "AR_": ["qqqR.", "qqqqR", "qqqqq", "qqqqq", "qqqqq", "VvvB.", "VvBvB", "VVvvV", "DddG.", "fDddG", "fDDdd", "..fD."],
+  "ARG": ["....rRRq", "...RqRRR", "...qRRqR", "...RRqRq", "....RRqq", ".gGgBbBV", "gGgGbBvV", "DdDdBvVZ", ".gGdvVZZ", "......ZZ"],
+  "OHR": ["gG....", "GrGG..", ".drRGG", "..dRRd", "..oddd"],
+  "OHR_": ["....dG", "..ddRd", "ddqRD.", "DqqD..", "DDDO.."],
+  "HORN": ["i......", "Ii.....", "jI.....", "iiI....", "jIj....", ".iiI...", ".jjIj..", "..iiIj.", "..jjIIj", "....jj."],
+  "HORN_": ["......I", ".....Ij", ".....jj", "....jII", "....jjj", "...jII.", "..jjjj.", ".jjII..", "jjjjj..", ".jj...."],
+  "HAAR": ["....h....", "...hHx...", "..hHhHx..", "..HhHhx..", ".hHhHhHx.", ".HhxHhHx.", ".hHhHxHx.", "..HhHhx..", "..xHhHx..", "...xHx...", "....x...."],
+  "BART": [".7hHhx.", "..hHx..", ".77hHx.", ".hxHHx.", "..oOu..", "...x..."],
+  "AXT": ["...EEF....QX..", "..EFsJJs.QXXX.", ".EFsJJJJQXeXXX", "EFssJJJJXXXXUX", "EFsJJJJJXXXU..", "EFsJJJJJQXU...", "PPsJJJJ0XXU...", "EFsJJJ00QXU...", "EFsJJJ0.$%....", ".EFsJ0..%$....", ".PPsJ...$%....", "..EF0...%$....", "...E....$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", "........$%....", "........%$....", ".......QXXU...", "........XU...."],
+  "TR": ["....444444455....", "..4444544444455..", ".444444445444455.", "T54444544444455Tj", "jTT554455455TTjjm", ".mjjTTjTTjTTjjmm.", "..kkjjkjjkjjkkk..", "..NnTjNnNTjNmmm..", "...TjnNTjNNTjmm..", "...NNmNNNNmNmm...", "....mNNNNNmmm...."],
+  "AU": ["gGG.....", "GGdd....", "dGGd.rRq", ".GGdrRqR", ".dGdRqRR", "..bBBRqR", "..vBBvqq"],
+  "AU_": [".....ddG", "....DDdd", "qqR.DddD", "qqqRDdd.", "qqqqDdD.", "qqqvvB..", "qqVvvV.."],
+  "AD": ["..rRRq....", ".rRqRRq...", ".RqRRqR...", ".bBRqRq...", ".BbBgGGg..", "..vGGGGGg.", "...dGGdGGd"],
+  "AD_": ["....qqqR..", "...qqqqqR.", "...qqqqqq.", "...qqqqvB.", "..GddGvBv.", ".GdddddV..", "DddDddD..."],
+  "KE_": ["...qqqR..", "..mNNN6N.", ".mmNNNN6N", ".mmmNNNNN", ".mmmmNNNN", "..mmmmmN.", "...mmmm..", "....jj...", "....jj..."],
+  "KO": {"ruhig": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdGDDDDDDGGDdD.", ".GgGDkkkkkkDGDGD.", ".GgGkwakkaWkGGdD.", "ddGGkwakkaWkGdDDD", "ddGGDWaaaADDGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGkkkkkkkgGDD", "dddGGGGdGGGdGdGDf", ".fDdGGdGGGGdDDDf.", "..ffDDDdDDDDfff.."],
+  "wut": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGkkGGGGkkGGdD.", ".GGdDkkDDkkDGDdD.", ".GgGDkkkkkkDGDGD.", ".GgGkwakkaWkGGdD.", "ddGGkwakkaWkGdDDD", "ddGGDWaaaADDGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGkkkkkkkkgGDD", "dddGktktktktkdGDf", ".fDdGkkkkkkkDDDf.", "..ffDDDdDDDDfff.."],
+  "hunger": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdDkkkkkkDGDdD.", ".GgGkwaaaaWkGDGD.", ".GgGkwakkaWkGGdD.", "ddGGkwakkaWkGdDDD", "ddGGDWaaaADDGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGkkkkkkkgGDD", "dddGGGkqqrrkGdGDf", ".fDdGGdqrrkdDDDf.", "..ffDDDkqrkDfff.."],
+  "satt": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdGDDDDDDGGDdD.", ".GgGGddddddGGDGD.", ".GgGkdGGGGdkGGdD.", "ddGGDkkkkkkDGdDDD", "ddGGGDDDDDDGGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGkkkkkkkgGDD", "dddGGGGdGGGdGdGDf", ".fDdGGdGGGGdDDDf.", "..ffDDDdDDDDfff.."],
+  "strahl": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdDkkkkkkDGDdD.", ".GgGkw2222WkGDGD.", ".GgGkw2112WkGGdD.", "ddGGkw1331WkGdDDD", "ddGGDW2112DDGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGkkkkkkkgGDD", "dddGGGGdGGGdGdGDf", ".fDdGGdGGGGdDDDf.", "..ffDDDdDDDDfff.."],
+  "traurig": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdGDDDDDDGGDdD.", ".GgGGddddddGGDGD.", ".GgGkdGGGGdkGGdD.", "ddGGDkkkkkkDGdDDD", "ddGGGDDDDDDGGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGGkkkkkGgGDD", "dddGGkkGGGGkkdGDf", ".fDdGGdGGGGdDDDf.", "..ffDDDdDDDDfff.."],
+  "bang": [".....dGGGGGd.....", "...dGgGGGGGGGd...", "..dGgGGGdGGGGdD..", ".dGgGGGdGGGdGGdD.", ".GgGGGGdGGGdGGdD.", ".GGdDkkkkkkDGDdD.", ".GgGkwaaaaWkGDGD.", ".GgGkwakkaWkGGdD.", "ddGGkwakkaWkGdDDD", "ddGGDWaaaADDGDdDD", "dGgGGDDDDDDGGdGDD", "GgGgGGDDDDDGGgGdD", "GgGgGGGdGgdGGgGdD", "dGGgGGGkkkkkGgGDD", "dddGGkkGGGGkkdGDf", ".fDdGGdGGGGdDDDf.", "..ffDDDdDDDDfff.."]}};
+HERO_ART.brutus = { pal: BRUTUS_PAL, G: [], V: [], W: [] };
+const BW_BRUT = {
+  hx: [8.5, 15.5], hy: 25, a: 3.2, b: 2.6, foot: 2, w: 5.6, v: 4.8,
+  light: [['z', 'Z', 'L'], ['T', 'z', 'Z'], ['dGgg.', 'TGtgt']],
+  dark: [['Z', 'L', 'L'], ['j', 'Z', 'L'], ['ddGG.', 'jdTGT']],
+};
+ 
+function bwBrutus(D, q) {
+  const R = BRUT_R,
+    run = q.run,
+    d = run ? run.dir : 0,
+    b = q.b - (run ? run.up : 0),
+    lean = (y) => bwR((q.ln * (33 - y)) / 13),
+    hx = lean(16) + q.hx,
+    hy = b + q.hd,
+    set = (x, y, v) => D.set(x - 1, y - 8, v),
+    put = (rows, x, y, dx, dy, a, e) => rows.forEach((r, j) => j >= (a || 0) && j <= (e == null ? 99 : e) && [...r].forEach((c, i) => c != '.' && set(x + i + (typeof dx == 'function' ? dx(y + j) : dx || 0), y + j + (dy || 0), c))),
+    limb = (ax, ay, bx, by, w, C, m) => D.limb(ax - 1, ay - 8, bx - 1, by - 8, w, C, m),
+    turn = (rows, x, y, px, py, ang, dx, dy, cur) => D.turn((i, j) => ((c) => (c && c != '.' ? c : 0))((rows[j - y + 8] || [])[i - x + 1]), y - 8, y - 8 + rows.length - 1, x - 1, x + rows[0].length - 2, px - 1, py - 8, ang, cur || 0, dx, dy);
+ 
+  const ax = q.wx + lean(29),
+    ay = b + q.wy,
+    hinten = q.st > 14,
+    axt = () => {
+      const A = D.G.map((r) => r.slice());
+      D.G.forEach((r) => r.fill(0));
+      turn(R.AXT, -10, 6, -1, 29, q.st, ax, ay);
+      const X = D.G.map((r) => r.slice());
+      D.G.forEach((r, y) =>
+        r.forEach((_, x) => {
+          r[x] = X[y][x] || (A[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => (X[y + j] || [])[x + i]) ? '#0d0a1a' : A[y][x]);
+        }),
+      );
+    };
+ 
+  if (d || Math.abs(q.hw) > 1) {
+    const s = d ? -d : 1,
+      w = q.hw * 0.7 * (d ? -d : 1);
+    let x = 13 + s * 6 + hx,
+      y = 17 + hy;
+    for (let k = 0; k < 8; k++) {
+      const X = x + s * (d ? 2.2 : 1.1),
+        Y = y + (d ? 0.3 + Math.sin(k * 0.8 + w) * 0.9 : 1.7);
+      limb(x, y, X, Y, k < 6 ? 5.4 - k * 0.3 : 2.6, k == 6 ? ['o', 'O', 'u'] : k & 1 ? ['7', 'h', 'x'] : ['h', 'H', 'x'], -s);
+      ((x = X), (y = Y));
+    }
+  }
+  if (hinten && !q.tr && !q.es) axt();
+ 
+  if (run) bwLegs(D, q, BW_BRUT);
+  else
+    for (const [c0, c1, up] of [[0, 8, q.lL], [9, 16, q.lR]]) {
+      const cut = (r) => [...r].map((c, i) => (i < c0 || i > c1 ? '.' : c)).join('');
+      put(R.RU.map(cut), 5, 22, 0, 0, 12, 13);
+      put(R.RU.map(cut), 5, 22, 0, -up, 14, 17);
+      if (up) put(R.RU.map(cut), 5, 22, 0, 0, 13, 13);
+    }
+  const sh = lean(24);
+ 
+  const frei = () => {
+    if (run && !q.v) {
+      const a = q.arm,
+        x = 23.5 + sh,
+        y = 24 + b,
+        ex = x + Math.sin(a) * 3,
+        ey = y + 4;
+      limb(x, y, ex, ey, 5, ['R', 'q', 'q'], -1);
+      put(['VvV', 'fDdG', 'DdGG', '.dG.'], bwR(ex + Math.sin(a) * 1.5) - 1, bwR(ey), 0, 0);
+    } else if (q.v) {
+      const z = q.fl | 0;
+      put(R.AR_, 22, 22, sh, b, 0, 3);
+      limb(25 + sh, 25 + b, 28 + sh, 24 + b + z, 4, ['b', 'v', 'V'], 1);
+      put(['.gG.g', 'gGGGG', 'dGGg.', '.dd.g'], 28 + sh, 21 + b + z);
+    } else if (q.ke == 1) (put(R.KE_, 25, 12, sh, b), put(R.AU_, 22, 20, sh, b));
+    else if (!q.ke && !q.kr) put(R.AR_, 22, 22, lean, b);
+  };
+  if (q.es) {
+    if (q.es == 2) (put(R.KE, -6, 12, sh, b), put(R.AU, -3, 20, sh, b));
+    else if (q.es != 3) put(R.AR, 0, 22, lean, b);
+    if (q.es == 4) (put(R.KE_, 25, 12, sh, b), put(R.AU_, 22, 20, sh, b));
+    else if (q.es != 5) put(R.AR_, 22, 22, lean, b);
+  } else if (!q.tr) frei();
+ 
+  put(R.RU, 5, 22, lean, b, 0, 11);
+  if (b < 0 && !run) for (let y = 33 + b + 1; y <= 33; y++) put([R.RU[11]], 5, y, 0, 0);
+  if (q.tr) {
+    const [l, r] = q.tr;
+    for (let i = 0; i < 5; i++) (put(['Tj'], 6 + i, 22 + i, 0, b), put(['Tj'], 19 - i, 22 + i, 0, b));
+    if (!l) put(R.AU, -3, 20, 0, b);
+    if (!r) put(R.AU_, 22, 20, 0, b);
+    put(R.TR, 5, 26, 0, l || r ? 1 : 0);
+    if (l) put(R.AD, 0, 23, 0, b);
+    if (r) put(R.AD_, 17, 23, 0, b);
+  }
+  if (q.kr) (put(R.AR_, 22, 22, sh, b, 0, 3), limb(24 + sh, 26 + b, 21 + sh, 29 + b, 3.6, ['B', 'v', 'V'], 1), put(['gGGd', 'GgGG', 'gdGd'], 16 + sh + (q.kr > 1 ? 2 : 0), 28 + b));
+ 
+  put(R.OHR, -1, 12, hx, hy + (q.or ? 3 : q.oh ? 1 : 0));
+  put(R.OHR_, 22, 12, hx, hy + (q.or ? 3 : q.oh ? 1 : 0));
+  put(R.HORN, 1, 0, hx, hy);
+  put(R.HORN_, 19, 0, hx, hy);
+  const mood = q.v ? 'strahl' : q.bl ? (q.oh ? 'traurig' : 'satt') : q.wu ? 'wut' : q.oh ? 'hunger' : q.big ? 'bang' : 'ruhig',
+    K = R.KO[mood].map((r) => (q.lk && !q.v ? r.replace('wakkaW', q.lk < 0 ? 'wkkaaW' : 'waakkW').replace('waakaW', q.lk < 0 ? 'wakaaW' : 'waaakW') : r));
+  put(K, 5, 6, hx, hy);
+  put(R.HAAR, 9, 0, (y) => hx + (y < 6 ? bwR(q.hw * 0.5) : 0), hy);
+ 
+  put(R.BART, 10, q.oh || q.wu ? 23 : 21, (y) => hx + (y > 24 ? Math.sign(q.hw) : 0), hy);
+  if (q.ke == 2) (put(R.KE_, 11, 17, hx, hy), put(R.AD_, 17, 21, sh, b));
+  if (q.es == 3) (put(R.KE, 6, 17, hx, hy), put(R.AD, 0, 21, sh, b));
+  if (q.es == 5) (put(R.KE_, 11, 17, hx, hy), put(R.AD_, 17, 21, sh, b));
+  if (q.tr || q.es) return;
+  if (!hinten) axt();
+  put(R.ARG, -3, 22, sh, b, 0, 4);
+  const hxA = -1 + ax,
+    far = Math.abs(ax - sh) > 1 || Math.abs(q.wy) > 1;
+  if (far) limb(2 + sh, 25 + b, hxA + 2, 28.5 + ay, 4.4, ['b', 'B', 'v'], -1);
+  else put(R.ARG.map((r) => '...' + r.slice(3)), -3, 22, sh, b, 5, 9);
+  put(['.gGg', 'gGgG', 'DdDd', '.gGd'], hxA - 2, 27 + ay);
+}
+ 
+function brutusRuhe(q, t, A, B) {
+  const lag = bwSin(t, 3.2, 0.9);
+  Object.assign(q, { hw: lag > 0.4 ? 1 : lag < -0.4 ? -1 : 0, st: lag * 3, wy: 0 });
+  if (A >= 0) {
+    const on = A > 0.25 && A < 2.45;
+    Object.assign(q, { kr: on ? 1 + (Math.floor(A * 5) % 2) : 0, lk: on && A < 1.2 ? 1 : 0, bl: A > 1.3 && A < 2.3 ? 1 : 0, hd: on && Math.floor(A * 2.5) % 2 ? 1 : 0, b: on ? 1 : q.b });
+  } else if (B >= 0) {
+    const k = B < 0.6 ? 1 : B < 2.3 ? (Math.floor((B - 0.6) * 3) % 3 == 2 ? 1 : 2) : 0;
+    Object.assign(q, { ke: k, oh: k == 1 ? 1 : 0, bl: k == 2 || B > 2.3 ? 1 : 0, lk: k == 1 && B < 0.6 ? 1 : 0, b: k == 2 ? 1 : 0, hd: k == 2 && Math.floor(B * 6) % 2 ? 1 : 0 });
+  }
+  brutChew(q);
+  return q;
+}
+ 
+ 
+function brutChew(q) {
+  if (CHAR != 'brutus' || st != 'play' || !(P.eatT > 0)) return;
+  const c = P.eatT > 0.65 || P.eatT < 0.1 ? 1 : 2;
+  Object.assign(q, { ke: c, kr: 0, oh: 0, lk: 0, bl: c == 2 ? 1 : 0, hd: c == 2 && Math.floor(P.eatT * 9) % 2 ? 1 : 0 });
+}
+function brutusHaltung(q, o, p, wind, hit) {
+  if (!o.act) brutChew(q);
+  const go = o.run >= 0,
+    d = o.dir || -1,
+    a = go ? (o.run / 8) * Math.PI * 2 : 0;
+  if (go) {
+ 
+    q.run = bwStep(o.run, d, { w: 0.85, k: 1.3, up: 2, gap: 0.5 });
+    Object.assign(q, { fc: 0, cl: 0, cc: 0, arm: Math.sin(a) * 0.9, ln: d * 2 + (o.act == 'hieb' ? wind * 2 - hit * 3 : 0) });
+    if (!o.act) Object.assign(q, { st: d * 8 + Math.sin(a) * 5, wy: Math.sin(a * 2) > 0.5 ? 1 : 0 });
+  }
+  if (o.act == 'hieb') Object.assign(q, { wu: 1, oh: 0, wx: bwR(wind * 1 - hit * 1), wy: -bwR(wind * 10), st: Math.min(q.st, 33) });
+  if (o.act == 'zauber') {
+    const z = bwHump(p, 0, 0.15, 0.4, 0.9);
+    Object.assign(q, { fl: -2 * z, st: -4 * z, hd: z > 0.5 ? -1 : 0, hw: z > 0.4 ? -1 : 0 });
+  }
+  if (o.act == 'treffer') Object.assign(q, { st: 12 * (1 - bwEase(p, 0.25, 1)) });
+  return q;
+}
+ 
+function bwTrommel(t) {
+  const S = 60 / 72 / 4,
+    n = Math.floor(t / S + 0.001),
+    u = t / S - n,
+    row = ['D..d..D.t.d.D.t.', 'D..d..D.t.d.Dtt.', 'D..d..D.t.d.D.t.', 'D.dd.dD.t.t.DtTt'][(n >> 4) % 4],
+    c = u < 0.75 ? row[n % 16] : '.',
+    w = bwSin(t, S * 16),
+    l = bwSin(t, S * 8, 0.2),
+    s = n % 64;
+  return bwBild('brutus', {
+    tr: [c == 'D' || c == 'T' || (c == 't' && n % 4 == 0) ? 1 : 0, c == 'D' || c == 'd' || (c == 't' && n % 4 != 0) ? 1 : 0],
+    b: c == 'D' ? 1 : 0,
+    hd: l > 0.6 ? 1 : l < -0.6 ? -1 : 0,
+    hx: w > 0.4 ? 1 : w < -0.4 ? -1 : 0,
+    hw: l > 0.3 ? 1 : l < -0.3 ? -1 : 0,
+    bl: s >= 16 && s < 44 ? 1 : 0,
+    lR: n % 8 > 3 && n % 8 < 6 ? 1 : 0,
+  });
+}
+ 
+const BW_FIG = { brutus: bwBrutus, lux: bwLux, juno: bwJuno, qt: bwQt, kam: bwKam };
  
 function bwBild(ch, q) {
   q = { v: 0, b: 0, hd: 0, hx: 0, x: 0, ln: 0, hw: 0, cl: 0, cc: 0, st: 0, wx: 0, wy: 0, gx: 0, lk: 0, bl: 0, fc: 0, oh: 0, mu: 0, lL: 0, lR: 0, rl: 0, kick: 0, am: 0, bow: 0, fl: 0, fs: 0, arm: 0, el: [0, 0], er: [0, 0], al: [0, 0], ar: [0, 0], ...q };
@@ -34049,7 +34390,7 @@ function bwRuhe(ch, t) {
   const c = t % BW_RUND,
     A = c >= 4 && c < 6.8 ? c - 4 : -1,
     B = c >= 10.6 && c < 13.4 ? c - 10.6 : -1,
-    len = { kam: 2.6, qt: 2.2, juno: 1.8, lux: 3 }[ch],
+    len = { kam: 2.6, qt: 2.2, juno: 1.8, lux: 3, brutus: 3.2 }[ch],
     br = bwSin(t, len),
     lag = bwSin(t, len, len * 0.14),
     lag2 = bwSin(t, len, len * 0.28),
@@ -34098,7 +34439,7 @@ function bwRuhe(ch, t) {
       const n = bwHump(B, 0, 0.5, 2.4, 2.8);
       Object.assign(q, { mo: n > 0.3 ? Math.max(1, Math.min(7, Math.floor(B * 3.2))) : 0, gl: n > 0.3 ? 1 : 0, al: [3 * n, -2 * n], ar: [-3 * n, -2 * n], vis: n > 0.3 ? 'hoch' : '', bl: 0, lk: 0, hd: 0, sh: 0 });
     }
-  } else {
+  } else if (ch != 'brutus') {
     Object.assign(q, { hw: lag2 > 0.4 ? 1 : lag2 < -0.4 ? -1 : 0, am: lag > 0.4 ? 1 : 0, gl: bwSin(t, 2.6) > 0 ? 1 : 0, st: lag * 5 });
     if (A >= 0) {
  
@@ -34112,6 +34453,7 @@ function bwRuhe(ch, t) {
       Object.assign(q, { lR: up * 3, b: up ? 0 : 1, hd: B > 1.8 && B < 2.3 ? -2 : 0, hx: B > 2 && B < 2.5 ? -1 : 0, hw: B > 1.8 && B < 2.5 ? 1 : 0, ln: B < 1.8 ? -1 : 1, lk: 0, bl: B > 1.9 && B < 2.2 ? 1 : 0, oh: B > 1.8 && B < 2.4 ? 1 : 0 });
     }
   }
+  if (ch == 'brutus') brutusRuhe(q, t, A, B);
   return bwBild(ch, q);
 }
 
@@ -34274,10 +34616,10 @@ function bwDudelsack(t) {
   });
 }
  
-const bwMusik = (ch, t) => ({ kam: bwGeige, qt: bwKeyboard, juno: bwTriller, lux: bwDudelsack })[ch](t);
+const bwMusik = (ch, t) => ({ kam: bwGeige, qt: bwKeyboard, juno: bwTriller, lux: bwDudelsack, brutus: bwTrommel })[ch](t);
  
 const BW_NOTK = { kam: [HK.kam[0], '#ffb03a'] };
-const BW_NOTE = { qt: [HK.qt[0], HK.qt[2]], juno: [HK.juno[0], HK.juno[2]], lux: [HK.lux[0], HK.lux[2]] };
+const BW_NOTE = { qt: [HK.qt[0], HK.qt[2]], juno: [HK.juno[0], HK.juno[2]], lux: [HK.lux[0], HK.lux[2]], brutus: [HK.brutus[0], HK.brutus[2]] };
 function bwNoten(x, y, s) {
   const C = BW_NOTE[CHAR];
   if (!C) return;
@@ -34363,6 +34705,7 @@ function bwHaltung(ch, t, o) {
     if (ch == 'juno') Object.assign(q, { el: [-30 * z, -5 * z], er: [30 * z, 5 * z], cl: 14 * z });
     if (ch == 'lux') Object.assign(q, { cl: 16 * z, cc: 2 * z });
   }
+  if (ch == 'brutus') brutusHaltung(q, o, p, wind, hit);
   return bwBild(ch, q);
 }
 
@@ -34543,7 +34886,7 @@ function bwFrame0() {
   const ch = CHAR,
     t = P.t,
     f0 = heroFace(),
-    sp = { juno: 13, lux: 15, qt: 14, kam: 16 }[ch],
+    sp = { juno: 13, lux: 15, qt: 14, kam: 16, brutus: 12 }[ch],
     run = P.mv ? Math.floor((t + (P.rx || 0)) * sp) & 7 : -1,
     gl = P.over > 0 ? (t % 0.8 < 0.5 ? 1 : 0) : P.bat > 0.5 ? 1 : 0,
     gR = (fx) => (fx > 0 ? -1 : 1);
@@ -34562,6 +34905,7 @@ const BW_COL = {
   qt: { dust: ['#8b87a8', '#6a6688'], bit: [HK.qt[2], HK.qt[0], '#fbf4ff'], ghost: HK.qt[1] },
   juno: { dust: ['#8a7a60', '#6b5c48'], bit: [HK.juno[0], HK.juno[1], HK.juno[2]], ghost: HK.juno[1] },
   lux: { dust: ['#7f8a68', '#5f6a50'], bit: [HK.lux[2], HK.lux[0], '#ffd35a'], ghost: HK.lux[1] },
+  brutus: { dust: ['#8a7664', '#6a5a50'], bit: [HK.brutus[2], HK.brutus[0], HK.brutus[1]], ghost: HK.brutus[1] },
 };
 function bwBit(k, x, y, o) {
   if (BW.fx.length < (opt.calm ? 24 : 70)) BW.fx.push({ k, x, y, vx: 0, vy: 0, g: 0, t: 0, l: 1, c: '#fff', s: 1, ph: bwZ() * 6, ...o });
@@ -34584,6 +34928,7 @@ function bwEffekte(dt) {
       if (CHAR == 'qt') for (const a of [-4, 5]) bwBit('spur', P.x + a, fy, { l: 1.1, c: '#1c1830', s: 1 });
       if (CHAR == 'lux') bwBit('blume', P.x + s, fy, { l: 1.9, c: C.bit[(st >> 1) % 2], s: 1 });
       if (CHAR == 'juno') bwBit('blatt', P.x + back, fy - 12, { vx: -P.fx * 12, vy: -8, g: 26, l: 1.1, c: C.bit[st % 3] });
+      if (CHAR == 'brutus') brutStep(P.x + s, fy, back, st);
       if (CHAR == 'kam') bwBit('funke', P.x + back, fy, { vx: -P.fx * 18, vy: -26, g: 50, l: 0.6, c: C.bit[st % 3] });
       if (CHAR != 'qt' || st % 2 == 0) for (let i = 0; i < 2; i++) bwBit('staub', P.x + back + (bwZ() - 0.5) * 5, fy, { vx: -P.fx * (6 + bwZ() * 10), vy: -5 - bwZ() * 5, l: 0.5 + bwZ() * 0.3, c: C.dust[i], s: 2 });
     }
@@ -34595,6 +34940,7 @@ function bwEffekte(dt) {
       const x = P.x - P.fx * -9;
       if (CHAR == 'lux') bwBit('blatt', x, P.y - 16, { vx: -P.fx * (4 + bwZ() * 6), vy: 9, l: 2.2, c: C.bit[(bwZ() * 2) | 0] });
       if (CHAR == 'juno') bwBit('blatt', P.x - P.fx * 7, P.y - 6, { vx: -P.fx * (5 + bwZ() * 5), vy: 7, l: 1.6, c: C.bit[(bwZ() * 3) | 0] });
+      if (CHAR == 'brutus' && P.satT > 0) brutCrumb(1);
       if (CHAR == 'qt') bwBit('mond', P.x + (bwZ() < 0.5 ? -9 : 9), P.y - 20, { vy: -7, l: 1.8, c: C.bit[(bwZ() * 3) | 0] });
     }
   }
@@ -34750,7 +35096,439 @@ function drawSlash(ox, oy, sw, col) {
     }
   g.restore();
 }
+ 
+const EYE_Y = 17; 
+const BRF = { need: 13, rage: 0.2, sat: 6 };
+const axeD = (L) => 15 + 5.5 * L,
+  axeC = (L) => 1.75 - 0.08 * L,
+  axeR = (L) => 34 + 3 * L,
+  eyeD = (L) => 3 + 1.3 * L,
+  eyeC = (L) => 3 - 0.16 * L,
+  eyeL = (L) => 140 + 8 * L;
+const QUAKES = []; 
+function brutQuake(x, y, k, d) {
+  const [tx, ty] = tileOf(x, y);
+  QUAKES.push({ tx, ty, k, t: 0 });
+  for (const e of ultFoes())
+    if (inTiles(e.x, e.y + e.foot, tx * RT + 8, ty * RT + 8, k)) {
+      const dx = e.x - P.x, dy = e.y - P.y, l = Math.hypot(dx, dy) || 1;
+      hitE(e, d, 'axe', (dx / l) * 60, (dy / l) * 60);
+      e.sl = Math.max(e.sl || 0, 1 + tk('axeDaze'));
+    }
+  breakNear(x, y, k * RT + 8);
+  shake = Math.max(shake, 3.5 * opt.shake);
+  snd('quake_b', x, y);
+}
+function brutAxe(w) {
+  const L = w.lv,
+    rad = axeR(L) * areaMul() * (w.evo ? 1.3 : 1) * (1 + tk('wa_axe')),
+    t = nearest(P.x, P.y, rad + 20);
+  if (!t) return false;
+  const a = Math.atan2(t.y - P.y, t.x - P.x),
+    half = Math.min(Math.PI, 1.1 + 0.06 * L),
+    d = axeD(L) * B('axe');
+  w.nw = (w.nw | 0) + 1;
+  for (const e of E) {
+    if (!e.a || e.dy) continue;
+    const dx = e.x - P.x, dy = e.y - P.y, l = Math.hypot(dx, dy) || 1;
+    if (l > rad + e.r) continue;
+    let q = Math.abs(Math.atan2(dy, dx) - a);
+    if (q > Math.PI) q = PI2 - q;
+    if (q > half && l > e.r + 10) continue;
+    const k = 190 * (1 + tk('axeKick'));
+    hitE(e, tk('axeExec') && !e.boss && e.hp < e.mhp * 0.25 ? Math.max(d, e.hp * 4) : d, 'axe', (dx / l) * k, (dy / l) * k);
+  }
+  breakNear(P.x, P.y, rad, a, half);
+  if (w.evo || w.nw % (4 - (tk('axeQuake') ? 1 : 0)) == 0) brutQuake(P.x + Math.cos(a) * 26, P.y + 7 + Math.sin(a) * 26, w.evo ? 2 : 1 + (L >= 5 ? 1 : 0), d * 0.55);
+  w.sw = { a, r: rad, h: half, t: 0.24, m: 0.24 };
+  P.swT = 0.26;
+  P.swA = a;
+  P.af = Math.cos(a) >= 0 ? 1 : -1;
+  snd('axe_b');
+  w.cd = axeC(L) * haste();
+  return true;
+}
+function brutEye(w) {
+  const L = w.lv,
+    reach = eyeL(L) * areaMul() * (1 + tk('wa_eye')),
+    t = nearest(P.x, P.y, reach);
+  if (!t) return false;
+  w.nw = (w.nw | 0) + 1;
+ 
+  w.ba = Math.atan2(t.y - P.y + EYE_Y, t.x - P.x) - 0.3 * (w.nw & 1 ? 1 : -1);
+  w.bm = 0.75 * (1 + tk('eyeHold'));
+  w.bl = reach;
+  w.bt = 0;
+  w.bv = w.nw & 1 ? 1 : -1;
+  P.castT = 0.32;
+  P.af = t.x >= P.x ? 1 : -1;
+  snd('eye_b');
+  w.cd = eyeC(L) * haste() + w.bm;
+  return true;
+}
+ 
+function eyeEnd(a, l) {
+  const c = Math.cos(a), s = Math.sin(a);
+  let r = 0;
+  while (r < l) {
+    r += 8;
+    const x = Math.floor((P.x + c * r) / RT), y = Math.floor((P.y - EYE_Y + s * r) / RT);
+    if (x < 0 || y < 0 || x >= RW || y >= WH || (ZW[y * RW + x] && r > 26)) break;
+  }
+  return Math.min(r, l);
+}
+const eyeBeams = (w) => (w.evo ? [0, Math.PI] : [0]);
+function brutUpd(dt) {
+  if (P.eatT > 0) P.eatT -= dt;
+  for (let i = QUAKES.length - 1; i >= 0; i--) if ((QUAKES[i].t += dt) > 0.5) QUAKES.splice(i, 1);
+  if (CHAR != 'brutus') return;
+  for (const w of P.wp) {
+    if (w.id == 'axe' && w.sw && (w.sw.t -= dt) <= 0) w.sw = null;
+    if (w.id != 'eye' || !(w.bm > 0)) continue;
+    w.bm -= dt;
+    w.ba += w.bv * dt * 0.8;
+    P.castT = Math.max(P.castT, 0.12);
+    if ((w.bt -= dt) > 0) continue;
+    w.bt = 0.11;
+    const wide = 6 * (1 + tk('eyeWide')) * (w.evo ? 1.4 : 1), d = eyeD(w.lv) * B('eye') * (w.evo ? 1.25 : 1);
+    for (const o of eyeBeams(w)) {
+      const a = w.ba + o, c = Math.cos(a), s = Math.sin(a), l = eyeEnd(a, w.bl);
+      for (const e of ultFoes()) {
+        const dx = e.x - P.x, dy = e.y - P.y + EYE_Y, u = dx * c + dy * s;
+        if (u < -4 || u > l + e.r || Math.abs(dy * c - dx * s) > e.r + wide) continue;
+        hitE(e, d, 'eye');
+        if (tk('eyeBurn') || w.evo) ignite(e, 1 + 0.3 * w.lv);
+        if (tk('eyeSlow')) e.sl = Math.max(e.sl || 0, 0.7);
+      }
+      if (tk('eyeGuard')) for (let i = 150; i < PR.length; i++) {
+        const p = PR[i];
+        if (!p.a || p.fr) continue;
+        const dx = p.x - P.x, dy = p.y - P.y + EYE_Y, u = dx * c + dy * s;
+        if (u > 0 && u < l && Math.abs(dy * c - dx * s) < 9) (p.a = 0), spark(p.x, p.y, '#d08cff', 2);
+      }
+    }
+  }
+  if (P.satT > 0) {
+    P.satT -= dt;
+    if (R() < dt * 7) spark(P.x + (R() - 0.5) * 14, P.y - 4 + R() * 8, R() < 0.6 ? hc() : hc(2), 1);
+  }
+ 
+  for (const p of PK) {
+    if (!p.a || p.t != 'roast') continue;
+    const dx = P.x - p.x, dy = P.y - p.y, l = Math.hypot(dx, dy) || 1;
+    if (!p.v && l > 90) continue;
+    p.v = Math.min(300, (p.v || 40) + 380 * dt);
+    const m = Math.min(l, p.v * dt);
+    p.x += (dx / l) * m;
+    p.y += (dy / l) * m;
+  }
+}
+const brutRage = () => (CHAR == 'brutus' && P.satT > 0 ? BRF.rage + tk('satDmg') : 0);
+ 
+function brutKill(e) {
+  if (CHAR != 'brutus' || PRAC) return;
+  P.hg = (P.hg || 0) + (e.boss || e.mini ? 99 : e.elite ? 4 : 1);
+  if (ultOn()) P.hg += 1;
+  if (P.hg < BRF.need - tk('roastMore')) return;
+  P.hg = 0;
+  drop(e.x, e.y, 'roast');
+}
+ 
+function brutStep(x, y, back, n) {
+  for (let i = 0; i < (lowLv() > 1 ? 1 : 3); i++) bwBit('funke', x + (bwZ() - 0.5) * 16, y, { vx: (bwZ() - 0.5) * 26, vy: -24 - bwZ() * 18, g: 130, l: 0.36, c: BW_COL.brutus.dust[i & 1], s: 1 });
+  bwBit('staub', x + back, y, { vx: -P.fx * 9, vy: -4, l: 0.6, c: BW_COL.brutus.dust[0], s: 2 });
+  if (st == 'play') snd('brutStep', P.x, P.y, n & 1 ? 1 : 0.8);
+}
+const CRUMB = ['#b0602c', '#d88a44', '#7a3a1c'];
+function brutCrumb(n) {
+  for (let i = 0; i < n; i++) bwBit('funke', P.x + (bwZ() - 0.5) * 8, P.y - 13, { vx: (bwZ() - 0.5) * 30, vy: -10 * bwZ(), g: 90, l: 0.55, c: CRUMB[i % 3], s: 1 });
+}
+SD.brutStep = [['t', 78, 46, 0.09, 0.05, 0, 0.002]];
+function brutEat() {
+  const v = healAmt(0.5 + (tk('roastHeal') && P.hp <= P.max / 2 ? 0.5 : 0));
+  if (P.hp < P.max) num(P.x, P.y - 24, v >= 1 ? '+1' : v >= 0.5 ? '+½' : '+¼', HK.brutus[2]);
+  P.hp = Math.min(P.max, P.hp + v);
+  P.satT = BRF.sat + tk('satLong');
+  P.eatT = 0.75;
+  brutCrumb(5);
+  if (tk('roastBoom')) brutQuake(P.x, P.y + 7, 2, 18 + 4 * lvl);
+  if (tk('roastUlt')) smashCharge(smashNeed() * 0.06);
+  spark(P.x, P.y - 6, HK.brutus[0], 8);
+}
+function brutGround(ox, oy) {
+  for (const q of QUAKES) {
+    const r = Math.min(q.k, Math.floor(q.t * 14));
+    for (let i = 0; i <= r; i++) tileSq(q.tx, q.ty, i, i, ox, oy, HK.brutus[i == r ? 0 : 1], 0.5 * (1 - q.t / 0.5) * fxA(), 0);
+ 
+    for (let i = 0; i < 6 + q.k * 6; i++) {
+      const a = bedRnd(q.tx + i, q.ty, 91) * PI2, l = (0.3 + bedRnd(i, q.tx, 92)) * q.k * RT, u = q.t / 0.5,
+        x = Math.round(q.tx * RT + 8 + Math.cos(a) * l - ox + W / 2), y = Math.round(q.ty * RT + 8 + Math.sin(a) * l * 0.8 - Math.sin(u * Math.PI) * (10 + 8 * bedRnd(i, 3, 93)) - oy + H / 2);
+      g.fillStyle = '#0d0a1a', g.fillRect(x - 1, y - 1, 6, 5);
+      g.fillStyle = i & 1 ? '#6a5a50' : '#8a7664', g.fillRect(x, y, 4, 3);
+      g.fillStyle = '#b49a80', g.fillRect(x, y, 3, 1);
+    }
+  }
+}
+function brutAir(ox, oy) {
+  if (CHAR != 'brutus') return;
+  for (const w of P.wp) {
+    if (w.id == 'axe' && w.sw) drawSlash(ox, oy, w.sw, w.evo ? [HK.brutus[1], HK.brutus[0]] : ['#6a7488', '#c8d4e4']);
+    if (w.id != 'eye' || !(w.bm > 0)) continue;
+    const y0 = P.y - EYE_Y, wide = (1 + tk('eyeWide')) * (w.evo ? 1.4 : 1) * Math.min(1, w.bm * 8);
+    for (const o of eyeBeams(w)) {
+      const a = w.ba + o, c = Math.cos(a), s = Math.sin(a), l = eyeEnd(a, w.bl);
+      for (const [col, z, al] of [['#5a1c9a', 6, 0.5], ['#a03cf0', 4, 0.8], ['#e0a8ff', 2, 1], ['#ffffff', 1, 1]]) {
+        g.fillStyle = col;
+        g.globalAlpha = al * fxA();
+        const n = Math.max(1, Math.round(z * wide + (z > 2 ? Math.sin(P.t * 40) : 0)));
+        for (let r = 3; r < l; r += 2) g.fillRect(Math.round(P.x + c * r - ox + W / 2) - n, Math.round(y0 + s * r - oy + H / 2) - n, n * 2, n * 2);
+      }
+      g.globalAlpha = 1;
+      if (R() < 0.6) spark(P.x + c * l, y0 + s * l, R() < 0.5 ? '#c070ff' : '#f0d8ff', 1);
+    }
+  }
+}
+ 
+const BRUT_SPIN = new Map();
+function brutSpin(f, end) {
+  const k = f + '|' + (end ? 1 : 0);
+  if (BRUT_SPIN.has(k)) return BRUT_SPIN.get(k);
+  const Z = 172, im = mk(Z, Z, (x) => {
+    const C = ['#ffffff', '#dfe8f4', '#a8b4c6', '#c4943a', '#7a4a1c'];
+    for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
+      const dx = i - Z / 2 + 0.5, dy = (j - Z / 2 + 0.5) * 1.2, d = Math.hypot(dx, dy);
+      if (d < 30 || d > 84) continue;
+      let q = (Math.atan2(dy, dx) - (f * PI2) / 8) / PI2;
+      q = ((q % 1) + 1) % 1; 
+      const u = (q * 2) % 1, ro = 82 - (1 - u) * 5, ri = 84 - 44 * Math.pow(u, 1.5) * (q > 0.5 ? 1 : 0.6) + 3 * Math.sin(u * 19);
+      if (u < 0.25 || d > ro || d < ri) continue;
+      x.fillStyle = C[Math.min(4, Math.floor(((ro - d) / Math.max(1, ro - ri)) * 3 + (1 - u) * 2.6 + ((i + j) & 1) * 0.3))];
+      x.fillRect(i, j, 1, 1);
+    }
+  });
+  const r = ol(im);
+  BRUT_SPIN.set(k, r);
+  return r;
+}
+function brutUlt(U, dt) {
+  P.inv = Math.max(P.inv, 0.12);
+  const ar = 1 + tk('ulArea'), pull = 175 * (1 + tk('ulPull') * 0.4);
+  for (const q of ultFoes()) {
+    if (q.boss) continue;
+    const dx = P.x - q.x, dy = P.y - q.y, d = Math.hypot(dx, dy);
+    if (d < 30 || d > pull) continue;
+    const v = (1 - d / (pull + 30)) * (q.mini ? 50 : 135) * (1 + tk('ulPull')) * dt;
+    moveBox(q, (dx / d) * v, (dy / d) * v, q.foot, bodyW(q), q.fly ? 'f' : 'w');
+  }
+  if ((U.nx -= dt) > 0) return;
+  U.nx = 0.26;
+  U.n = (U.n | 0) + 1;
+  for (const q of ultFoes()) {
+    const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy) || 1;
+    if (d < 76 * ar + q.r) ultHit(q, 0.23, dx / d, dy / d, 40);
+  }
+  ultSweep(P.x, P.y, 80 * ar);
+  breakNear(P.x, P.y, 70 * ar);
+  shake = Math.max(shake, 2 * opt.shake);
+  snd('ult_sw', null, null, 1, U.n & 1 ? 0.8 : 0.9);
+}
+function brutUltEnd() {
+  const e = tk('ulEnd');
+  ultBlast(P.x, P.y + 6, e ? 140 : 100, e ? 1.9 : 1.25, 300);
+  if (e) for (let i = 0; i < 3; i++) drop(P.x + (i - 1) * 26, P.y + (i == 1 ? 24 : 12), 'roast');
+}
+function brutUltOver(ox, oy) {
+  const z = 1 + tk('ulArea'), im = brutSpin((P.t * 26) & 7, 0), w = Math.round(im.width * z), h = Math.round(im.height * z);
+  g.globalAlpha = 0.92 * fxA();
+  g.drawImage(im, Math.round(P.x - ox + W / 2 - w / 2), Math.round(P.y - 4 - oy + H / 2 - h / 2), w, h);
+  g.globalAlpha = 1;
+}
+const BRUT_ROAST = ol(mk(16, 13, (x, r) => {
+ 
+  r('#7a3a1c', 1, 4, 10, 7), r('#7a3a1c', 2, 3, 8, 9), r('#b0602c', 2, 4, 8, 6), r('#d88a44', 3, 4, 5, 3), r('#f4b868', 4, 4, 2, 1), r('#8a4520', 8, 8, 2, 2), r('#8a4520', 4, 9, 3, 1);
+  r('#ece0c8', 11, 6, 3, 2), r('#ece0c8', 13, 4, 2, 2), r('#ece0c8', 13, 7, 2, 2), r('#c2b196', 11, 8, 2, 1), r('#fbf6e8', 13, 4, 1, 1);
+}));
+ 
+const EBER_T = ['#e0a664', '#be824a', '#9c6638', '#764e30'],
+  EBER_ = new Map();
+ 
+function eberPic(row, f, t) {
+  const U = f | 0, q = { b: 0, hx: 0, hd: 0, tw: 0, er: 0, L: [0, 0, 0, 0], up: [0, 0, 0, 0], bl: 0, sit: 0, cut: 0, st: 0 };
+  t = Math.floor(t * 10) / 10;
+  if (row == 'walk') {
+    const a = ((((U % 6) + 6) % 6) / 6) * PI2;
+    [0, Math.PI, Math.PI * 0.9, -0.3].forEach((p, i) => ((q.L[i] = Math.round(3 * Math.cos(a + p))), (q.up[i] = Math.max(0, Math.round(2.2 * Math.sin(a + p))))));
+    q.b = -Math.round(Math.abs(Math.sin(a)) * 1.6), (q.hd = Math.cos(a * 2) > 0.3 ? 1 : 0), (q.tw = Math.round(Math.sin(a * 2))), (q.er = Math.sin(a) > 0 ? 1 : 0);
+  } else if (row == 'hit') {
+    if (U <= 1) (q.hd = 3), (q.b = 1), (q.up[0] = U ? 3 : 0), (q.L[0] = U ? 2 : -2), (q.st = 1), (q.tw = 1);
+    else {
+      const a = (U % 4) * (PI2 / 4);
+      q.L = [-5, -3, 3, 5].map((v) => Math.round(v * Math.cos(a))), (q.up = [Math.sin(a) > 0 ? 3 : 0, Math.sin(a) > 0 ? 3 : 1, Math.sin(a) < 0 ? 3 : 0, Math.sin(a) < 0 ? 3 : 1]);
+      (q.b = -Math.round(Math.abs(Math.sin(a)) * 3)), (q.hd = 4), (q.hx = -2), (q.er = 2), (q.tw = 2), (q.st = 1);
+    }
+  } else if (row == 'sit') (q.sit = 1), (q.hd = Math.sin(t * 1.9) > 0.3 ? 1 : 0), (q.bl = t % 3.4 > 3.2 ? 1 : 0), (q.tw = t % 4 < 0.6 ? 1 : 0);
+  else if (row == 'rise') (q.cut = [26, 22, 17, 12, 7, 3, 0][Math.max(0, Math.min(6, U))]), (q.b = -1);
+  else {
+ 
+    const c = t % 9, z = c > 4.4 && c < 6.6;
+    (q.b = Math.sin(t * 2.6) > 0.2 ? 1 : 0), (q.tw = t % 2.6 < 0.5 ? ((t * 10) & 1 ? 2 : 0) : 0), (q.er = t % 3.1 > 2.8 ? 1 : 0), (q.bl = t % 3.7 > 3.5 ? 1 : 0);
+    if (z) (q.hd = 5 + ((t * 5) & 1)), (q.hx = -1);
+    else q.hd = Math.sin(t * 2.6 - 0.8) > 0.4 ? 1 : 0;
+  }
+  const key = row + JSON.stringify(q);
+  if (EBER_.has(key)) return EBER_.get(key);
+  const w = 52, h = 42, G = Array.from({ length: h }, () => new Array(w).fill(0));
+  const px = (x, y, c) => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && (G[y][x] = c);
+ 
+  const lump = (cx, cy, rx, ry, d) => {
+    for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+      const u = (x - cx) / rx, v = (y - cy) / ry, k = u * u + v * v;
+      if (k > 1.02) continue;
+      const n = bedRnd(Math.round(x - cx) + 40, Math.round(y - cy) + 40, 7 + rx), s = u * 0.45 + v * 0.85 + (n - 0.5) * 0.32 + (d || 0);
+      px(x, y, n > 0.965 ? '#f0c890' : n < 0.03 ? '#8f8a86' : EBER_T[s < -0.45 ? 0 : s < 0.2 ? 1 : s < 0.72 ? 2 : 3]);
+    }
+  };
+  const edge = (cx, cy, rx, ry) => {
+    for (let a = 0; a < 60; a++) {
+      const x = Math.round(cx + (rx + 0.6) * Math.cos((a / 60) * PI2)), y = Math.round(cy + (ry + 0.6) * Math.sin((a / 60) * PI2));
+      if (G[y] && G[y][x]) px(x, y, '#4a2e1c');
+    }
+  };
+  const leg = (x, y, i, far) => {
+    const X = x + q.L[i], Y = 40 - q.up[i];
+    for (let j = y; j <= Y; j++) {
+      const k = Math.round(x + ((X - x) * (j - y)) / Math.max(1, Y - y));
+      for (let a = 0; a < 5; a++) px(k + a, j, j > Y - 2 ? '#3a2618' : EBER_T[far ? 3 : a < 1 ? 1 : a < 4 ? 2 : 3]);
+    }
+  };
+  const b = q.b, sit = q.sit ? 4 : 0;
+  if (!sit) leg(22, 33 + b, 1, 1), leg(34, 33 + b, 3, 1);
+ 
+  for (const [x, y] of [[41, 26 + sit], [42, 25 + sit], [43, 25 + sit], [44, 24 + sit - q.tw], [44, 23 + sit - q.tw], [43, 22 + sit - q.tw]]) px(x, y + b, EBER_T[2]), px(x, y + b + 1, EBER_T[3]);
+  lump(35, 29 + b + sit * 1.1, 7, 6.6 - (sit ? 1 : 0), 0.12);
+  lump(27.5, 27.5 + b + sit * 0.3, 8.8, 7.8);
+  if (sit) lump(36, 36.5, 5.5, 4, 0.1), edge(36, 36.5, 5.5, 4);
+ 
+  for (let i = 0; i < 13; i++) {
+    const x = 18 + i * 1.6, y = 20 + b + sit * 0.4 + Math.pow((i - 5) / 6, 2) * 2, l = 2 + ((i * 7) % 3) + (i < 7 ? 1 : 0) + (q.st ? 1 : 0);
+    for (let j = 0; j < l; j++) px(Math.round(x + j * (q.st ? 0.9 : 0.5)), Math.round(y - j + 1), j > l - 2 ? '#a9b45a' : i & 1 ? '#6f7a34' : '#565f2a');
+  }
+  leg(25, 34 + b, 0), sit ? 0 : leg(37, 34 + b, 2);
+ 
+  const X = 17 + q.hx, Y = 27 + b + q.hd + (sit ? 1 : 0);
+  edge(X, Y, 6.8, 6.2), lump(X, Y, 6.8, 6.2, -0.06);
+  for (const [i, j] of [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [0, -1], [1, -1], [0, -2]]) px(X + 2 + i + (q.er == 2 ? 2 : 0), Y - 7 + j + (q.er ? 1 : 0), j == 1 && i == 1 ? '#7a3a28' : EBER_T[i + j > 2 ? 3 : 1]);
+  lump(X - 6, Y + 2, 3.4, 3, -0.05), edge(X - 6, Y + 2, 3.4, 3);
+  for (let j = -1; j <= 2; j++) px(X - 10, Y + 1 + j, '#8a4a38'), px(X - 9, Y + 1 + j, '#a85e46');
+  px(X - 9, Y + 1, '#3a1c14'), px(X - 9, Y + 3, '#3a1c14');
+  for (const [i, j] of [[-7, 4], [-7, 3], [-7, 2], [-4, 5], [-4, 4], [-4, 3], [-4, 2]]) px(X + i, Y + j, j < 4 ? '#fff6e0' : '#d8c8a4');
+  if (q.bl) for (const i of [-3, -2]) px(X + i, Y - 1, '#2a1810');
+  else px(X - 3, Y - 2, '#120c14'), px(X - 2, Y - 2, '#120c14'), px(X - 3, Y - 1, '#120c14'), px(X - 2, Y - 1, '#120c14'), px(X - 3, Y - 2, '#fffdf0');
+  if (q.st) for (const i of [-5, -4, -3, -2, -1]) px(X + i, Y - 4 + (i < -3 ? 1 : 0) + (i < -4 ? 1 : 0), '#4a2e1c');
+  const im = mk(w, h, (x) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const J = j - q.cut;
+      let c = J >= 0 && j <= 40 ? G[J][i] : 0;
+ 
+      if (q.cut) {
+        const u = (i - 25) / 15, m = 41 - Math.round(6 * Math.sqrt(Math.max(0, 1 - u * u)));
+        if (Math.abs(u) < 1 && j >= m && j <= 40) c = EBER_T[j == m ? 0 : j < m + 3 ? 1 : bedRnd(i, j, 3) > 0.8 ? 3 : 2];
+      }
+      if (c) (x.fillStyle = c), x.fillRect(i, j, 1, 1);
+    }
+  });
+ 
+  const a = im.getContext('2d'), d = a.getImageData(0, 0, w, h).data, on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 99;
+  a.fillStyle = '#0d0a1a';
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) a.fillRect(i, j, 1, 1);
+  EBER_.set(key, im);
+  return im;
+}
+function eberDraw(row, f, x, by, S, right, al) {
+  const im = eberPic(row, f, P.t);
+  g.save();
+  g.translate(Math.round(x), Math.round(by));
+  if (right) g.scale(-1, 1);
+  if (al != null) g.globalAlpha = al;
+  g.drawImage(im, -26 * S, -41 * S, im.width * S, im.height * S);
+  g.restore();
+}
+function eberStrike() {
+  const e = nearest(GO.x, GO.y, 170);
+  if (!e) return false;
+  goStart('ram', e);
+  GO.hit = new Set();
+  GO.back = GO.c[0] ? 1 : 0;
+  GO.fx = e.x >= GO.x ? 1 : -1;
+  goSnd('dig', GO.x, GO.y, 0.5);
+  return true;
+}
+function eberRam(dt) {
+  const G = GO;
+  if (G.t < 0.34) {
+    if (((G.t * 60) | 0) % 5 == 0) spark(G.x - G.fx * 8, G.y + 8, GO_TONE[2], 1);
+    if (goFoe(G.e)) G.a = Math.atan2(G.e.y + G.e.foot - 7 - G.y, G.e.x - G.x), (G.fx = Math.cos(G.a) >= 0 ? 1 : -1);
+    G.len = Math.min(190, Math.hypot(G.e.x - G.x, G.e.y - G.y) + 60);
+    return;
+  }
+  const s = Math.min(330 * dt, Math.max(0, G.len)), hit = moveBox(G, Math.cos(G.a) * s, Math.sin(G.a) * s, 7, 5, 'h');
+  G.len -= s;
+  if (((G.t * 60) | 0) % 3 == 0) spark(G.x - G.fx * 10, G.y + 8, GO_TONE[1], 1);
+  for (const e of E)
+    if (goFoe(e) && !G.hit.has(e) && Math.hypot(e.x - G.x, e.y - G.y) < e.r + 13) {
+      G.hit.add(e);
+      const side = Math.sin(Math.atan2(e.y - G.y, e.x - G.x) - G.a) >= 0 ? 1 : -1;
+      goHit(e, 1, Math.cos(G.a) * 90 - Math.sin(G.a) * side * 150, Math.sin(G.a) * 90 + Math.cos(G.a) * side * 150);
+      if (G.c[2]) ignite(e, 2 + G.lv);
+      goSnd('bone', e.x, e.y, 0.6, 0.8);
+    }
+  if (hit) goSlam(G.x, G.y, 1, 0.6), goSnd('wood', G.x, G.y, 0.6, 0.7), (shake = Math.max(shake, 1.5 * opt.shake));
+  if (G.len > 0 && !hit) return;
+  const n = G.back-- > 0 && nearest(G.x, G.y, 150);
+  if (n) {
+    G.e = n, (G.t = 0.12), G.hit.clear();
+    return;
+  }
+  G.m = 'run';
+}
+ 
+function eberRoot() {
+  const G = GO;
+  G.root = (G.root || 0) + 1;
+  if (G.root < (G.c[1] ? 2 : 4)) return;
+  G.root = 0;
+  goDust(G.x, G.y + 6, 12);
+  goSnd('dig', G.x, G.y);
+  drop(G.x + G.fx * 14, G.y + 4, 'roast');
+}
+Object.assign(SD, {
+  axe_b: [['n', 420, 1900, 0.22, 0.36, 0, 0.05], ['s', 120, 52, 0.18, 0.28, 0.04], ['n', 3200, 2400, 0.06, 0.05, 0.08]],
+  quake_b: [['s', 92, 28, 0.42, 0.4], ['n', 900, 120, 0.34, 0.3, 0, 0.003, 0.1, 'lowpass'], ['n', 2200, 900, 0.1, 0.1, 0.08]],
+  eye_b: [['w', 140, 420, 0.7, 0.06, 0, 0.05, 0.2], ['t', 560, 1120, 0.6, 0.06, 0.05, 0.05, 0.2], ['n', 1800, 3600, 0.6, 0.1, 0, 0.08]],
+  ult_brutus: [['s', 70, 70, 0.12, 0.5], ['s', 70, 70, 0.12, 0.5, 0.18], ['s', 105, 88, 0.2, 0.5, 0.36], ['n', 300, 160, 0.14, 0.3, 0, 0.003, 0, 'lowpass'], ['n', 300, 160, 0.14, 0.3, 0.18, 0.003, 0, 'lowpass'], ['n', 900, 300, 0.3, 0.3, 0.36, 0.003, 0.2, 'lowpass'], ['w', 98, 82, 0.8, 0.12, 0.3, 0.06, 0.3]],
+});
+Object.assign(TR, {
+ 
+  m_brutus: (() => {
+    const D = ['D..d..D.t.d.D.t.', 'D..d..D.t.d.Dtt.', 'D..d..D.t.d.D.t.', 'D.dd.dD.t.t.DtTt'],
+      M = melo('38:6 41:2 43:4 41:4  38:8 41:4 34:4  43:6 41:2 38:4 34:4  37:8 33:8  38:6 41:2 45:4 43:4  41:8 38:8  39:4 43:4 46:4 43:4  45:6 40:2 33:4 -:4'),
+      K = { w: [['sawtooth', 1, 0.5], ['triangle', 1, 0.6]], cut: 620, low: 60, body: [[260, 6], [480, 3]], atk: 0.09, rel: 0.14, vib: 9, vr: 4.2, vd: 0.3, sl: 0.1, wet: 0.45 };
+    return { v: 0.4, bpm: 72, bars: 8, f: (s, t, b, sd) => {
+      const k = D[(s >> 4) % 4][s % 16];
+      if (k == 'D') iTom(b, t, 38, 0.3), iAir(b, t, 180, 1, 0.05, 0.1);
+      if (k == 'd') iTom(b, t, 45, 0.17);
+      if (k == 't' || k == 'T') iAir(b, t, 1500, 2.5, 0.05, k == 'T' ? 0.14 : 0.09), iTom(b, t, 57, 0.05);
+      const m = M[s];
+      if (m) iVoice(b, t, m[0] + 12, m[1] * sd * 0.96, 0.07, { ...K, slide: -1 });
+    } };
+  })(),
+});
+const BRUT_HATCH = ol(mk(21, 21, (x, r) => {
+  for (let i = 0; i < 15; i++) r(i & 1 ? '#7a1c1c' : '#a83030', 3 + i, 17 - i, 2, 2);
+  r('#7c879a', 9, 3, 7, 6), r('#c8d4e4', 7, 2, 6, 6), r('#ffffff', 6, 2, 2, 5), r('#ffffff', 7, 1, 5, 1), r('#c4943a', 13, 5, 3, 3);
+}));
 PKS.herb = JUNO_HERB;
+PKS.roast = BRUT_ROAST;
  
 function heroThrough(ox, oy) {
   let k = 0;
@@ -35039,6 +35817,7 @@ function draw() {
   dashFloor(ox, oy);
   junoGround(ox, oy);
   luxDraw(ox, oy);
+  brutGround(ox, oy);
   drawWaves(ox, oy);
   drawTele(ox, oy);
   drawFxr(ox, oy, st == 'play' ? FDT : 0);
@@ -35108,6 +35887,7 @@ function draw() {
       else shockWave(tx, ty, k, fxA() * 0.8, hc(), w.nv, ox, oy);
     }
   junoPuffs(ox, oy);
+  brutAir(ox, oy);
   for (const n of NP) {
     g.globalAlpha = Math.min(1, (n.l - n.t) * 2);
     g.drawImage(NOTE, (n.x - ox + W / 2) | 0, (n.y - oy + H / 2) | 0);
@@ -35571,7 +36351,7 @@ function lines(s, n) {
 const lagOn = (k) => ((sv.lg || {})[k] | 0) == 1; 
 const LAGD = {
   kerzen: { p: 250, n: ['Candle Sconces', 'Wandkerzen'], d: ['Warm light beside the shelf', 'Warmes Licht am Regal'] },
-  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all four', 'In den Farben der vier'] },
+  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all five', 'In den Farben der fünf'] },
   wurm: { p: 550, n: ['Fireflies', 'Glühwürmchen'], d: ['They like it by the fire', 'Sie mögen es am Feuer'] },
   matte: { p: 750, n: ['Great Rug', 'Großer Teppich'], d: ['Nobody sits on stone', 'Niemand sitzt auf Stein'] },
   mond: { p: 1000, n: ['Moon Window', 'Mondfenster'], d: ['The moon looks in', 'Der Mond schaut herein'] },
@@ -35605,7 +36385,7 @@ const lagDraw = {
     for (let a = 0; a < w; a += 2) lagR('#6a5236', x + a, Y(a / w), 2, 1);
     for (let i = 0; i <= n; i++) lagR('#07050e', x + (w * i) / n - 2, y - 3, 5, 5), lagR('#a8a4bc', x + (w * i) / n - 1, y - 2, 3, 3);
     for (let i = 0; i < m; i++) {
-      const u = (i + 0.5) / m, k = CK_[i % 4], a = opt.calm ? 0.75 : Math.round((0.55 + 0.45 * Math.sin(P.t * 2.2 - i * 0.9)) * 8) / 8, X = Math.round(x + w * u), V = Math.round(Y(u)) + 2;
+      const u = (i + 0.5) / m, k = CK_[i % CK_.length], a = opt.calm ? 0.75 : Math.round((0.55 + 0.45 * Math.sin(P.t * 2.2 - i * 0.9)) * 8) / 8, X = Math.round(x + w * u), V = Math.round(Y(u)) + 2;
       lagR('#07050e', X - 3, V - 1, 6, 8), lagR(mixC(HK[k][1], HK[k][0], a), X - 2, V, 4, 6), lagR(mixC(HK[k][0], '#ffffff', a * 0.7), X - 1, V + 1, 2, 3);
       if (a > 0.7) lagGlow([1, 3, 5].map((q) => parseInt(HK[k][0].slice(q, q + 2), 16)).join(), X, V + 3, 20, (a - 0.6) * 0.8);
     }
@@ -36931,7 +37711,7 @@ function statStrip(y) {
 }
  
  
-const FOGC = { kam: [220, 20, 60], qt: [142, 70, 222], juno: [38, 104, 226], lux: [34, 158, 74] };
+const FOGC = { kam: [220, 20, 60], qt: [142, 70, 222], juno: [38, 104, 226], lux: [34, 158, 74], brutus: [236, 104, 16] };
 const TS = { c: null, L: null, F: null, x: null, rgb: null, t: 0 };
 const fogRGB = (k = 1, a) => {
   const c = TS.rgb || FOGC[CHAR] || FOGC.kam,
@@ -37310,7 +38090,7 @@ function drawTitle() {
   if (APPW && APPW.mode() != 'window') btn(10, 8, 104, 24, appQuit, _('QUIT', 'BEENDEN'), '#8d99ae');
 }
  
-const CAMP_BACK = [[34, 306], [234, 308], [300, 304]];
+const CAMP_BACK = [[34, 306], [220, 307], [262, 299], [320, 301]];
 const campOthers = () => CK_.filter((k) => k != CHAR);
 function campPick(k) {
   for (let i = 0; i < CK_.length && CHAR != k; i++) titleHero(1);
@@ -37318,7 +38098,7 @@ function campPick(k) {
 function campBanners() {
  
   CK_.forEach((k, i) => {
-    const x = 40 + i * 68,
+    const x = 24 + i * 62,
       y = 74,
       won = sv.cw && sv.cw[k],
       [c, d, l] = won ? HK[k] : [mixC(HK[k][1], '#1a1626', 0.45), mixC(HK[k][1], '#120f1c', 0.7), mixC(HK[k][0], '#1a1626', 0.6)],
@@ -37924,6 +38704,7 @@ const HEADCUT = {
     qt: [[0, 0, 24, 16]],
     juno: [[5, 0, 18, 19]],
     lux: [[0, 0, 25, 8], [6, 8, 19, 12]],
+    brutus: [[1, 0, 30, 25]],
   },
   HEADM = {};
 function mapHead() {
@@ -38068,7 +38849,7 @@ function psvRows() {
     sure = (v) => Math.round(Math.min(1, v) * 100) + ' %',
     h = CHARS[CHAR] || KAM,
  
-    blk = 1 - (1 - Math.min(1, P.blk + (CHAR == 'kam' && DG && !DG.fl ? 0.2 : 0) + (P.hp <= 2 ? tk('lastBlk') : 0))) * (1 - Math.min(1, 0.12 * pl('arm'))) * (1 - (opt.help ? helpV() : 0));
+    blk = 1 - (1 - Math.min(1, P.blk + (CHAR == 'kam' && DG && !DG.fl ? 0.2 : 0) + (P.hp <= 2 ? tk('lastBlk') : 0) + (P.satT > 0 ? tk('satArm') : 0))) * (1 - Math.min(1, 0.12 * pl('arm'))) * (1 - (opt.help ? helpV() : 0));
   return [
     ['dmg', _('Damage', 'Schaden'), pct(dmgMul() * (1 + tk('dmg') + golemMul()) - 1)],
     ['crit', _('Critical', 'Kritisch'), sure(CONFIG.critBase + 0.12 * pl('crit') + tk('crit'))],
@@ -38591,6 +39372,7 @@ function lieBox(im) {
  
 const DOWN_KEY = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,-/:;<=>?@[]^_{|}~",
   DOWN = {
+    brutus: {"w": 50, "a": 15, "c": "0d0a1a ece0c8 c2b196 86695a 8a755f 56413a 33252a 68773b 87984b adba64 4b5830 ba4a22 e27a3a 7c2b18 303a22 7e5420 e8edf4 b02424 a88a74 b4bccb a4cbd8 6c9cb0 456f86 3a363e f0cc6a 2c4a60 7f889a 6a655f c4943a 4c5566 6cc8dc 2c90b8 2f3543 fff08a 1a587c ecc832 322e38 c87a10 c0ae92 f4ead2 6f7988 b9c0ca 5c1616 a32626 ff3a2a", "d": ".....A................................................ABA.........A....................................ACBA........ADA..........A........................AECA.......ADFGA........ACA.......................ABBCA.....ADFDFGA......ACEA.......................AECEA.....AFDFDGA......AEEA........................ABBCA...ADFDFDFGA....AECCA........................AEECEA.AAFDGFDFGA....AEEEA.........................ABBCEAHADFDFGFGA...AECCA..........................AEECCHIIJFDFDGIIA.AEEEEA...........................AAEHIJJIGFDFGIIHAEECCA.............................AIJIIIIGFGIHIHKEEEEA..............................AIIHIIIHGIIHIIHKEAA...........................AAAAAIJIIKKKKKKIIIHKA...........................AAHHLHAIJIIHHHHHHIIKHKA..........................AHHLLIIHHIIAHIIIIHAIKIKAAAAA......................AJIMLHAHHIIKAAAAAAKIIHKAKNKKA.....................AJIIHAAHIJIIKKKKKKIIHKKKHHNNKA.....................AIAAAAIJIJIKKKKKKIIKHKKAKNLHA......................AMLLNIJIJIIKKKKKIIHIKKNNKHHKA....................AMLNLLHIIJIIIHIJHIIJIHKNNNNHIA....................ALNLLNHHHIIIIAAAAAIJIHKNNNNNIA.........AAAAAA.....ALLNLNOKHIAAIIIIAAJIKKPNNNNNA........AAQQRQQQA....ANLLNNPOOIISDFDGHKHIKOPNNNNNA.......ARQTTRTTTQA....AUVVWXPYKKKDFGKKOKKOPXZWWVA.......AQRTaaaaaaTQA..AUVUVWXXbYcSSDFGccOOXXXZWVWVA.....AQTaadddddaaTQA.AWVVWZbXefeDGFFGfXeffXXZZWWZA......AgdddddddddaQA..AJIAAAAAhiXYcPjXijhAAAAAHIA........AAgddddddddTA.AJAAXXkXkAiXlGjlXilAkXkXXAAIA.........AggddddddA..AAbXmbmXkAnmopomnmnAkXEbEXbAAAAAAAAAAAAAggddddaA...AnIJInXkAAAAAAAAAAAkXnHIHnAqrqrqrqrqrqrYcYccYA....AmJIIHmkA.........AkEKHHIEArqrqrqrqrqrqccccccYA...AnIIIHEA...........AEKHHHnAAAAAAAAAAAAAPPPccscYA..AmJIJInA...........AnHIHIEA............AAAPccccA..AJnJnIJA...........AIHnInIA...............APccA....AJIJIA.............AHIHIA................AccA......AAAA...............AAAA..................AA..."},
     kam: { w: 48, a: 15, c: "0d0a1a 14080e 1c1e28 1f1e27 24222c 2f3240 35343f 3a2418 3b3846 460a14 47121f 520e1a 575468 5a0c16 5a3a26 5f6478 7a5238 7c2230 7e1826 8f8aa8 96191f 961c22 9aa0ae a5303d a92122 b43442 b67c22 c89030 c9ced8 cc5a56 d9491c dc3c2a dc3f2e e4e8f0 eef1f6 f4705a ff9a3c ffcf5a ffd35a", d: ".....AAAA...........................................ATTMIAA........................................ATMEMMMEA.......A.AAAA........................AATMEAEMEMA......AEAIMTTA......................ATAMEMAAIMEIAAAAAAIMMMMEMTA.....................AMAMMEA.AIMMKRXRKKMEEMEAEMTA.....................AEMIEA.AKIEKXRXRKEMMIAAMEMAA....................AIMEADAAKXKXKXdKKRIIA.AEMMATA....................AAA.A.ARXRKRXXRKRXRKAAEIMEMA.........................ARXXRRXddXRRRKA.AEMIAA..........................AXXRRRXXXRRXXKA..AAA............................AXRRKRXXRKRXXKKA................................ARKKgRXRKgRRRRKA................................AgjjNRKggNNRKRA.................................AgjgffggffggYKAAA...............................AjgUffjgffUgYKgjNA..............................AYgUBBjYBBUgYYmggjA............................AAAYgggNYYggYYKYmYgjA..........................AfAYggfJJffYYYKAAAAAA...........................AffAggJggJgYYARAACFA...........................AffVAAAYggYNAAARAACFFA..........................AfVAAAAAAAAALAAAA.ACFA..........................AffAQOOASSLLAOOQA.AhWA..........................AfAQOOOASSLmAOOOQAAWhA...........................AlOOHASSLSLSAHOOlAWhA................A.........AffVHHAZSLLmLAHHffVAA................APA........APFFCAUUmaUUicACFFPA..AAAAAAAAAAAAAAAAFA........APFFFCAAAAAAAACFFFPA.AKkeekkeekkeeekkeFAAAA.....APFFFCA......ACFFFPAAkeDDDDDDeDDDDDeDDFHHHbA.....AFFCCA......ACCFFAAkAAGGGGGGGGGGGGGGGFHOHbA......AAAA........AAAA..AkkDDDeDDDDDeDDDDDFOQOlA.........................AAkkeeekkeekkeeekFAAAA............................AAAAAAAAAAAAAAAFA.............................................APA..............................................A....." },
     qt: { w: 26, a: 13, c: "0c0e18 0d0a1a 182024 27333a 2c3358 35406a 3a4a52 3f4a78 454860 46555e 4a4630 50424f 5a5f7c 5a68a0 5c6076 5d707a 6c7498 7a7a62 7f8dc4 868cab 8a4048 8a8456 8c5fa2 9a74c0 a8a27c b8a860 c094dc c2a45a d3b4f0 d4d9ee f0dc78 f4d8ff fbf4ff fff3b8", d: ".....BBB......................BQQQB....................BQBBBQB........BBB.......BQB..BQB.......BQQQB......BQB..BQB......BQBBBQB....BQB..BBQB.....BQB..BQB...BfQB.BNNSBBBBBBQQB..BQB...BaaWBBYNdSNNNHHHBBB.BQB....BaWBBRDGNNHHHHdHHEBBQB....BWWBBRDADDDDDDDHHEBBQB.....BBBhYDZAAAAAAAGDTdfaWB....BBBeRDAAZAAAZAADMTaaWB...BTfaTRGZZAAAAAZZDHEebWB...BTaaMRDAAZAAAZAADdEebB...BfaaWRDAAAAAAAAZDHEebB.....BTMBYCDAAUUUAAADcEbbB......BBeBBBDGDDDDGADHEBB.......BNeHEOBBBBBBBDDEEBLB......BNHFETehNHHHHBBBBBOIB......BTMMTbeeNHdHEDDGBLIB.....BPDGPBRbeeHEEEDDBPDDPB....BPGDPJBDGTOILBBBBGNHEB.....BTMJBDDGDBBJJBDDGSeEB.....BMLCBGMMDBKCBDGDDNHEB......BYPBMdTMBYPBDMMMDTMJB.....BVJBMTTMBVJBMddTMTMMB.....BVJBMTMMBVJBMTTTTdMMMB....BKCBMMMMBKCBMTTMgcccXB....BYPBDMMGBYPBGMMMDBCJB......BJJBDGDBVJBDDDGDBBB........BB.BBB.BJJBDGDB...................BB.BBB......" },
     juno: { w: 47, a: 14, c: "0d0a1a 18301a 1c0f12 1e100e 2a1b15 2f652b 38241b 3c181c 432a1e 45873e 4a3022 51372a 5c331b 62a556 6a4028 6a4431 6b3b1f 6e4b39 7a4a2a 7a4e33 86c274 875b3e 876049 8a5c3c 8b6047 97332f a97a52 b06a5c b07c50 c69a6c c99437 cfe0a8 d6917f d8907e e07a35 f2da5e", d: "............AA............................................AVQAA.A.AAA................................AAA.ATQVTAaAMVQAA.............................AVVVAAVQVaVMVaVQSVA..........................AAASSSAVaaVVZZVVTVVjAAA.......................AVVVQQQAVaVVZiiZVVVVAQVVA.....................AVSSSVVTATVVXXVVTghhVTAQQVAA..................AVQQQQAeIAVaVDDVaggHHgTASSQVVA................AaQQVVTAAA.ATdaCCaVgbgbgAVVQQQA................AVVVAAA...AATdCaaCaVgbgTAjAVSQVA................AAA.....AFJAdaaaaaVgbTA.AAjVVQaA.......................AJNUAAAAAAAATAFA..AAAVVA.......................AFJJJNUNJJJFANJFA....AA........................AVFNJJJJJNFTFJJJBA.............................AaMFfJJJFFVaMFJUJA.............................AVMVaFfJMaVTVFNJJBA............................AMMTVadaVVTVVFJUJA............................AAAMVTadaaAAATFJfJBA..........................AKKKAIEEjjAKKKAVFJJBA.........................AXKKKAjeEIEAKKKXAJNJJA........................AXXXKALeLRLGLAKXXXAJfFBA.......................AcXXOALieRLGLAOXXcAJfJBAAAAAAAAAAAAAAAAA.......AchXOALeiRLGLAOXhcAAFAFAeIIjIIeIeZVTZIIZA......AchhXOAAAAAAAOXhhcAjAjAPjIPjPIjPiiVViPIiIA.....AcXXXOA.....AOXXXcAjPPYWjYWYYWjYeZdaZWYZA.......AXXOA.......AOXXAWYWYYAAAAAAAAAAAAAAAAA.........AAA.........AAAAAAAAA..................." },
@@ -38839,7 +39621,7 @@ function drawSum() {
   });
  
   CK_.forEach((k, i) => {
-    const y = 80 + i * 28, C = CHARS[k], im = headOf(k), f = (sv.fw || {})[k];
+    const y = 78 + i * 22, C = CHARS[k], im = headOf(k), f = (sv.fw || {})[k];
     g.fillStyle = 'rgba(255,255,255,.04)';
     g.fillRect(196, y + 2, 162, 26);
     g.fillStyle = C.col;
@@ -40422,6 +41204,224 @@ function alpSound(ac, dest, t0, idx) {
     thud(t0 + 2.05, 0.6);
   }
 }
+ 
+ALPS.push('brutus');
+ 
+const ALP_FAT = [
+    [[1, 14, 1, 7], [1, 7, 1, 0], [1, 0, 9, 0], [1, 7, 7, 7]],
+    [[0, 14, 2.5, 7], [2.5, 7, 5, 0], [5, 0, 7.5, 7], [7.5, 7, 10, 14], [2.6, 9, 7.4, 9]],
+    [[5, 14, 5, 7], [5, 7, 5, 0], [5, 0, 0, 0], [5, 0, 10, 0]],
+    [[9, 1, 2, 0], [2, 0, 1, 6], [1, 6, 9, 8], [9, 8, 8, 14], [8, 14, 1, 13]],
+    [[5, 14, 0, 10], [0, 10, 0, 4], [0, 4, 5, 0], [5, 0, 10, 4], [10, 4, 10, 10], [10, 10, 5, 14]],
+  ],
+  ALP_FATK = ALP_FAT.flatMap((s, i) => s.map(([a, b, c, d]) => [16 + i * 38 + a * 3, 8 + b * 3.95, 16 + i * 38 + c * 3, 8 + d * 3.95])).map((k, i) => ({ k, t: 0.12 + i * 0.062 })),
+  ALP_FATF = 0.55; 
+ 
+function alpBone(d, a, b, e, f, i) {
+  const l = Math.hypot(e - a, f - b) || 1,
+    u = (e - a) / l,
+    v = (f - b) / l,
+    kn = [];
+  for (const [p, q, s] of [[a, b, 1], [e, f, -1]]) for (const m of [-1, 1]) kn.push([p + u * s * 1.5 - v * m * 2.2, q + v * s * 1.5 + u * m * 2.2]);
+  d.limb(ALP_O, a, b, e, f, 6);
+  for (const [p, q] of kn) d.disc(ALP_O, p, q, 3.4);
+  d.limb('#b8a288', a, b, e, f, 4);
+  for (const [p, q] of kn) d.disc('#b8a288', p, q, 2.4);
+  d.limb('#efe2c4', a - 0.7, b - 0.7, e - 0.7, f - 0.7, 2.4);
+  for (const [p, q] of kn) d.disc('#efe2c4', p - 0.5, q - 0.5, 1.7);
+ 
+  if (i % 4 == 1) {
+    const p = (a + e) / 2,
+      q = (b + f) / 2;
+    d.limb('#7e2f22', p - u * 3, q - v * 3, p + u * 3, q + v * 3, 4.4);
+    d.px('#c4553a', p - u * 2 - 1, q - v * 2 - 1, 2, 2);
+    d.px('#c4553a', p + u, q + v - 1, 2, 1);
+  }
+}
+ 
+const ALP_FATT = [[76, 0], [138, 1], [57, 2], [157, 0], [38, 1], [176, 2]];
+function alpSpeise(d, X, Y, art) {
+  if (art == 0) {
+ 
+    d.disc(ALP_O, X, Y - 5, 9, 6), d.limb(ALP_O, X + 6, Y - 7, X + 12, Y - 11, 4);
+    d.limb('#efe2c4', X + 6, Y - 7, X + 12, Y - 11, 2);
+    d.disc('#7a3a20', X, Y - 5, 8, 5), d.disc('#a85a2c', X - 1, Y - 6, 6.5, 3.6), d.disc('#d08a46', X - 2, Y - 7, 3.4, 1.8);
+    d.px('#f0b870', X - 4, Y - 8, 3, 1);
+  } else if (art == 1) {
+ 
+    d.disc(ALP_O, X, Y - 5, 9, 6);
+    for (const s of [-1, 1]) (d.limb(ALP_O, X + s * 4, Y - 8, X + s * 8, Y - 13, 4.6), d.limb('#c07838', X + s * 4, Y - 8, X + s * 7, Y - 12, 2.6), d.px('#efe2c4', X + s * 8 - 1, Y - 14, 2, 2));
+    d.disc('#8a4a22', X, Y - 5, 8, 5), d.disc('#c07838', X, Y - 6, 6.4, 3.6), d.disc('#e8a85c', X - 2, Y - 7.4, 3, 1.6);
+  } else {
+ 
+    d.px(ALP_O, X - 10, Y - 10, 20, 11), d.px(ALP_O, X - 8, Y - 12, 16, 3);
+    d.px('#f4d264', X - 8, Y - 11, 16, 1), d.px('#f4d264', X - 9, Y - 10, 18, 2), d.px('#d8a03c', X - 9, Y - 8, 18, 8), d.px('#b47c2c', X - 9, Y - 1, 18, 1);
+    d.px('#fbe898', X - 6, Y - 10, 8, 1), d.px('#fbe898', X + 2, Y - 8, 7, 7), d.px(ALP_O, X + 1, Y - 8, 1, 8);
+    for (const [a, b, c] of [[-7, -6, 2], [-3, -4, 2], [4, -6, 2], [6, -3, 1]]) d.px('#a86c24', X + a, Y + b, c, c);
+  }
+}
+ALP_SCENE.brutus = (x, t, calm) => {
+  const d = alpPen(x),
+    END = ALP_FATK[ALP_FATK.length - 1].t + ALP_FATF, 
+    schlag = t > END && t < END + 0.28 && !calm ? Math.round(Math.sin(t * 60) * 2 * (1 - (t - END) / 0.28)) : 0;
+ 
+  x.drawImage(
+    alpBack('brutus', 214, 126, (e) => {
+      const S = [
+        ['#e0652a', '#f08a3c', '#c8501f', '#8a2c1a'],
+        ['#b8421f', '#d65a28', '#a03619', '#6c2016'],
+        ['#862c22', '#a03a28', '#74241e', '#4c1618'],
+        ['#5c2028', '#742c30', '#4e1a24', '#35111c'],
+        ['#3d1a2c', '#502438', '#341526', '#240e1c'],
+        ['#2a1424', '#381c30', '#24101e', '#190b16'],
+      ];
+      alpBricks(e, 0, 0, 214, 126, 12, 6, (p, q) => {
+        const r = Math.hypot((p - 107) * 0.62, q - 112) + ((p + q) % 2 ? 1.6 : -1.6);
+        return S[r < 22 ? 0 : r < 34 ? 1 : r < 47 ? 2 : r < 62 ? 3 : r < 84 ? 4 : 5];
+      });
+    }),
+    0,
+    -3 + schlag,
+  );
+ 
+  const kalt = alpClamp((t - 2.35) / 0.5);
+  if (kalt > 0) ((x.fillStyle = `rgba(18,6,20,${(Math.round(kalt * 5) / 5) * 0.42})`), x.fillRect(0, 0, 214, 120));
+ 
+  for (let i = 0; i < 16; i++) {
+    const v = ((calm ? 0.4 : t) * (0.22 + alpRnd(i) * 0.3) + alpRnd(i + 3)) % 1;
+    if (v < 1 - kalt) d.px(i % 3 ? '#ff7a2a' : '#ffd24a', 107 + (alpRnd(i + 7) - 0.5) * 150 + Math.sin(t * 3 + i) * 3, 96 - v * 90);
+  }
+ 
+  ALP_FATK.forEach(({ k: [a, b, e, f], t: s }, i) => {
+    const q = (t - s) / ALP_FATF;
+    if (q <= 0) return;
+    const v = Math.min(1, q),
+      w = alpEase(v),
+      l = Math.hypot(e - a, f - b) / 2,
+      z = Math.atan2(f - b, e - a) + (1 - v) * (i % 2 ? 9 : -9),
+      X = 107 + ((a + e) / 2 - 107) * w,
+      Y = 86 + ((b + f) / 2 - 86) * w - Math.sin(v * Math.PI) * 18 + (v == 1 ? schlag : 0),
+      L = l * (0.4 + 0.6 * w),
+      nach = (t - s - ALP_FATF) / 0.2;
+ 
+    if (v == 1) d.limb('rgba(16,5,16,.55)', a + 2, b + 3 + schlag, e + 2, f + 3 + schlag, 6);
+    alpBone(d, X - Math.cos(z) * L, Y - Math.sin(z) * L, X + Math.cos(z) * L, Y + Math.sin(z) * L, i);
+    if (nach > 0 && nach < 1 && !calm) for (let k = 0; k < 4; k++) d.px(k % 2 ? '#c8a890' : '#8a5a50', (a + e) / 2 + (k - 1.5) * (3 + nach * 7), (b + f) / 2 + nach * nach * 9 - 3 + (k % 2) * 3, nach < 0.6 ? 2 : 1, nach < 0.6 ? 2 : 1);
+  });
+ 
+  const T_ = Math.floor(t * 14) / 14,
+    n = Math.floor(t / 0.14) % 4,
+    q =
+      t < END - 0.05
+        ? { es: [2, 3, 4, 5][n], b: n % 2, hd: n % 2, hx: n < 2 ? -1 : 1, bl: n % 2, oh: n % 2 ? 0 : 1, hw: n < 2 ? 1 : -1 }
+        : t < 2.4
+          ? { es: 1, oh: 0, hd: -1, b: t < END + 0.12 ? -1 : 0, big: 1 }
+          : t < 2.6
+            ? { es: 1, hd: 1, or: 1, b: 1, bl: 1, oh: 1 }
+            : { es: Math.floor((T_ - 2.6) * 5) % 2 && t < 2.9 ? 4 : 5, hd: Math.floor(t * 7) % 2 ? 2 : 1, or: 1, b: 1, bl: 1 },
+    im = bwBild('brutus', q);
+  x.drawImage(im, 107 - im.ox, 111 - im.height + (schlag > 0 ? 1 : 0));
+ 
+  if (t < END && !calm)
+    for (let i = 0; i < 9; i++) {
+      const v = (t * 3.4 + i / 9) % 1,
+        s = i % 2 ? 1 : -1;
+      d.px(['#a85a2c', '#efe2c4', '#d08a46'][i % 3], 107 + s * (4 + v * (12 + i)), 92 - Math.sin(v * Math.PI) * 9 + v * 10, i % 4 ? 1 : 2, 1);
+    }
+ 
+  const ty = 101 + (schlag ? 1 : 0);
+  x.drawImage(
+    alpBack('brutusT', 214, 22, (e) => {
+      e.px(ALP_O, 0, 0, 214, 22);
+      e.px('#9a663a', 0, 1, 214, 3), e.px('#c8925a', 0, 1, 214, 1);
+      for (let i = 0; i < 40; i++) e.px('#7c4c2a', Math.floor(alpRnd(i) * 210), 2 + (i % 2), 5, 1);
+      for (let i = 0; i < 18; i++) {
+        e.px(i % 2 ? '#701a28' : '#8a2230', i * 12, 4, 12, 13);
+        e.px(i % 2 ? '#8a2230' : '#a83040', i * 12 + 2, 4, 2, 12), e.px('#4c1020', i * 12 + 10, 4, 2, 13);
+        e.px('#d8a03c', i * 12, 15, 12, 1), e.px('#f0cc6a', i * 12 + 4, 15, 3, 1);
+      }
+    }),
+    0,
+    ty,
+  );
+ 
+  ALP_FATT.forEach(([X, art], i) => {
+    const los = 0.1 + i * 0.24,
+      v = alpClamp((t - los) / 0.2);
+    d.disc(ALP_O, X, ty + 1, 13, 3), d.disc('#a8842e', X, ty + 1, 12, 2), d.px('#f0cc6a', X - 8, ty, 11, 1);
+    if (v < 1) alpSpeise(d, X + (107 - X) * v, ty + 1 - Math.sin(v * Math.PI * 0.8) * 14 - v * 8, art);
+    else if (i % 2) (d.limb(ALP_O, X - 4, ty - 1, X + 4, ty - 1, 3.6), d.limb('#efe2c4', X - 4, ty - 1, X + 4, ty - 1, 1.8));
+    else (d.px('#c8a070', X - 3, ty, 2, 1), d.px('#a85a2c', X + 2, ty - 1, 2, 1));
+  });
+ 
+  for (const [i, X] of [13, 201].entries()) {
+    d.px(ALP_O, X - 7, ty - 6, 15, 3), d.px(ALP_O, X - 2, ty - 6, 5, 8), d.px('#c4943a', X - 1, ty - 5, 3, 6), d.px('#c4943a', X - 6, ty - 5, 13, 1);
+    for (const [k, a] of [-5, 0, 5].entries()) {
+      d.px(ALP_O, X + a - 2, ty - 13, 5, 8), d.px('#efe2c4', X + a - 1, ty - 12, 3, 6), d.px('#c2b196', X + a + 1, ty - 12, 1, 6);
+      const aus = 2.3 + ((i + k * 2) % 3) * 0.14;
+      if (t < aus) {
+        const f = calm ? 0 : Math.floor(t * 9 + k * 2 + i) % 3;
+        d.px('#ff7a2a', X + a - 1, ty - 16, 3, 3), d.px('#ffd24a', X + a, ty - 16 - (f == 1 ? 1 : 0), 1, 3), d.px('#ff7a2a', X + a + (f == 2 ? 1 : 0), ty - 18, 1, 2);
+      } else for (let j = 0; j < 4; j++) d.px('#6a5660', X + a + Math.round(Math.sin(t * 8 + j)), ty - 15 - j * 2 - (t - aus) * 12);
+    }
+  }
+};
+ 
+{
+  const alt = alpSound;
+  alpSound = function (ac, dest, t0, idx) {
+    if (ALPS[idx] != 'brutus') return alt(ac, dest, t0, idx);
+    const E = t0 + ALP_T,
+      env = (v, a, b, pts) => {
+        const q = ac.createGain();
+        q.gain.setValueAtTime(0.0001, a);
+        for (const [dt, m] of pts) q.gain.linearRampToValueAtTime(Math.max(0.0001, v * m), a + dt);
+        q.gain.linearRampToValueAtTime(0.0001, b);
+        q.connect(dest);
+        return q;
+      },
+      filt = (type, f, q, out) => {
+        const o = ac.createBiquadFilter();
+        o.type = type;
+        o.frequency.value = f;
+        o.Q.value = q;
+        o.connect(out);
+        return o;
+      },
+      osc = (type, f, a, b, out, f2) => {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(f, a);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, b);
+        o.connect(out);
+        o.start(a);
+        o.stop(b);
+      },
+      noise = (a, b, out) => {
+        const n = ac.createBuffer(1, Math.ceil(ac.sampleRate * (b - a)), ac.sampleRate),
+          D = n.getChannelData(0),
+          o = ac.createBufferSource();
+        for (let i = 0; i < D.length; i++) D[i] = Math.random() * 2 - 1;
+        o.buffer = n;
+        o.connect(out);
+        o.start(a);
+      },
+      dr = filt('lowpass', 300, 0.7, env(0.26, t0, E, [[0.25, 0.7], [2, 1], [2.7, 0.9]]));
+    osc('sawtooth', 46, t0, E, dr);
+    osc('sawtooth', 46.7, t0, E, dr);
+    osc('triangle', 97.5, t0, E, dr);
+    for (let a = 0.14; a < 1.85; a += 0.28) noise(t0 + a, t0 + a + 0.09, filt('bandpass', 520, 3, env(0.5, t0 + a, t0 + a + 0.09, [[0.01, 1], [0.05, 0.3]])));
+    ALP_FATK.forEach(({ t: s }, i) => {
+      const a = t0 + s + ALP_FATF,
+        f = 900 + alpRnd(i) * 700;
+      osc('triangle', f, a, a + 0.07, env(0.12, a, a + 0.07, [[0.003, 1]]), f * 0.7);
+    });
+    for (const a of [2.66, 2.86]) noise(t0 + a, t0 + a + 0.1, filt('bandpass', 420, 3, env(0.32, t0 + a, t0 + a + 0.1, [[0.02, 1], [0.06, 0.3]])));
+    osc('sine', 80, t0 + 1.97, t0 + 2.25, env(0.6, t0 + 1.97, t0 + 2.25, [[0.005, 1], [0.08, 0.4]]), 34);
+    osc('sawtooth', 62, t0 + 2.3, t0 + 2.95, filt('lowpass', 260, 5, env(0.4, t0 + 2.3, t0 + 2.95, [[0.1, 1], [0.25, 0.4], [0.4, 0.9]])), 38);
+  };
+}
+ 
  
  
  
