@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 22.4</title>
+<title>Kamarkos' Adventures 22.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9,7 +9,12 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hid
 body{position:fixed;inset:0}
 canvas{image-rendering:pixelated;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;background:#000;outline:none}
 </style>
-<canvas id="c"></canvas>
+<style>
+#ld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#07050d;color:#c8283c;font:16px "Press Start 2P",monospace;text-align:center;z-index:2}
+#ld i{display:block;width:168px;height:8px;background:#1d1424;overflow:hidden}
+#ld i:before{content:"";display:block;width:48px;height:8px;background:#c8283c;animation:ld 1.1s steps(12) infinite alternate}
+@keyframes ld{to{transform:translateX(120px)}}
+</style><canvas id="c"></canvas><div id="ld">KAMARKOS' ADVENTURE<i></i></div>
 <script>
  
 const CONFIG = {
@@ -177,30 +182,46 @@ function peel(c, max = 3, lum = 24) {
   x.putImageData(I, 0, 0);
   return c;
 }
+ 
 function ol(c) {
-  shade(c);
   const w = c.width,
     h = c.height,
-    t = document.createElement('canvas');
-  t.width = w;
-  t.height = h;
-  const tx = t.getContext('2d');
-  tx.drawImage(c, 0, 0);
-  tx.globalCompositeOperation = 'source-in';
-  tx.fillStyle = '#0d0a1a';
-  tx.fillRect(0, 0, w, h);
-  const o = document.createElement('canvas');
-  o.width = w + 2;
+    w2 = w + 2,
+    o = document.createElement('canvas');
+  o.width = w2;
   o.height = h + 2;
-  const ox = o.getContext('2d');
-  for (const [a, b] of [
-    [0, 1],
-    [2, 1],
-    [1, 0],
-    [1, 2],
-  ])
-    ox.drawImage(t, a, b);
-  ox.drawImage(c, 1, 1);
+  const x = c.getContext('2d'),
+    I = x.getImageData(0, 0, w, h),
+    p = I.data,
+    ox = o.getContext('2d'),
+    O = ox.createImageData(w2, h + 2),
+    q = O.data,
+    A = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? 0 : p[(j * w + i) * 4 + 3]);
+ 
+  for (let j = 0, k = 0; j < h; j++)
+    for (let i = 0; i < w; i++, k += 4) {
+      if (!p[k + 3]) continue;
+      if (!A(i, j + 1)) (p[k] *= 0.68), (p[k + 1] *= 0.68), (p[k + 2] *= 0.72);
+      else if (!A(i, j - 1)) for (let n = 0; n < 3; n++) p[k + n] = Math.min(255, p[k + n] * 1.2 + 12);
+    }
+  x.putImageData(I, 0, 0);
+  for (let j = 0, n = 0; j < h + 2; j++)
+    for (let i = 0; i < w2; i++, n += 4) {
+      const X = i - 1, Y = j - 1, a = A(X, Y), k = (Y * w + X) * 4;
+      if (a == 255) {
+        q[n] = p[k], q[n + 1] = p[k + 1], q[n + 2] = p[k + 2], q[n + 3] = 255;
+        continue;
+      }
+      const u = A(X, Y - 1), d = A(X, Y + 1), l = A(X - 1, Y), r = A(X + 1, Y),
+        e = u == 255 || d == 255 || l == 255 || r == 255 ? 1 : u || d || l || r ? 1 - (1 - u / 255) * (1 - d / 255) * (1 - l / 255) * (1 - r / 255) : 0;
+      if (!a && !e) continue;
+      const b = a / 255, z = e * (1 - b), t = b + z;
+      q[n] = ((a ? p[k] : 0) * b + 13 * z) / t;
+      q[n + 1] = ((a ? p[k + 1] : 0) * b + 10 * z) / t;
+      q[n + 2] = ((a ? p[k + 2] : 0) * b + 26 * z) / t;
+      q[n + 3] = t * 255;
+    }
+  ox.putImageData(O, 0, 0);
   return o;
 }
 function mk(w, h, fn) {
@@ -1122,7 +1143,10 @@ function sndBus() {
     ir = AC.createBuffer(2, len, AC.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * 0.5;
+    for (let i = 0, v = 0; i < len; i++) {
+      if (!(i & 31)) v = Math.pow(1 - i / len, 3) * 0.5;
+      d[i] = (Math.random() * 2 - 1) * v;
+    }
   }
   SV.rv = AC.createConvolver();
   SV.rv.buffer = ir;
@@ -1510,7 +1534,10 @@ function muSetup(ctx, out) {
     ir = ctx.createBuffer(2, len, sr);
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4) * (i < sr * 0.01 ? i / (sr * 0.01) : 1);
+    for (let i = 0, v = 1; i < len; i++) {
+      if (!(i & 31)) v = Math.pow(1 - i / len, 3.4);
+      d[i] = (Math.random() * 2 - 1) * v * (i < sr * 0.01 ? i / (sr * 0.01) : 1);
+    }
   }
   MU.rev = ctx.createConvolver();
   MU.rev.buffer = ir;
@@ -9021,7 +9048,7 @@ function newFloor(fl, seed) {
   CAM.x = c[0];
   CAM.y = c[1];
  
-  for (let y = CUR.gy - 1; y <= CUR.gy + 1; y++) for (let x = CUR.gx - 1; x <= CUR.gx + 1; x++) if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0) cellImg(y * GW + x);
+  cellsNow();
   P.inv = Math.max(P.inv, 0.7);
   P.dash = 0;
   buildFlow();
@@ -9150,13 +9177,15 @@ function drawRoomBanner() {
   g.globalAlpha = Math.max(0, a);
   if (roomBanner.gd) return gdDraw(roomBanner), g.restore();
   g.fillStyle = 'rgba(8,6,18,.7)';
-  const bw = roomBanner.d ? Math.max(260, roomBanner.d.length * 8 + 24) : 260;
+  const RL = roomBanner.d ? lines(roomBanner.d, 52) : [],
+    bw = Math.max(260, ...RL.map((q) => q.length * 8 + 24)),
+    bh = RL.length ? 28 + RL.length * 12 : 26;
   const by = E.some((e) => e.a && e.boss) ? 92 : 29; 
-  const sf = seeThru('room', W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  const sf = seeThru('room', W / 2 - bw / 2, by, bw, bh);
   g.globalAlpha = Math.max(0, a) * sf.bg;
-  g.fillRect(W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  g.fillRect(W / 2 - bw / 2, by, bw, bh);
   g.globalAlpha = Math.max(0, a) * sf.tx;
-  if (roomBanner.d) T(roomBanner.d, W / 2, by + 33, 8, '#fff6c8', 'center');
+  RL.forEach((q, i) => T(q, W / 2, by + 33 + i * 12, 8, '#fff6c8', 'center'));
   T(roomBanner.s, W / 2, by + 18, 8, roomBanner.c, 'center');
   g.restore();
 }
@@ -13960,12 +13989,13 @@ function updateRoom(dt) {
  
   const hcx = Math.floor(htx / RW0),
     hcy = Math.floor(hty / RH);
-  let todo = -1;
-  for (let y = hcy - 1; y <= hcy + 1 && todo < 0; y++)
+  let todo = -1, near = 1e9;
+  for (let y = hcy - 1; y <= hcy + 1; y++)
     for (let x = hcx - 1; x <= hcx + 1; x++)
       if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0 && !CIMG[y * GW + x]) {
-        todo = y * GW + x;
-        break;
+ 
+        const J = CJOB.get(y * GW + x), q = J && J.dg === DG ? -1 : Math.hypot((x + 0.5) * RW0 - htx, (y + 0.5) * RH - hty) + (x != hcx && y != hcy ? 99 : 0);
+        if (q < near) (near = q), (todo = y * GW + x);
       }
   if (todo < 0 && !FIGHT && (imgT -= dt) <= 0 && !E.some((e) => e.a && !e.dy)) {
     imgT = 0.15;
@@ -13975,7 +14005,7 @@ function updateRoom(dt) {
         break;
       }
   }
-  if (todo >= 0) cellStep(todo, 3);
+  if (todo >= 0) cellStep(todo, Math.max(floorBanner > 0 ? 6 : 3, Math.min(20, FDT * 250)));
 }
  
  
@@ -19759,6 +19789,29 @@ function cellJob(ci) {
     },
   };
 }
+ 
+const VEIL = new Map();
+const cellOwn = (ci) => CELL[ci] === CUR.i || (ROOM && CELL[ci] === ROOM.i);
+function cellsNow() {
+  const L = visCells(Math.round(-CAM.x + W / 2), Math.round(-CAM.y + H / 2)), t0 = performance.now();
+  VEIL.clear();
+  for (const ci of L) if (cellOwn(ci)) cellImg(ci);
+  for (const ci of L) if (!cellOwn(ci) && performance.now() - t0 < 260) cellImg(ci);
+}
+function cellVeil(ox, oy) {
+  const X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2);
+  for (const ci of visCells(X0, Y0)) {
+    if (!CIMG[ci]) VEIL.set(ci, 1);
+    const a = VEIL.get(ci);
+    if (!a) continue;
+    if (cellOwn(ci)) { VEIL.delete(ci); continue; }
+    g.globalAlpha = a;
+    g.fillStyle = roomPal(ROOM).void;
+    g.fillRect(X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
+    g.globalAlpha = 1;
+    if (CIMG[ci]) a - FDT * 3 > 0 ? VEIL.set(ci, a - FDT * 3) : VEIL.delete(ci);
+  }
+}
 function cellImg(ci) {
   if (!CIMG[ci]) while (!cellStep(ci, 1e9));
   return CIMG[ci];
@@ -25461,11 +25514,11 @@ function drawRoom(ox, oy) {
     [c0, c1, r0, r1] = visRect(X0, Y0),
     VR = visRooms(X0, Y0),
     VC = visCells(X0, Y0);
-  for (const ci of VC) cellImg(ci);
+  for (const ci of VC) if (cellOwn(ci)) cellImg(ci);
   for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (ZL[y * RW + x]) liqTile(liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq), X0 + x * RT, Y0 + y * RT, x, y);
   reflDraw(ox, oy);
-  for (const ci of VC) g.drawImage(cellImg(ci), RT, RT, RPW0, RPH, X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
-  for (const ci of VC) for (const T0 of CTOR[ci]) if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) drawTorch3(X0 + T0[0], Y0 + T0[1], T0[2], T0[3]);
+  for (const ci of VC) if (CIMG[ci]) g.drawImage(cellImg(ci), RT, RT, RPW0, RPH, X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
+  for (const ci of VC) if (CIMG[ci]) for (const T0 of CTOR[ci]) if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) drawTorch3(X0 + T0[0], Y0 + T0[1], T0[2], T0[3]);
   for (const tr of ROOM.traps) if (tr[0] >= c0 && tr[0] <= c1 && tr[1] >= r0 && tr[1] <= r1) drawSpikes(X0 + tr[0] * RT, Y0 + tr[1] * RT, tr);
   drawSwitches(X0, Y0);
   if (st == 'play') doorsUpd(FDT);
@@ -25777,7 +25830,7 @@ function drawLights(ox, oy) {
   const gut = bossGutter(), torch = bossTorch('255,140,60');
   Ls.push([P.x + X0, P.y + Y0 - 4, ROOM.darkA > 0.65 ? 104 : 130]);
   for (const ci of VC)
-    for (const T0 of CTOR[ci])
+    for (const T0 of CTOR[ci] || [])
       if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) {
         Ls.push([X0 + T0[0] + 8, Y0 + T0[1] + 6, 112 * Math.min(1.15, 0.45 + 0.55 * gut)]);
         TS.push(T0);
@@ -27998,7 +28051,7 @@ function featFloorPost() {
     const c = camFor(CUR);
     CAM.x = c[0];
     CAM.y = c[1];
-    for (let y = CUR.gy - 1; y <= CUR.gy + 1; y++) for (let x = CUR.gx - 1; x <= CUR.gx + 1; x++) if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0) cellImg(y * GW + x);
+    cellsNow();
     for (const q of s.pk || []) {
       drop(q[1], q[2], q[0]);
       if (q[0] == 'chest' && q[3]) {
@@ -30236,10 +30289,16 @@ const shotMoon = (r) => shotTurn(r * 2 + 5, (u, v) => {
   const d = Math.hypot(u, v), h = Math.hypot(u + r * 0.62, v);
   return d > r + 0.3 || h < r * 0.78 ? 0 : d > r - 0.9 ? HK.qt[0] : '#fbf4ff';
 });
-const SHT_MOON = [null, shotMoon(4), shotMoon(6), shotTurn(17, (u, v, x, y) => {
+ 
+const lazyPics = (L) => {
+  const o = [];
+  L.forEach((f, i) => Object.defineProperty(o, i, { configurable: true, get: () => { const v = f && f(); Object.defineProperty(o, i, { value: v }); return v; } }));
+  return o;
+};
+const SHT_MOON = lazyPics([null, () => shotMoon(4), () => shotMoon(6), () => shotTurn(17, (u, v, x, y) => {
   const d = Math.hypot(x, y);
   return d > 6.3 ? 0 : (Math.hypot(x + 2, y + 1) < 1.6 || Math.hypot(x - 2, y - 3) < 1.1) ? '#c2a45a' : x + y > 4.5 ? '#c2a45a' : x + y > 0.5 ? '#f0dc78' : '#fff6c8';
-})];
+})]);
  
 const shotStar = (r, c) => [0, 1].map((tw) => mk(r * 2 + 5, r * 2 + 5, (g) => {
   const M = r + 2, at = [];
@@ -30252,7 +30311,7 @@ const shotStar = (r, c) => [0, 1].map((tw) => mk(r * 2 + 5, r * 2 + 5, (g) => {
   for (const [x, y] of at) (g.fillRect(M + x - 1, M + y, 3, 1), g.fillRect(M + x, M + y - 1, 1, 3));
   for (const [x, y, k] of at) ((g.fillStyle = k), g.fillRect(M + x, M + y, 1, 1));
 }));
-const SHT_STAR = [null, shotStar(3, ['#c2a45a', '#f0dc78', '#fff6c8']), shotStar(4, ['#c2a45a', '#f0dc78', '#fff6c8']), shotStar(5, ['#e07a35', '#ffd86a', '#fff6c8'])];
+const SHT_STAR = lazyPics([null, () => shotStar(3, ['#c2a45a', '#f0dc78', '#fff6c8']), () => shotStar(4, ['#c2a45a', '#f0dc78', '#fff6c8']), () => shotStar(5, ['#e07a35', '#ffd86a', '#fff6c8'])]);
  
 const shotSeed = (l, b, evo) => shotTurn(l * 2 + 7, (u, v) => {
   const w = b * Math.sqrt(Math.max(0, 1 - ((u - 1) / l) ** 2)), i = Math.abs(v);
@@ -30261,7 +30320,7 @@ const shotSeed = (l, b, evo) => shotTurn(l * 2 + 7, (u, v) => {
   if (u <= 1 - l * 0.8 && u > -l - 1.5 && i < 0.6 + (-u - l * 0.55) * 0.75) return i < 0.6 ? '#8b5a24' : evo ? '#d8452e' : HK.juno[0];
   return 0;
 });
-const SHT_SEED = [null, shotSeed(5, 1.9), shotSeed(6, 2.6), shotSeed(7, 2.9, 1)];
+const SHT_SEED = lazyPics([null, () => shotSeed(5, 1.9), () => shotSeed(6, 2.6), () => shotSeed(7, 2.9, 1)]);
  
 function shotTail(ux, uy, x, y, n, s, c) {
   if (lowLv() > 1) n >>= 1;
@@ -37807,6 +37866,7 @@ function draw() {
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
+  cellVeil(ox, oy);
   lbDraw(ox, oy);
   heroThrough(ox, oy);
   planAir(ox, oy);
@@ -44156,6 +44216,7 @@ function frame(now) {
   drawToasts(dt);
 }
 staBoot();
+document.getElementById('ld').remove();
 requestAnimationFrame(frame);
 
 </script>
