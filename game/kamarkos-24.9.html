@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 24.7</title>
+<title>Kamarkos' Adventures 24.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2198,6 +2198,8 @@ const V_GEIGE = { w: [['sawtooth', 1, 0.75], ['sawtooth', 1.0015, 0.2]], cut: 32
  
   V_PFIFF = { w: [['sine', 1, 1], ['sine', 2, 0.03], ['sine', 3, 0.012]], cut: 7000, atk: 0.035, rel: 0.05, vib: 18, vr: 5.5, vd: 0.15, sl: 0.07, wet: 0.6 },
  
+  V_PAN = { w: [['sine', 1, 1], ['sine', 2, 0.02], ['sine', 3, 0.13], ['sine', 5, 0.035]], cut: 5200, atk: 0.045, rel: 0.09, vib: 16, vr: 4.8, vd: 0.3, sl: 0.08, wet: 0.65 },
+ 
   V_PFEIFE = { w: [['sawtooth', 1, 0.45], [0.2, 1, 0.45]], cut: 4200, low: 350, body: [[1000, 6], [1900, 5], [3000, 3]], atk: 0.006, rel: 0.008, wet: 0.3 },
   V_BORDUN = { w: [['sawtooth', 1, 0.6], [0.3, 1, 0.3]], cut: 1300, body: [[450, 4]], atk: 0.25, rel: 0.25, wet: 0.25 };
  
@@ -2244,23 +2246,22 @@ Object.assign(TR, {
     } };
   })(),
  
-  m_juno: (() => {
-    const A = [[86, 89, 93, 89, 86, 88, 89], [86, 89, 94, 93, 89, 93, 94], [91, 94, 91, 89, 86, 93, 94], [88, 85, 88, 91, 88, 86, 88], [93, 89, 93, 96, 93, 91, 93], [94, 93, 89, 86, 89, 88, 89], [91, 87, 91, 94, 91, 89, 91], [88, 91, 88, 85, 88, 91, 93]];
-    return { v: 0.42, bpm: 72, bars: 8, f: (s, t, b, sd) => {
-      const p = A[s >> 4],
-        n = (s >> 1) % 8;
-      if (s % 2 == 0 && n < 5) {
-        iVoice(b, t, p[n], sd * 1.75, 0.055, { ...V_PFIFF, slide: n ? Math.max(-3, Math.min(3, p[n - 1] - p[n])) : -2 });
-        iAir(b, t, mfq(p[n]), 9, sd * 1.6, 0.02, 0.4);
-      }
-      if (s % 16 == 10) {
+  m_juno: { v: 0.42, bpm: 72, bars: 8, f: (s, t, b, sd) => {
+    const m = PAN_M[s];
+    if (m) {
+      const d = m[1] * sd * (m[1] > 2 ? 0.96 : 0.9),
+        lang = m[1] >= 4;
+      iAir(b, t, mfq(m[0]) * 3, 2.2, 0.07, 0.05, 0.4); 
+      iAir(b, t, mfq(m[0]), 6, d, 0.03, 0.5);
+      iVoice(b, t + 0.012, m[0], d, lang ? 0.066 : 0.058, { ...V_PAN, slide: lang ? -1 : -0.4 });
+    }
  
-        for (let i = 0; i < 9; i++) iVoice(b, t + (i * sd) / 3, i % 2 ? p[6] : p[5], sd / 3 + 0.02, 0.05, { ...V_PFIFF, slide: i ? (i % 2 ? -1 : 1) : -2, sl: 0.025, atk: 0.018, rel: 0.02 });
-        iVoice(b, t + sd * 3, p[6], sd * 2, 0.05, { ...V_PFIFF, slide: -1, atk: 0.018 });
-        iAir(b, t, mfq(p[5]), 7, sd * 4.8, 0.018, 0.4);
-      }
-    } };
-  })(),
+    if (s == 62) PAN_L.forEach((n, i) => {
+      const u = t + (i * sd * 2) / PAN_L.length;
+      iVoice(b, u, n, sd * 0.5, 0.036, { ...V_PAN, atk: 0.012, rel: 0.04 });
+      iAir(b, u, mfq(n) * 2, 3, 0.05, 0.025, 0.4);
+    });
+  } },
  
  
   m_lux: (() => {
@@ -3588,6 +3589,7 @@ function hitE(e, d, src, kx, ky, elem) {
     }
   }
   sumW[src] = (sumW[src] || 0) + d;
+  if (e.bv) bvHit(e);
   if (held) return blockHit(e, src);
   hitNum(e, d, crit);
   if (e.shk) shkHit(e, d);
@@ -14880,7 +14882,7 @@ function spawnWave(list, rm) {
       fly = s.boss != null ? !!BOSSES[s.boss].fly : m && m.float,
       spot = s.boss != null ? [rm.cx, rm.cy - 2.5 * RT] : s.at ? planSpot(s.at, fly ? 'f' : 'w', rm) : freeSpot(fly ? 'f' : 'w', s.mini ? 140 : 100, s.mini ? 12 : 7, rm);
     const e = spawnMon(s, spot[0], spot[1]);
-    if (e) planMade(e, s);
+    if (e) planMade(e, s), bvPick(e);
   }
 }
  
@@ -17135,6 +17137,7 @@ function bmShotHit(p) {
   return true;
 }
 function bmUpd(dt) {
+  bvUpd(dt);
   mbUpd(dt);
   if (bmDG !== DG) {
     bmDG = DG;
@@ -17239,6 +17242,7 @@ function bmDrawFloor(ox, oy) {
       }
     }
   }
+  bvFloor(X0, Y0);
   for (const e of E) {
     if (!e.a || e.dy || !e.q) continue;
     const x = Math.round(e.x + X0),
@@ -27181,7 +27185,7 @@ function reflDraw(ox, oy) {
     if (!e.a || e.dy > 0 || e.under || e.sum > 0) continue;
     const x = e.x + X, y = e.y + e.foot + 3 + Y;
     if (x < -40 || x > W + 40 || y < -40 || y > H + 20 || !reflAt(e.x, e.y + e.foot, 8, 36)) continue;
-    const im = mxImg(e);
+    const im = bvImg(e, mxImg(e));
     if (im) reflOne(im, x, y + (e.fly ? 5 : 0) + (e.hop || 0), Math.round((-im.width * e.sc) / 2), im.height, e.sc, e.fx > 0, (e.t == 'ghost' || e.clone ? 0.25 : 0.5) * (e.fade > 0 ? Math.max(0, 1 - e.fade) : 1));
   }
   if (st == 'over' || TRANS || ARR.t < 0.5 || ultAway() || !reflAt(P.x, P.y + 9, 8, 36)) return;
@@ -35420,7 +35424,7 @@ function drawRims(ox, oy) {
     const x = e.x - ox + W / 2,
       y = e.y - oy + H / 2;
     if (x < -50 || x > W + 50 || y < -50 || y > H + 50) continue;
-    const im = mxImg(e);
+    const im = bvImg(e, mxImg(e));
     if (!im) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y),
       far = Math.max(0, Math.min(1, (d - 40) / 90)),
@@ -37122,7 +37126,7 @@ const mxEnd = { blob: 'melt', robe: 'rise', wing: 'fall', hover: 'fall', mach: '
 function mxFall(e) {
   if (e.boss) for (const q of MXK) q.t = 0;
   if (MXK.length > 18 && !e.boss) MXK.shift();
-  const im = mxFrame(e.k, e.elite, 'hurt', 0, 0);
+  const im = bvImg(e, mxFrame(e.k, e.elite, 'hurt', 0, 0));
   if (!im) return;
   if (e.boss) hs = Math.max(hs, 10);
   const T = e.boss ? FIN_T : e.mini ? 0.75 : 0.4;
@@ -37276,6 +37280,168 @@ function heldDraw(e, im, x, by, w, h) {
   if (ready) g.drawImage(ready, X - hw - 6, Y - Math.round(h) - 8);
 }
  
+ 
+const BV_P = 0.2,
+  BV_K = ['glut', 'eis', 'moos', 'gold'];
+const bvHex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const BV = {
+  glut: ['#2a0c10', '#5a1518', '#96261c', '#d2481e', '#f58a2c', '#ffc65a', '#fff0b0'].map(bvHex),
+  eis: ['#101c3a', '#1d3a66', '#2f6496', '#4c94c2', '#7cc4e2', '#b4e6f4', '#f2fdff'].map(bvHex),
+  moos: ['#10241a', '#1d4226', '#336a30', '#569440', '#86bc50', '#bce07a', '#eefac0'].map(bvHex),
+  gold: ['#2c1608', '#5e360c', '#99620f', '#cc931f', '#eebc3a', '#ffe070', '#fffad0'].map(bvHex),
+};
+const bvNoise = (i, j) => {
+  let s = (i * 374761393 + j * 668265263) >>> 0;
+  s = ((s ^ (s >>> 13)) * 1274126177) >>> 0;
+  return (((s ^ (s >>> 16)) >>> 0) % 1000) / 1000;
+};
+ 
+const BV_REF = {};
+function bvRead(im) {
+  const w = im.width, h = im.height, c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0);
+  const S = x.getImageData(0, 0, w, h), O = new Uint8ClampedArray(S.data),
+    op = (i, j) => i >= 0 && j >= 0 && i < w && j < h && O[(j * w + i) * 4 + 3] > 128,
+    lum = (i, j) => { const a = (j * w + i) * 4; return 0.3 * O[a] + 0.55 * O[a + 1] + 0.15 * O[a + 2]; },
+    sat = (i, j) => { const a = (j * w + i) * 4, M = Math.max(O[a], O[a + 1], O[a + 2]); return M ? (M - Math.min(O[a], O[a + 1], O[a + 2])) / M : 0; };
+  return { w, h, c, x, S, op, lum, sat, dark: (i, j) => !op(i, j) || lum(i, j) < 26 };
+}
+function bvRef(k, im) {
+  if (BV_REF[k]) return BV_REF[k];
+  const q = bvRead(im), L = [];
+  let n = 0, x0 = q.w, x1 = 0, y0 = q.h;
+  for (let j = 0; j < q.h; j++)
+    for (let i = 0; i < q.w; i++) if (!q.dark(i, j)) {
+      L.push(q.lum(i, j));
+      if (q.sat(i, j) < 0.36) n++;
+      x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j);
+    }
+  L.sort((a, b) => a - b);
+  return (BV_REF[k] = { lo: L[(L.length * 0.04) | 0], hi: L[(L.length * 0.97) | 0], W: x1 - x0, H: q.h - y0, grey: n / L.length });
+}
+ 
+const BV_WARM = { ka_cycking: 0.2, ka_lich: 0.26, nb_spider: 0, nb_hydra: 0, bm_astaroth: 0.2 };
+function bvPic(im, v, k) {
+  const { w, h, c, x, S, op, lum, sat, dark } = bvRead(im), D = S.data, R = BV[v], q = bvRef(k, im),
+    set = (i, j, p) => { const a = (j * w + i) * 4; D[a] = p[0]; D[a + 1] = p[1]; D[a + 2] = p[2]; };
+  const W = BV_WARM[k], warm = (i, j) => { const a = (j * w + i) * 4, A = D[a], B = D[a + 1], C = D[a + 2]; return A > B && B > C && (B - C) / (A - C) > 0.3 && A - C > 24; };
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (dark(i, j)) continue;
+      const u = Math.abs(i + 0.5 - w / 2) / q.W, y = 1 - (h - j) / q.H, z = (i + j) & 1 ? 0.02 : 0;
+ 
+      if (u < (W == null ? 0.15 : W) + z && y > (W == null ? 0.1 : 0.17) && y < 0.6) continue;
+      if (q.grey > 0.4 && u < 0.23 + z && y > 0.1) continue;
+      if (sat(i, j) > 0.36 && !(W != null && warm(i, j)) && !(k == 'nb_spider' && u > 0.27 + z) && !(v == 'glut' && y > 0.88 + z)) continue;
+      const t = Math.min(1, Math.max(0, (lum(i, j) - q.lo) / (q.hi - q.lo))) * (R.length - 1.01) * (v == 'glut' ? 0.88 : 1), n = t | 0, f = t - n;
+      set(i, j, R[Math.min(R.length - 1, n + ((f > 0.35 && f < 0.65 && (i + j) & 1) || f >= 0.65 ? 1 : 0))]);
+    }
+ 
+  if (v == 'eis' || v == 'moos') for (let i = 0; i < w; i++) {
+    let j = 0;
+    while (j < h && !op(i, j)) j++;
+    const e = j + 5;
+    while (j < e && j < h && dark(i, j)) j++;
+    const l = v == 'eis' ? 2 + bvNoise(i >> 1, 1) * 3 : 1 + bvNoise(i >> 1, 3) * 4;
+    for (let t = 0; t < l; t++) if (j + t < h && !dark(i, j + t)) set(i, j + t, bvHex(v == 'eis' ? (t < 2 ? '#ffffff' : '#bfeaf8') : t < 2 ? '#a6d85a' : '#5a9a38'));
+  }
+  x.putImageData(S, 0, 0);
+  return c;
+}
+ 
+const BVC = new WeakMap();
+let bvT = -1;
+function bvImg(e, im) {
+  if (!e.bv || !im) return im;
+  let q = BVC.get(im);
+  if (!q) BVC.set(im, (q = {}));
+  if (q[e.bv]) return (e.bvl = q[e.bv]);
+  if (bvT == P.t && e.bvl) return e.bvl;
+  bvT = P.t;
+  return (e.bvl = q[e.bv] = bvPic(im, e.bv, e.k));
+}
+function bvPick(e) {
+  if (!e.boss || e.k == 'bm_alb' || (MONK[e.k] && BOSSES.find((b) => b.k == e.k).hid)) return;
+  const n = Math.max((sv.bes[e.k] && sv.bes[e.k].k) | 0, (sv.br[e.k] && sv.br[e.k].n) | 0);
+  if (window.BVF || (n && R() < BV_P)) e.bv = window.BVF || BV_K[(R() * 4) | 0];
+}
+const bvBoss = () => FIGHT && FIGHT.type == 'boss' && E.find((e) => e.a && e.boss && e.bv && !e.dy);
+const BV_FL = [];
+ 
+const BV_FLP = ['#ff9ac0', '#ffe27a', '#c8b0ff'].map((c) => ol(mk(13, 15, (x, r) => {
+  r('#3f7430', 6, 7, 1, 7); r('#6aa83a', 7, 9, 3, 1); r('#6aa83a', 3, 11, 3, 1); r('#4f8a34', 8, 8, 2, 1); r('#4f8a34', 3, 10, 2, 1);
+  r(c, 5, 1, 3, 2); r(c, 5, 6, 3, 2); r(c, 3, 3, 2, 3); r(c, 8, 3, 2, 3); r('#ffffff', 5, 1, 1, 1); r('#ffffff', 3, 3, 1, 1);
+  r('#e0702a', 5, 3, 3, 3); r('#ffd35a', 5, 3, 2, 2);
+})));
+function bvUpd(dt) {
+  const e = bvBoss();
+  if (!e || e.bvd !== DG) BV_FL.length = 0;
+  if (!e || INTRO || e.sum > 0) return;
+  e.bvd = DG;
+  const [a, b] = tileOf(e.x, e.y + e.foot), k = a + b * 4096;
+  if (e.bv == 'glut' && k != e.bvk) {
+ 
+    if (e.bvo) bmHaz(e.bvo[0], e.bvo[1], 'fire', 2.2, e.k);
+    (e.bvk = k), (e.bvo = [a, b]);
+  }
+  if (e.bv == 'eis' && k != e.bvk) {
+    e.bvk = k;
+    for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) bmHaz(a + i, b + j, 'ice', 3.5, e.k);
+  }
+  if (e.bv == 'moos') {
+    e.bvt = (e.bvt == null ? 3 : e.bvt) - dt;
+    if (e.bvt <= 0 && BV_FL.length < 3) {
+      const s = freeSpot('w', 70, 6, FIGHT);
+      BV_FL.push({ x: s[0], y: s[1], t: 0, c: (R() * 3) | 0 });
+      e.bvt = 5;
+    }
+  }
+  for (let i = BV_FL.length - 1; i >= 0; i--) {
+    const f = BV_FL[i];
+    f.t += dt;
+    if (Math.abs(P.x - f.x) < 12 && Math.abs(P.y + 7 - f.y) < 11 && f.t > 0.25) {
+      spark(f.x, f.y - 6, ['#ff9ac0', '#ffe27a', '#c8b0ff'][f.c], 8);
+      sfx.gem && sfx.gem();
+      BV_FL.splice(i, 1);
+    } else if (f.t > 2 && e.hp < e.mhp) {
+      e.hp = Math.min(e.mhp, e.hp + e.mhp * 0.003 * dt);
+      if ((f.n = (f.n || 0) - dt) <= 0) (f.n = 0.55), (f.m = 1);
+    }
+    if (f.m != null) f.m -= dt * 1.8;
+  }
+}
+ 
+function bvHit(e) {
+  if (e.bv != 'gold') return;
+  const n = Math.floor((1 - e.hp / e.mhp) * 20);
+  if (n > (e.bvn | 0)) {
+    e.bvn = n;
+    drop(e.x + (R() - 0.5) * 34, e.y + e.foot + 4 + R() * 10, 'coin');
+  }
+}
+function bvFloor(X0, Y0) {
+  const e = BV_FL.length && bvBoss();
+  if (!e) return;
+  for (const f of BV_FL) {
+    const x = Math.round(f.x + X0), y = Math.round(f.y + Y0), im = BV_FLP[f.c], h = Math.round(im.height * Math.min(1, 0.3 + f.t));
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(x - 5, y - 1, 10, 3);
+    g.drawImage(im, 0, 0, im.width, h, x - (im.width >> 1), y - h + 1, im.width, h);
+ 
+    if (f.m > -0.1) {
+      const m = 1 - Math.max(0, f.m);
+      for (let i = 0; i < 4; i++) {
+        const q = Math.max(0, m - i * 0.05), X = f.x + (e.x - f.x) * q, Y = f.y - 10 + (e.y - f.y + 10) * q - Math.sin(q * 3.14) * 18;
+        g.fillStyle = i ? '#6ad04a' : '#d8ffb0';
+        g.fillRect(Math.round(X + X0) - 1, Math.round(Y + Y0) - 1, i ? 2 : 3, i ? 2 : 3);
+      }
+    }
+  }
+}
+ 
 const BATP = new WeakMap();
 const batStage = (e) => (e.hp < e.mhp / 3 ? 2 : e.hp < (e.mhp * 2) / 3 ? 1 : 0);
  
@@ -37340,7 +37506,7 @@ function drawEnemy(e, ox, oy) {
     drawMound(x, y + e.foot + 3, e, ox, oy);
     return;
   }
-  const im = mxImg(e),
+  const im = bvImg(e, mxImg(e)),
     mx = e.mx;
   if (!im) return;
   const sc = e.sc,
@@ -37877,7 +38043,7 @@ function bwJuno(D, q) {
     D.copy(at, 23, 27, 0, 18, 0, b, all);
     if (b < 0) D.copy(at, 27, 27, 0, 18, 0, 0, all);
   }
-  D.copy(at, 14, run ? 23 : 22, 3, 17, (i, j) => sx(j), b, (v, i, j) => !tail(v, i, j));
+  D.copy(at, 14, run ? 23 : 22, 3, 17, (i, j) => sx(j), b, (v, i, j) => !tail(v, i, j) && !(q.pan && ((i < 7 && j > 16 && !scarf(v)) || (j > 17 && scarf(v)))));
   for (let i = 8; i < 16; i++) D.set(i + sx(14), 13 + b, scarf(at(i, 14)) ? 'g' : 0);
  
   D.turn(at, -3, 7, 13, 21, 16.5, 8, q.er[0], q.er[1], hx, hy, (v, i, j) => !(j > 5 && i < 15));
@@ -37890,7 +38056,8 @@ function bwJuno(D, q) {
   if (q.oh) (D.set(11 + hx, 13 + hy, 'E'), D.set(12 + hx, 13 + hy, 'E'));
  
   if (q.mu) D.stamp(q.mu > 1 ? ['lEEl', 'ErrE', 'lEEl'] : ['llll', 'lEEl', 'llll'], 9 + hx, 11 + hy + (q.mu > 1 ? 1 : 0));
-  if (q.v) D.turn(S.w, 0, 31, 0, 6, 3.5, 21.5, 78 + q.st, 0, 11 - q.kick + sx(12), b - 8 + (q.hd < 0 ? q.hd : 0));
+  if (q.pan) bwPanfl(D, q, b, hx, hy);
+  else if (q.v) D.turn(S.w, 0, 31, 0, 6, 3.5, 21.5, 78 + q.st, 0, 11 - q.kick + sx(12), b - 8 + (q.hd < 0 ? q.hd : 0));
   else D.turn(S.w, 0, 31, 0, 6, 3.5, 21.5, q.st, 0, q.wx + sx(19), b + 1 + q.wy);
 }
 
@@ -38417,30 +38584,64 @@ function bwKeyboard(t) {
   });
 }
  
-function bwTriller(t) {
+const PAN_M = melo('74:4 77:2 79:2 81:6 79:2  77:4 74:2 77:2 82:6 -:2  79:4 82:2 81:2 79:4 74:4  76:4 73:2 76:2 81:4 -:4  86:6 84:2 81:4 77:4  82:4 81:2 79:2 77:6 -:2  79:4 75:2 79:2 82:4 79:4  81:2 79:2 76:2 73:2 76:6 -:2'),
+  PAN_L = [74, 76, 77, 79, 81, 82, 84];
+const panRohr = (n) => Math.max(0, Math.min(4, Math.round(((n - 73) / 13) * 4)));
+function bwPanfl(D, q, b, hx, hy) {
+  const [k, an] = q.pan,
+    x0 = Math.max(3, Math.min(9, 10 - k * 2)) + hx, 
+    y0 = 13 + hy,
+    lg = [9, 8, 7, 6, 5];
+ 
+  D.limb(6, 17.5 + b, 2.5 + (x0 - 5) * 0.3, 20.5 + b, 3, ['l', 'F', 'f'], -1);
+  D.limb(2.5 + (x0 - 5) * 0.3, 20.5 + b, x0, y0 + 5, 2.6, ['l', 'F', 'f'], -1);
+  D.limb(17, 17.5 + b, 19.5 + (x0 - 5) * 0.3, 20 + b, 3, ['l', 'F', 'f'], 1);
+  D.limb(19.5 + (x0 - 5) * 0.3, 20 + b, x0 + 10, y0 + 5, 2.6, ['l', 'F', 'f'], 1);
+ 
+  lg.forEach((n, i) => {
+    for (let j = 0; j < n; j++) {
+      const X = x0 + i * 2,
+        on = an && i == k;
+      D.set(X, y0 + j, j == 0 ? 'z' : j == n - 1 ? 'y' : on ? 'Z' : 'Y');
+      D.set(X + 1, y0 + j, j == 0 ? 'E' : j == n - 1 ? 'd' : 'h');
+    }
+ 
+    D.set(x0 + i * 2, y0 + n, 'E');
+    D.set(x0 + i * 2 + 1, y0 + n, 'E');
+  });
+  for (let i = 0; i < 10; i++) D.set(x0 + i, y0 + 3, i % 3 == 1 ? 'O' : 'r');
+ 
+  D.stamp(['.al.', 'alal', 'lFFf'], x0 - 2, y0 + 5);
+  D.stamp(['.al.', 'alal', 'fFFl'], x0 + 8, y0 + 4);
+}
+function bwPanfloete(t) {
+  const r = (((t / 0.2) % 128) + 128) % 128; 
   t = Math.floor(t * 12) / 12;
-  const S = 0.4, 
-    n = Math.floor(t / S + 0.001),
-    u = t / S - n,
-    s = n % 16,
-    lang = s % 8 >= 5 && s % 8 < 7, 
-    a = bwSin(t, S * 4),
-    l = bwSin(t, S * 4, 0.25),
-    w = bwSin(t, S * 8);
+  let m = 0,
+    at = 0,
+    nx = 0;
+  for (let i = Math.floor(r); i >= 0 && !m; i--) if (PAN_M[i]) (m = PAN_M[i]), (at = i);
+  for (let i = Math.floor(r) + 1; i < 129 && !nx; i++) if (PAN_M[i % 128]) nx = PAN_M[i % 128];
+  const lauf = r >= 62 && r < 64,
+    an = lauf || r < at + m[1] - 0.25 ? 1 : 0,
+    lang = an && m[1] >= 4 && !lauf,
+    n = lauf ? PAN_L[Math.min(6, Math.floor((r - 62) * 3.5))] : an ? m[0] : nx[0], 
+    a = bwSin(t, 1.6),
+    l = bwSin(t, 1.6, 0.25),
+    w = bwSin(t, 3.2);
   return bwBild('juno', {
-    b: lang ? 0 : n % 2 == 0 && u < 0.55 ? 1 : 0,
-    hd: lang ? -1 : l > 0.6 ? 1 : 0,
-    hx: w > 0.35 ? 1 : w < -0.35 ? -1 : 0,
-    toe: 0,
-    lR: !lang && n % 2 == 1 && u < 0.5 ? 2 : 0,
-    el: [a * 14 - (lang ? 10 : 0), l * 2],
-    er: [a * 14 + (lang ? 10 : 0), l * 2],
+    pan: [panRohr(n), an],
+    b: lang ? 0 : l > 0.2 ? 1 : 0,
+    hd: !an ? -1 : l > 0.7 ? 1 : 0,
+    hx: w > 0.4 ? 1 : w < -0.4 ? -1 : 0,
+    lR: !lang && a > 0.5 ? 2 : 0,
+    el: [a * 12 - (lang ? 10 : 0), l * 2],
+    er: [a * 12 + (lang ? 10 : 0), l * 2],
     cl: -8 - l * 14,
-    cc: bwSin(t, S * 4, 0.5) * 2,
-    st: a * 6,
-    bl: s < 13 ? 1 : 0,
-    lk: s == 14 ? 1 : 0,
-    mu: lang ? (Math.floor(t * 6) % 2 ? 2 : 1) : u < 0.6 && s % 8 != 7 ? (n % 3 ? 1 : 2) : 0,
+    cc: bwSin(t, 1.6, 0.5) * 2,
+    bl: r % 64 < 52 ? 1 : 0,
+    lk: r % 64 > 58 ? 1 : 0,
+    mu: an ? 1 : 0,
   });
 }
 
@@ -38517,7 +38718,7 @@ function bwDudelsack(t) {
   });
 }
  
-const bwMusik = (ch, t) => ({ kam: bwGeige, qt: bwKeyboard, juno: bwTriller, lux: bwDudelsack, brutus: bwTrommel })[ch](t);
+const bwMusik = (ch, t) => ({ kam: bwGeige, qt: bwKeyboard, juno: bwPanfloete, lux: bwDudelsack, brutus: bwTrommel })[ch](t);
  
 const BW_NOTK = { kam: [HK.kam[0], '#ffb03a'] };
 const BW_NOTE = { qt: [HK.qt[0], HK.qt[2]], juno: [HK.juno[0], HK.juno[2]], lux: [HK.lux[0], HK.lux[2]], brutus: [HK.brutus[0], HK.brutus[2]] };
@@ -39908,7 +40109,7 @@ function heroXray(ox, oy) {
   let c = 0;
   for (const e of E) {
     if (!e.a || e.dy > 0 || e.under || e.sum > 0) continue;
-    const im = mxImg(e);
+    const im = bvImg(e, mxImg(e));
     if (!im || im.height * e.sc < 38) continue;
  
     const w = im.width * e.sc * 0.36,
