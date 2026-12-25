@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 22.3</title>
+<title>Kamarkos' Adventures 22.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9021,7 +9021,7 @@ function newFloor(fl, seed) {
   CAM.x = c[0];
   CAM.y = c[1];
  
-  for (let y = CUR.gy - 1; y <= CUR.gy + 1; y++) for (let x = CUR.gx - 1; x <= CUR.gx + 1; x++) if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0) cellImg(y * GW + x);
+  cellsNow();
   P.inv = Math.max(P.inv, 0.7);
   P.dash = 0;
   buildFlow();
@@ -9150,13 +9150,15 @@ function drawRoomBanner() {
   g.globalAlpha = Math.max(0, a);
   if (roomBanner.gd) return gdDraw(roomBanner), g.restore();
   g.fillStyle = 'rgba(8,6,18,.7)';
-  const bw = roomBanner.d ? Math.max(260, roomBanner.d.length * 8 + 24) : 260;
+  const RL = roomBanner.d ? lines(roomBanner.d, 52) : [],
+    bw = Math.max(260, ...RL.map((q) => q.length * 8 + 24)),
+    bh = RL.length ? 28 + RL.length * 12 : 26;
   const by = E.some((e) => e.a && e.boss) ? 92 : 29; 
-  const sf = seeThru('room', W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  const sf = seeThru('room', W / 2 - bw / 2, by, bw, bh);
   g.globalAlpha = Math.max(0, a) * sf.bg;
-  g.fillRect(W / 2 - bw / 2, by, bw, roomBanner.d ? 40 : 26);
+  g.fillRect(W / 2 - bw / 2, by, bw, bh);
   g.globalAlpha = Math.max(0, a) * sf.tx;
-  if (roomBanner.d) T(roomBanner.d, W / 2, by + 33, 8, '#fff6c8', 'center');
+  RL.forEach((q, i) => T(q, W / 2, by + 33 + i * 12, 8, '#fff6c8', 'center'));
   T(roomBanner.s, W / 2, by + 18, 8, roomBanner.c, 'center');
   g.restore();
 }
@@ -13960,12 +13962,13 @@ function updateRoom(dt) {
  
   const hcx = Math.floor(htx / RW0),
     hcy = Math.floor(hty / RH);
-  let todo = -1;
-  for (let y = hcy - 1; y <= hcy + 1 && todo < 0; y++)
+  let todo = -1, near = 1e9;
+  for (let y = hcy - 1; y <= hcy + 1; y++)
     for (let x = hcx - 1; x <= hcx + 1; x++)
       if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0 && !CIMG[y * GW + x]) {
-        todo = y * GW + x;
-        break;
+ 
+        const J = CJOB.get(y * GW + x), q = J && J.dg === DG ? -1 : Math.hypot((x + 0.5) * RW0 - htx, (y + 0.5) * RH - hty) + (x != hcx && y != hcy ? 99 : 0);
+        if (q < near) (near = q), (todo = y * GW + x);
       }
   if (todo < 0 && !FIGHT && (imgT -= dt) <= 0 && !E.some((e) => e.a && !e.dy)) {
     imgT = 0.15;
@@ -13975,7 +13978,7 @@ function updateRoom(dt) {
         break;
       }
   }
-  if (todo >= 0) cellStep(todo, 3);
+  if (todo >= 0) cellStep(todo, Math.max(floorBanner > 0 ? 6 : 3, Math.min(20, FDT * 250)));
 }
  
  
@@ -17043,6 +17046,13 @@ function warnTile(X, Y, p, col, v = 0) {
   g.fillRect(X, Y, RT, RT);
   g.globalAlpha = 1;
   g.drawImage(crackPic(c, v & 3, n), X, Y);
+ 
+  if (p > 0.72) {
+    g.globalAlpha = (p > 0.86 ? 0.42 : 0.2) * (opt.calm ? 0.5 : 1);
+    g.fillStyle = '#ffe9c8';
+    g.fillRect(X, Y, RT, RT);
+    g.globalAlpha = 1;
+  }
 }
  
 function warnRim(s, a, b, X, Y, al) {
@@ -19751,6 +19761,29 @@ function cellJob(ci) {
       return bmdWithPat(BMD_PALS[r.pal] || own, X >= 0 && Y >= 0 && X < RW && Y < WH ? ZF[Y * RW + X] : null, null, r.liq);
     },
   };
+}
+ 
+const VEIL = new Map();
+const cellOwn = (ci) => CELL[ci] === CUR.i || (ROOM && CELL[ci] === ROOM.i);
+function cellsNow() {
+  const L = visCells(Math.round(-CAM.x + W / 2), Math.round(-CAM.y + H / 2)), t0 = performance.now();
+  VEIL.clear();
+  for (const ci of L) if (cellOwn(ci)) cellImg(ci);
+  for (const ci of L) if (!cellOwn(ci) && performance.now() - t0 < 260) cellImg(ci);
+}
+function cellVeil(ox, oy) {
+  const X0 = Math.round(-ox + W / 2), Y0 = Math.round(-oy + H / 2);
+  for (const ci of visCells(X0, Y0)) {
+    if (!CIMG[ci]) VEIL.set(ci, 1);
+    const a = VEIL.get(ci);
+    if (!a) continue;
+    if (cellOwn(ci)) { VEIL.delete(ci); continue; }
+    g.globalAlpha = a;
+    g.fillStyle = roomPal(ROOM).void;
+    g.fillRect(X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
+    g.globalAlpha = 1;
+    if (CIMG[ci]) a - FDT * 3 > 0 ? VEIL.set(ci, a - FDT * 3) : VEIL.delete(ci);
+  }
 }
 function cellImg(ci) {
   if (!CIMG[ci]) while (!cellStep(ci, 1e9));
@@ -25454,11 +25487,11 @@ function drawRoom(ox, oy) {
     [c0, c1, r0, r1] = visRect(X0, Y0),
     VR = visRooms(X0, Y0),
     VC = visCells(X0, Y0);
-  for (const ci of VC) cellImg(ci);
+  for (const ci of VC) if (cellOwn(ci)) cellImg(ci);
   for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (ZL[y * RW + x]) liqTile(liqOf(palOfTile(x, y), (roomAt(x, y) || 0).liq), X0 + x * RT, Y0 + y * RT, x, y);
   reflDraw(ox, oy);
-  for (const ci of VC) g.drawImage(cellImg(ci), RT, RT, RPW0, RPH, X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
-  for (const ci of VC) for (const T0 of CTOR[ci]) if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) drawTorch3(X0 + T0[0], Y0 + T0[1], T0[2], T0[3]);
+  for (const ci of VC) if (CIMG[ci]) g.drawImage(cellImg(ci), RT, RT, RPW0, RPH, X0 + (ci % GW) * RPW0, Y0 + ((ci / GW) | 0) * RPH, RPW0, RPH);
+  for (const ci of VC) if (CIMG[ci]) for (const T0 of CTOR[ci]) if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) drawTorch3(X0 + T0[0], Y0 + T0[1], T0[2], T0[3]);
   for (const tr of ROOM.traps) if (tr[0] >= c0 && tr[0] <= c1 && tr[1] >= r0 && tr[1] <= r1) drawSpikes(X0 + tr[0] * RT, Y0 + tr[1] * RT, tr);
   drawSwitches(X0, Y0);
   if (st == 'play') doorsUpd(FDT);
@@ -25770,7 +25803,7 @@ function drawLights(ox, oy) {
   const gut = bossGutter(), torch = bossTorch('255,140,60');
   Ls.push([P.x + X0, P.y + Y0 - 4, ROOM.darkA > 0.65 ? 104 : 130]);
   for (const ci of VC)
-    for (const T0 of CTOR[ci])
+    for (const T0 of CTOR[ci] || [])
       if (T0[2] >= c0 && T0[2] <= c1 && T0[3] >= r0 && T0[3] <= r1) {
         Ls.push([X0 + T0[0] + 8, Y0 + T0[1] + 6, 112 * Math.min(1.15, 0.45 + 0.55 * gut)]);
         TS.push(T0);
@@ -26415,12 +26448,12 @@ function drawTele(ox, oy) {
  
  
 const TELE_C = ['#ff3a3a', '#ff9a8a'];
-function telePts(pts, glow) {
+function telePts(pts, glow, p) {
   if (!glow) {
     g.fillStyle = '#1a060a';
     for (const [x, y, s] of pts) g.fillRect(x - 1, y - 1, s + 2, s + 2);
   }
-  for (const [x, y, s, c] of pts) (g.fillStyle = TELE_C[c]), g.fillRect(x, y, s, s);
+  for (const [x, y, s, c] of pts) (g.fillStyle = p > 0.75 ? (c ? '#fff6e8' : '#ffd0a8') : TELE_C[c]), g.fillRect(x, y, s, s); 
 }
 function teleShape(e, ox, oy, glow) {
   const A = e.atk,
@@ -26469,7 +26502,7 @@ function teleShape(e, ox, oy, glow) {
  
     for (let l = 8; l < L; l += 3) (l | 0) % 9 < 5 && (at(l, -h - 3, 1, 0), at(l, h + 3, 1, 0));
   }
-  telePts(pts, glow);
+  telePts(pts, glow, p);
   g.globalAlpha = 1;
 }
 function teleAll(ox, oy, glow) {
@@ -27991,7 +28024,7 @@ function featFloorPost() {
     const c = camFor(CUR);
     CAM.x = c[0];
     CAM.y = c[1];
-    for (let y = CUR.gy - 1; y <= CUR.gy + 1; y++) for (let x = CUR.gx - 1; x <= CUR.gx + 1; x++) if (x >= 0 && y >= 0 && x < GW && y < GH && CELL[y * GW + x] >= 0) cellImg(y * GW + x);
+    cellsNow();
     for (const q of s.pk || []) {
       drop(q[1], q[2], q[0]);
       if (q[0] == 'chest' && q[3]) {
@@ -37800,6 +37833,7 @@ function draw() {
   ultSorted(list, ox, oy);
   dashSorted(list, ox, oy);
   drawSorted(ox, oy, list);
+  cellVeil(ox, oy);
   lbDraw(ox, oy);
   heroThrough(ox, oy);
   planAir(ox, oy);
