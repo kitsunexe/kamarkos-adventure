@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 24.1</title>
+<title>Kamarkos' Adventures 24.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3063,6 +3063,15 @@ function offerInfo(o) {
 function offerPool() {
   return [...new Set([...P.wp.map((w) => w.id), ...ARSENAL[CHAR]])].filter((id) => (P.wp.find((w) => w.id == id) || { lv: 0 }).lv < 8).map((id) => ({ t: 'w', id }));
 }
+function altarPair() {
+  const L = shuffle(offerPool()),
+    neu = L.filter((o) => !P.wp.some((w) => w.id == o.id)),
+    V = W5N[CHAR],
+    A = (!(sv.w5s || {})[V] && neu.find((o) => o.id == V)) || neu[0] || L[0];
+  if (!A) return [];
+  if (A.id == V) (sv.w5s = sv.w5s || {})[V] = 1;
+  return shuffle([A, ...L.filter((o) => o != A).slice(0, 1)]);
+}
 function applyOffer(o) {
   if (o.t == 'w') {
     const w = P.wp.find((x) => x.id == o.id);
@@ -3992,6 +4001,7 @@ function fireWeapon0(w, dt) {
     w.cd = (4 - 0.2 * L) * haste();
     return true;
   }
+  if (W5F[w.id]) return W5F[w.id](w, L, b, ar);
   if (w.id == 'bow') {
     const t = nearest(P.x, P.y, 230);
     if (!t) return false;
@@ -4673,6 +4683,7 @@ function updateWeapons(dt) {
   junoUpd(dt);
   kamUpd(dt);
   updBows(dt);
+  w5Upd(dt);
   updCinder(dt);
   luxUpd(dt);
   brutUpd(dt);
@@ -9112,6 +9123,7 @@ function newFloor(fl, seed) {
   PB.length = 0;
   TQ.length = 0;
   BOWS.length = 0;
+  W5O.length = 0;
   CINDER.length = 0;
   QTUR.length = 0;
   QMK.e = null;
@@ -14835,7 +14847,7 @@ function updateRoom(dt) {
     if (ROOM_NAME[z.type] && z.type != 'elite' && (z.type != 'mini' || !FIGHT || !roomBanner || !roomBanner.gd)) roomBanner = { t: 2.4, s: tl(ROOM_NAME[z.type]), c: ROOM_COL[z.type], ...roomHelp(z) };
     if (z.type == 'altar') {
       muSting('altar');
-      if (!z.deal) z.deal = shuffle(offerPool()).slice(0, 2).map((o, i) => ((o.r = 2), { o, x: (z.x0 + (i ? 19 : 11)) * RT + 8, y: (z.y0 + 9) * RT + 8, taken: false }));
+      if (!z.deal) z.deal = altarPair().map((o, i) => ((o.r = 2), { o, x: (z.x0 + (i ? 19 : 11)) * RT + 8, y: (z.y0 + 9) * RT + 8, taken: false }));
     }
   }
   if (FIGHT) S.type = FIGHT.type == 'boss' ? 'boss' : 'normal';
@@ -17192,7 +17204,13 @@ const BMX = {};
 function mbPlan(e, c, q, cd, moves) {
   if (e.cd > 0 || c.d > 300) return;
   e.cd = cd * (e.hp < e.mhp / 2 ? 0.75 : 1) + R() * 0.3;
-  moves[q.n++ % moves.length]();
+  const n = q.n++ % moves.length;
+  if (!FIGHT || FIGHT.type != 'boss' || e.hp > e.mhp / 2 || moves.length < 3) return moves[(q.la = n)]();
+  if (!q.mix || !q.mix.length) {
+    q.mix = shuffle(moves.map((_m, i) => i));
+    if (q.mix[0] == q.la) q.mix.push(q.mix.shift());
+  }
+  (moves[(q.la = q.mix.shift())] || moves[n])();
 }
 function mbHalf(e, q, f) {
   if (q.half || e.hp > e.mhp / 2) return;
@@ -24538,7 +24556,21 @@ function drawBuild2(x, y) {
   const all = Math.max(1, P.wp.reduce((a, w) => a + (sumW[w.id] || 0), 0));
  
   const z = P.wp.length > 2;
-  P.wp.slice(0, 3).forEach((w, i) => {
+  const many = P.wp.length > 3;
+  if (many) P.wp.forEach((w, i) => {
+    const X = x + (i % 3) * 158, V = y - 2 + ((i / 3) | 0) * 23, c = w.evo ? '#ffd34d' : wCol(w.id);
+    icon(wIcon(w.id), X + 4, V + 5, 1.2);
+    T(shortN(tl(w.evo && EVO[w.id] ? (CHARS[CHAR].en || {})[w.id] || EVO[w.id].n : wName(w.id)), 16), X + 24, V + 9, 8, c);
+    for (let k = 0; k < 8; k++) {
+      g.fillStyle = '#07050e';
+      g.fillRect(X + 24 + k * 9, V + 12, 8, 7);
+      g.fillStyle = k < w.lv ? c : UC('#2a2440');
+      g.fillRect(X + 25 + k * 9, V + 13, 6, 5);
+      if (k == w.lv && w.pt) (g.fillStyle = c), g.fillRect(X + 25 + k * 9, V + 16, 6, 2);
+    }
+    T(Math.round(((sumW[w.id] || 0) / all) * 100) + ' %', X + 101, V + 19, 8, '#c9bfe0');
+  });
+  else P.wp.forEach((w, i) => {
     const X = x + i * (z ? 158 : 236), n = w.evo && EVO[w.id] ? (CHARS[CHAR].en || {})[w.id] || EVO[w.id].n : wName(w.id), d = sumW[w.id] || 0, c = wCol(w.id);
     evoMark(w, X, y + 6);
     icon(wIcon(w.id), X, y + 6, 2);
@@ -27379,6 +27411,7 @@ function drawLights(ox, oy) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
     if (z.spring && !z.used) Ls.push([X0 + z.spring[0], Y0 + z.spring[1], 90]);
     encLight(z, Ls, X0, Y0, CS);
+    w5Light(CS, X0, Y0);
     if (z === FIGHT && z.plan == 'limelight' && z.lime) Ls.push([X0 + z.lime.x, Y0 + z.lime.y, 130]), CS.push(['255,214,110', X0 + z.lime.x, Y0 + z.lime.y, 74, z.lime.on ? 0.55 : 0.38]);
     if (SOULQ.length && z === CUR) soulLight(CS, X0, Y0);
     if (KEG.on && FIGHT && z === CUR) CS.push(['255,180,90', X0 + KEG.x, Y0 + KEG.y - 14, 34, 0.4]);
@@ -32417,6 +32450,338 @@ const tArs = (a, b, A, B_, f) => [
 ];
  
 const ARSENAL = { kam: ['bow', 'cinder'], qt: ['chain', 'orbit'], juno: ['bow', 'cinder'], lux: ['orbit', 'cinder'], brutus: ['bow', 'cinder'] };
+ 
+const W5 = (() => {
+  const M = new Map(), memo = (k, f) => (M.has(k) || M.set(k, f()), M.get(k));
+  const seg = (x, y, a, b, c, d) => { const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1))); return [Math.hypot(x - a - u * (c - a), y - b - u * (d - b)), u]; };
+  const pic = (w, h, f) => ol(mk(w, h, (g_, r) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = f(i + 0.5, j + 0.5, i, j); if (c) r(c, i, j, 1, 1); } }));
+  const BO = ['#7d6a5c', '#b9a68c', '#e6dabd', '#fff8e4'];
+  const hand = (q) => memo('h' + q, () => {
+    const S = [
+      [[[10, 30, 5, 22], [5, 22, 2.5, 15]], [[14, 24, 11, 13], [11, 13, 10, 4]], [[20, 23, 20, 11], [20, 11, 20.5, 2]], [[26, 24, 29, 13], [29, 13, 31, 5]], [[30, 31, 36, 25], [36, 25, 38, 18]]],
+      [[[10, 30, 4, 23], [4, 23, 8, 15]], [[14, 24, 9, 14], [9, 14, 14, 7]], [[20, 23, 20, 11], [20, 11, 22, 4]], [[26, 24, 31, 14], [31, 14, 27, 7]], [[30, 31, 37, 25], [37, 25, 33, 17]]],
+      [[[10, 30, 6, 24], [6, 24, 12, 20]], [[14, 24, 11, 16], [11, 16, 15, 21]], [[20, 23, 19, 14], [19, 14, 20, 21]], [[26, 24, 28, 16], [28, 16, 25, 21]], [[30, 31, 33, 25], [33, 25, 24, 24]]],
+    ][q];
+    return pic(42, 48, (x, y, i, j) => {
+      if (y > 42) return x > 10 && x < 30 ? (y > 45 ? (x < 15 ? '#ff5a72' : x > 26 ? '#7a1430' : '#c4283e') : x < 15 ? '#ffe08a' : x > 26 ? '#9a6414' : '#e0a030') : null;
+      let b = 1, c = null;
+      for (const f of S) f.forEach(([a, z, u, w], n) => {
+        const [d, t] = seg(x, y, a, z, u, w), J = t < 0.18 || (!n && t > 0.84), R = n && t > 0.7 ? 2.1 - (t - 0.7) * 4 : J ? 2.5 : 1.7, v = x - (a + (u - a) * t);
+        if (d / R < b) (b = d / R), (c = !n && t > 0.95 ? BO[0] : v < -R * 0.3 ? BO[3] : v > R * 0.45 ? BO[1] : BO[2]);
+      });
+      if (c) return c;
+      if (y > 23 && y < 38) {
+        const h = (y - 23) / 15, w0 = 20 - 9.6 + h * 3, w1 = 20 + 9.6 - h * 3;
+        if (x > w0 && x < w1) { const k = ((x - w0) / (w1 - w0)) * 4, e = k - Math.floor(k); return e > 0.8 && y < 34 ? '#3a2a30' : e < 0.3 ? BO[3] : e > 0.6 ? BO[1] : BO[2]; }
+      }
+      if (y >= 38 && ((x > 14 && x < 19) || (x > 21 && x < 26))) return x < 16 || (x > 21 && x < 23) ? BO[3] : BO[1];
+      return y >= 38 && x > 14 && x < 26 ? '#3a2a30' : null;
+    });
+  });
+  const well = (t) => memo('w' + t, () => pic(46, 30, (x, y, i, j) => {
+    const X = x - 23, Y = y - 15, d = Math.hypot(X, Y), e = Math.hypot(X / 21, (Y + X * 0.12) / 6.5), a = Math.atan2(Y * 3, X) + t * 0.8;
+    const ring = e < 1 && e > 0.6, front = Y + X * 0.12 > 0;
+    if (ring && (front || d > 9)) { const s = (Math.sin(a * 3 + e * 5) + 1) / 2; return s > 0.72 ? '#fff0ff' : s > 0.45 ? '#dcc4ff' : s > 0.2 ? '#a56bf0' : e > 0.85 ? null : '#5a2c9a'; }
+    if (d < 9) { if (d > 7.6) return X + Y < -4 ? '#f4e8ff' : X + Y < 3 ? '#a56bf0' : '#6a38b0'; if (Math.hypot(X + 3, Y + 3) < 1.3) return '#8a5ad8'; return d > 6 && (i + j) & 1 ? '#34185c' : '#140a24'; }
+    return null;
+  }));
+  const hive = (k) => memo('hv' + k, () => pic(18, 19, (x, y) => {
+    const X = x - 9, w = [2, 4, 5.5, 6.6, 7.4, 8, 8.2, 8.2, 8, 7.4, 6.4, 5, 3][Math.floor((y - 2) / 1.3)];
+    if (y < 2.6) return Math.abs(X) < 1 ? '#6b3b1f' : null;
+    if (!w || Math.abs(X) > w) return null;
+    if (Math.hypot(X - 1, (y - 13) * 1.1) < 2.6) return Math.hypot(X - 1, (y - 13) * 1.1) < 1.8 ? '#2a1612' : '#8a5218';
+    const r = Math.floor(y / 1.3) % 3; return r == 0 ? '#a8641c' : X < -w * 0.45 ? '#ffe08a' : X > w * 0.45 ? '#c07c24' : '#ecb040';
+  }));
+  const bee = (k) => memo('b' + k, () => ol(mk(7, 6, (g_, r) => { r('#e8f4ff', 2, k ? 0 : 1, 2, 2), r('#b4d4ff', 4, k ? 1 : 0, 1, 2), r('#ffd35a', 1, 2, 5, 3), r('#2a1c14', 2, 2, 1, 3), r('#2a1c14', 4, 2, 1, 3), r('#fff0a8', 1, 2, 1, 1), r('#0d0a1a', 6, 3, 1, 1); })));
+  const wolf = (q) => memo('wo' + q, () => pic(46, 30, (x, y, i, j) => {
+    const V = ['#17603a', '#2a9a50', '#4fd67c', '#a8f4bc'], P_ = [
+      [11, 14, 2, 8, 2.6, 0.8], [2, 8, 1, 4, 0.9, 0.4], 
+      [13, 14, 7, 20, 3.4, 1.9], [7, 20, 3, 25, 1.8, 1.2], [16, 15, 12, 22, 3, 1.6], [12, 22, 8, 27, 1.5, 1.2], 
+      [13, 14, 27, 13, 4.6, 5.6], 
+      [28, 15, 35, 21, 2.6, 1.5], [35, 21, 41, 22, 1.4, 1.2], [26, 16, 31, 24, 2.4, 1.4], [31, 24, 37, 26, 1.3, 1.1], 
+      [27, 12, 34, 8, 5.4, 4.4], 
+      [34, 8, 43, 10, 3.6, 1.7], 
+      [32, 6, 30, 0.8, 1.9, 0.5], [35, 5, 35, 0.6, 1.7, 0.5], 
+    ];
+    if (Math.hypot(x - 36.5, y - 7.4) < 1.1) return '#ffffff';
+    if (x > 43.4 && x < 45.6 && y > 8.4 && y < 10.6) return '#0f3a22';
+    if (q && x > 37 && x < 43 && Math.abs(y - 13 - (x - 37) * 0.25) < 1.1) return i & 1 ? '#ffffff' : '#0f3a22'; 
+    let b = 1, c = null;
+    P_.forEach(([a, z, u, w, r, r2], n) => { const [d, t] = seg(x, y, a, z, u, w), R = r + (r2 - r) * t; if (d / R < b || (d < R && n > 10)) { b = d / R; const v = (y - (z + (w - z) * t)) / R, m = 2.3 - v * 1.1 - (n < 6 && n > 1 && n != 4 && n != 5 ? 0.5 : 0) - (n == 4 || n == 5 || n == 9 || n == 10 ? 1 : 0); let k = Math.floor(m); if (m - k > 0.55 && (i + j) & 1) k++; c = V[Math.max(0, Math.min(3, k))]; } });
+    if (c && y > 9 && y < 18 && x > 13 && x < 30 && (i * 2 + j * 3) % 13 == 0) return '#d8ffe0';
+    if (!c && y > 15 && y < 21 && x > 25 && x < 33 && (i + (j >> 1)) % 3 == 0 && y < 18 + (i % 3)) return V[1];
+    return c;
+  }));
+  const keg = (t) => memo('k' + t, () => pic(24, 20, (x, y, i, j) => {
+    const X = x - 12, h = 8.6 - (X / 12) ** 2 * 2.4, Y = y - 10; if (Math.abs(Y) > h || Math.abs(X) > 11) return null;
+    const u = Math.asin(Math.max(-1, Math.min(1, Y / h))), k = Math.floor((u + 1.57 + t * 0.26) / 0.52), e = (u + 1.57 + t * 0.26) / 0.52 - k;
+    if (Math.abs(Math.abs(X) - 7) < 1.1) return Y < -h * 0.4 ? '#f0f4ff' : Y > h * 0.45 ? '#4a5064' : '#98a2b8';
+    if (Math.abs(X) > 10) return Y < 0 ? '#c88a4c' : '#6a3c1c';
+    if (e < 0.2) return '#5a3018';
+    return Y < -h * 0.45 ? '#e0a862' : Y > h * 0.5 ? '#8a5228' : (i * 3 + k * 5) % 11 == 0 ? '#9a6030' : '#b87a40';
+  }));
+  return { hand, well, hive, bee, wolf, keg, pic, seg };
+})();
+ 
+ 
+ 
+const W5N = { kam: 'hand', qt: 'pull', juno: 'hive', lux: 'wolf', brutus: 'roll' };
+Object.assign(WD, {
+  hand: { n: ['Bone Hand', 'Knochenhand'], c: '#e6dabd', d: ['Breaks out of the floor and crushes', 'Bricht aus dem Boden und zerdrückt'] },
+  pull: { n: ['Moon Pull', 'Mondsog'], c: '#a56bf0', d: ['A dark moon that draws foes together', 'Ein dunkler Mond, der Gegner zusammenzieht'] },
+  hive: { n: ['Beehive', 'Bienenkorb'], c: '#ecb040', d: ['Its bees hunt your foes', 'Seine Bienen jagen deine Gegner'] },
+  wolf: { n: ['Spirit Wolf', 'Geisterwolf'], c: '#4fd67c', d: ['Leaps from foe to foe', 'Springt von Gegner zu Gegner'] },
+  roll: { n: ['Rolling Barrel', 'Rollfass'], c: '#b87a40', d: ['Rolls over foes and bursts at the wall', 'Überrollt Gegner und platzt an der Wand'] },
+});
+const w5D = {
+  hand: (L) => 12 + 7.5 * L, pull: (L) => 1 + 0.7 * L, pullB: (L) => 6 + 4 * L, hive: (L) => 2.6 + 1.5 * L, hiveN: (L) => 3 + (L >> 1),
+  wolf: (L) => 6 + 3 * L, wolfN: (L) => 2 + (L >= 3) + (L >= 5) + (L >= 7), roll: (L) => 12 + 6.5 * L, rollB: (L) => 14 + 8 * L,
+};
+Object.assign(WTXT, {
+  hand: (L) => [`A hand grabs a whole group and holds it, ${w5D.hand(L).toFixed(0)} dmg`, `Eine Hand packt eine ganze Gruppe und hält sie fest, ${w5D.hand(L).toFixed(0)} Schaden`],
+  pull: (L) => [`Draws foes in, ${w5D.pull(L).toFixed(1)} dmg a tick, ${w5D.pullB(L).toFixed(0)} at the end`, `Zieht Gegner an, ${w5D.pull(L).toFixed(1)} Schaden pro Takt, am Ende ${w5D.pullB(L).toFixed(0)}`],
+  hive: (L) => [`${w5D.hiveN(L)} bees sting for ${w5D.hive(L).toFixed(1)} dmg each`, `${w5D.hiveN(L)} Bienen stechen für je ${w5D.hive(L).toFixed(1)} Schaden`],
+  wolf: (L) => [`Leaps at ${w5D.wolfN(L)} foes in a row, ${w5D.wolf(L).toFixed(0)} dmg each`, `Springt ${w5D.wolfN(L)} Gegner nacheinander an, je ${w5D.wolf(L).toFixed(0)} Schaden`],
+  roll: (L) => [`${w5D.roll(L).toFixed(0)} dmg to all it rolls over, ${w5D.rollB(L).toFixed(0)} when it bursts`, `${w5D.roll(L).toFixed(0)} Schaden beim Überrollen, ${w5D.rollB(L).toFixed(0)} beim Platzen`],
+});
+Object.assign(EVO, {
+  hand: { p: 'arm', n: ['Hands of the Dead', 'Hände der Toten'], d: ['A second hand grabs elsewhere, both hold longer', 'Eine zweite Hand packt woanders zu, beide halten länger fest'] },
+  pull: { p: 'area', n: ['Black Moon', 'Schwarzer Mond'], d: ['Draws from much further, lasts longer, a stronger end', 'Zieht von viel weiter her, hält länger, stärkeres Ende'] },
+  hive: { p: 'luck', n: ['The Queen', 'Die Königin'], d: ['Three bees more, their stings keep hurting', 'Drei Bienen mehr, ihre Stiche wirken nach'] },
+  wolf: { p: 'spd', n: ['Wolf Pack', 'Wolfsrudel'], d: ['Two leaps more, and a second wolf', 'Zwei Sprünge mehr und ein zweiter Wolf'] },
+  roll: { p: 'boom', n: ['Powder Keg', 'Pulverfass'], d: ['Bursts much wider and sets foes ablaze', 'Platzt viel größer und setzt in Brand'] },
+});
+Object.entries({
+  hand: [{ a: '#fff8e4', c: '#b9a68c', d: '#c4283e', e: '#e0a030' }, '....a......', '.a..ac.a...', '.ac.ac.ac..', '.ac.ac.ac.a', '..acacac.ac', '..aaaaacac.', '..aacacaac.', '...aaaaac..', '....aacc...', '...eeeee...', '...ddddd...'],
+  pull: [{ a: '#f4e8ff', c: '#a56bf0', d: '#5a2c9a', e: '#140a24' }, '...........', '....ccc....', '...ceeec...', '..aeeeeec.c', '..ceeeeedcc', '.aceeeeecc.', 'aaaceeeccd.', 'aaccccccd..', '.ccccdd....', '...........', '...........'],
+  hive: [{ a: '#ffe08a', c: '#ecb040', d: '#a8641c', e: '#2a1612', w: '#e8f4ff' }, '.....d.....', '....acc....', '...dddddd..', '..aaccccc..', '..ddddddd..', '.aacccccccw', '.dddeedddcw', '.aaceecccee', '..ddeeddd..', '...acccc...', '....ddd....'],
+  wolf: [{ a: '#a8f4bc', c: '#4fd67c', d: '#2a9a50', w: '#ffffff' }, '......a....', '.a...ac....', '.ac.acc....', '.acacccca..', '..acccwccc.', '..acccccccc', '.aaccccccd.', '.acccccd...', 'aacccccd...', 'acccccdd...', 'cccccddd...'],
+  roll: [{ a: '#e0a862', c: '#b87a40', d: '#6a3c1c', e: '#c8d0dc', y: '#ffd35a', o: '#ff7a2a' }, '......y....', '.....yo....', '.....o.....', '.aeaaaaaea.', 'aaeaaaaaeac', 'dddddddddddd'.slice(0, 11), 'ccecccccecc', 'ccecccccecc', 'ddddddddddd', '.cecccccec.', '..ddddddd..'],
+}).forEach(([k, a]) => (ICONS[k] = ol(mk(11, 11, (x, r) => a.slice(1).forEach((l, y) => [...l].forEach((c, i) => a[0][c] && r(a[0][c], i, y, 1, 1)))))));
+Object.keys(W5N).forEach((h) => ((WD[W5N[h]].ic = W5N[h]), ARSENAL[h].push(W5N[h])));
+const W5O = [];
+const w5Foe = (e) => e.a && !e.dy && !e.under && !(e.sum > 0);
+ 
+function w5Thick(r, R_, skip) {
+  let best = null, bn = 0;
+  for (const e of E) {
+    if (!w5Foe(e) || e === skip || Math.hypot(e.x - P.x, e.y - P.y) > r) continue;
+    let n = e.boss ? 3 : 1;
+    for (const q of E) if (q !== e && w5Foe(q) && Math.hypot(q.x - e.x, q.y - e.y) < R_) n++;
+    n -= Math.hypot(e.x - P.x, e.y - P.y) / 400;
+    if (n > bn) (bn = n), (best = e);
+  }
+  return best;
+}
+function w5Hit(x, y, r, d, src, k, f) {
+  for (const e of E)
+    if (w5Foe(e) && Math.hypot(e.x - x, (e.y + e.foot - y) * 1.25) < r + e.r) {
+      const l = Math.hypot(e.x - x, e.y - y) || 1;
+      hitE(e, d, src, ((e.x - x) / l) * k, ((e.y - y) / l) * k);
+      if (f && !e.boss && e.a) f(e);
+    }
+  breakNear(x, y, r);
+}
+const W5F = {
+  hand(w, L, b, ar) {
+    const t = w5Thick(210, 30);
+    if (!t) return false;
+    W5O.push({ k: 'hand', x: t.x, y: t.y + t.foot, t: 0, r: 25 * ar, d: w5D.hand(L) * b, evo: w.evo });
+    if (w.evo) { const u = w5Thick(210, 30, t); if (u) W5O.push({ k: 'hand', x: u.x, y: u.y + u.foot, t: -0.3, r: 25 * ar, d: w5D.hand(L) * b * 0.7, evo: 1 }); }
+    w.cd = (3 - 0.13 * L) * haste();
+    return true;
+  },
+  pull(w, L, b, ar) {
+    const t = w5Thick(220, 50);
+    if (!t) return false;
+    W5O.push({ k: 'pull', x: P.x, y: P.y - 4, tx: t.x, ty: t.y, t: 0, go: 1, r: 58 * ar * (w.evo ? 1.4 : 1), d: w5D.pull(L) * b, b: w5D.pullB(L) * b * (w.evo ? 1.5 : 1), n: 0, m: w.evo ? 2.6 : 2, evo: w.evo });
+    P.castT = 0.32, P.af = t.x >= P.x ? 1 : -1;
+    w.cd = (5.2 - 0.2 * L) * haste();
+    return true;
+  },
+  hive(w, L, b) {
+    const t = nearest(P.x, P.y, 210);
+    if (!t) return false;
+    const l = Math.hypot(t.x - P.x, t.y - P.y) || 1, s = Math.min(1, 90 / l), n = w5D.hiveN(L) + (w.evo ? 3 : 0);
+    const h = { k: 'hive', x0: P.x, y0: P.y, x: P.x, y: P.y, tx: P.x + (t.x - P.x) * s, ty: P.y + 5 + (t.y - P.y) * s, t: 0, m: w.evo ? 5.5 : 4, d: w5D.hive(L) * b, evo: w.evo, B: [] };
+    for (let i = 0; i < n; i++) h.B.push({ x: h.x, y: h.y, vx: 0, vy: 0, w: 0.1 * i, p: R() * 6 });
+    W5O.push(h);
+    P.castT = 0.32, P.af = t.x >= P.x ? 1 : -1;
+    w.cd = (5.4 - 0.18 * L) * haste();
+    return true;
+  },
+  wolf(w, L, b) {
+    const t = nearest(P.x, P.y, 200);
+    if (!t) return false;
+    const n = w5D.wolfN(L) + (w.evo ? 2 : 0);
+    for (let i = 0; i < (w.evo ? 2 : 1); i++) W5O.push({ k: 'wolf', x: P.x, y: P.y + 6, x0: P.x, y0: P.y + 6, e: t, hit: [], n, t: -0.16 * i, f: t.x >= P.x ? 1 : -1, d: w5D.wolf(L) * b * (i ? 0.6 : 1), tr: [], evo: w.evo });
+    P.castT = 0.32, P.af = t.x >= P.x ? 1 : -1;
+    w.cd = (2.9 - 0.12 * L) * haste();
+    return true;
+  },
+  roll(w, L, b, ar) {
+    const t = nearest(P.x, P.y, 230);
+    if (!t) return false;
+    const a = Math.atan2(t.y + t.foot - P.y - 7, t.x - P.x);
+    W5O.push({ k: 'roll', x: P.x + Math.cos(a) * 10, y: P.y + 7 + Math.sin(a) * 6, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125, t: 0, hit: new Set(), d: w5D.roll(L) * b, b: w5D.rollB(L) * b * (w.evo ? 1.4 : 1), r: 32 * ar * (w.evo ? 1.35 : 1), evo: w.evo, no: 0 });
+    P.castT = 0.32, P.af = Math.cos(a) >= 0 ? 1 : -1;
+    snd('keg', P.x, P.y, 0.5, 0.8);
+    w.cd = (3 - 0.12 * L) * haste();
+    return true;
+  },
+};
+const W5U = {
+  hand(o, dt) {
+    if (o.t >= 0.22 && !o.h) {
+      o.h = 1;
+      w5Hit(o.x, o.y, o.r, o.d, 'hand', 0, (e) => ((e.kx = e.ky = 0), (e.toll = Math.max(e.toll || 0, o.evo ? 1.1 : 0.7))));
+      snd('keg', o.x, o.y, 0.7, 0.6), sfx.burst();
+      for (let i = 0; i < 8; i++) spark(o.x + (R() - 0.5) * 30, o.y - R() * 6, i & 1 ? '#6a5a60' : '#b9a68c', 1);
+    }
+    return o.t < 0.95;
+  },
+  pull(o, dt) {
+    if (o.go) {
+      const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
+      if (d < 5) (o.go = 0), (o.t = 0);
+      else (o.x += (dx / d) * Math.min(d, 190 * dt)), (o.y += (dy / d) * Math.min(d, 190 * dt));
+      return o.t < 3;
+    }
+    for (const e of E) {
+      if (!w5Foe(e) || e.boss || e.mb) continue;
+      const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy);
+      if (d > o.r + e.r || d < 7) continue;
+      const v = 34 + 46 * (1 - d / (o.r + e.r));
+      moveBox(e, (dx / d) * v * dt, (dy / d) * v * dt, e.foot, 5, 'w');
+    }
+    if ((o.n -= dt) <= 0) (o.n = 0.35), w5Hit(o.x, o.y + 5, o.r * 0.75, o.d, 'pull', 0);
+    if (o.t < o.m) return true;
+    w5Hit(o.x, o.y + 5, o.r * 0.8, o.b, 'pull', 120);
+    ringFx(o.x, o.y, o.r * 0.8, HK.qt[0]), spark(o.x, o.y, '#dcc4ff', 14), sfx.burst();
+    return false;
+  },
+  hive(o, dt) {
+    const f = Math.min(1, o.t / 0.4);
+    (o.x = o.x0 + (o.tx - o.x0) * f), (o.y = o.y0 + (o.ty - o.y0) * f), (o.z = Math.sin(f * Math.PI) * 26);
+    if (f == 1 && !o.l) (o.l = 1), snd('keg', o.x, o.y, 0.5, 1.2), spark(o.x, o.y, '#ecb040', 6);
+    for (const b of o.B) {
+      if (!o.l) { (b.x = o.x), (b.y = o.y - o.z - 8); continue; }
+      b.p += dt;
+      b.w -= dt;
+      if (!b.e || !w5Foe(b.e)) b.e = nearest(o.x + (R() - 0.5) * 60, o.y + (R() - 0.5) * 60, 130);
+      const X = b.e ? b.e.x : o.x + Math.cos(b.p * 2) * 16, Y = b.e ? b.e.y - 6 : o.y - 12 + Math.sin(b.p * 3) * 8, dx = X - b.x, dy = Y - b.y, d = Math.hypot(dx, dy) || 1, a = b.w > 0.3 ? -160 : 420;
+      (b.vx += ((dx / d) * a + Math.cos(b.p * 9) * 120) * dt), (b.vy += ((dy / d) * a + Math.sin(b.p * 11) * 120) * dt);
+      const v = Math.hypot(b.vx, b.vy), m = 135;
+      if (v > m) (b.vx *= m / v), (b.vy *= m / v);
+      (b.x += b.vx * dt), (b.y += b.vy * dt);
+      if (b.e && b.w <= 0 && d < b.e.r + 5) {
+        hitE(b.e, o.d, 'hive', b.vx * 0.15, b.vy * 0.15);
+        (b.w = 0.65), spark(b.x, b.y, '#ffe08a', 1);
+        if (o.evo && b.e.a) (b.e.bn = 2), (b.e.bd = Math.max(1, o.d * 0.4));
+        if (R() < 0.5) b.e = null;
+      }
+    }
+    return o.t < o.m;
+  },
+  wolf(o, dt) {
+    if (o.t < 0) return true;
+    if (o.end) return o.t < 0.35;
+    if (!o.e || !w5Foe(o.e)) o.e = w5Next(o);
+    if (!o.e) return (o.end = 1), (o.t = 0), true;
+    const X = o.e.x - o.f * 6, Y = o.e.y + o.e.foot, D = Math.max(0.16, Math.hypot(X - o.x0, Y - o.y0) / 330), f = Math.min(1, o.t / D);
+    (o.x = o.x0 + (X - o.x0) * f), (o.y = o.y0 + (Y - o.y0) * f), (o.z = Math.sin(f * Math.PI) * 13), (o.q = f > 0.55 ? 1 : 0);
+    if (!o.tr.length || time - o.tr[o.tr.length - 1].t > 0.045) o.tr.push({ x: o.x, y: o.y - o.z, t: time, f: o.f });
+    if (f < 1) return true;
+    hitE(o.e, o.d, 'wolf', o.f * 110, 0);
+    spark(o.e.x, o.e.y, '#7dffa8', 7), sfx.hit && sfx.hit();
+    o.hit.push(o.e);
+    (o.x0 = o.x), (o.y0 = o.y), (o.t = 0);
+    o.e = o.hit.length < o.n ? w5Next(o) : null;
+    if (!o.e) o.end = 1;
+    else o.f = o.e.x >= o.x ? 1 : -1;
+    return true;
+  },
+  roll(o, dt) {
+    (o.x += o.vx * dt), (o.y += o.vy * dt);
+    for (const e of E)
+      if (w5Foe(e) && !o.hit.has(e) && Math.hypot(e.x - o.x, e.y + e.foot - o.y) < 13 + e.r) {
+        o.hit.add(e);
+        hitE(e, o.d, 'roll', o.vx * 1.1 - o.vy * 0.5, o.vy * 1.1 + o.vx * 0.5);
+        snd('keg', o.x, o.y, 0.4, 1);
+        if (e.boss) o.wall = 1;
+      }
+    const [tx, ty] = tileOf(o.x + Math.sign(o.vx) * 7, o.y);
+    if (!o.wall && !tileSolid(tx, ty, 'w') && o.t < 1.7) return true;
+    w5Hit(o.x, o.y, o.r, o.b, 'roll', 150, o.evo && ((e) => ((e.bn = 2.4), (e.bd = Math.max(1, o.b * 0.12)))));
+    ringFx(o.x, o.y - 4, o.r, HK.brutus[0]), sfx.burst(), spark(o.x, o.y - 6, '#ffb347', 12), spark(o.x, o.y - 6, '#b87a40', 10);
+    return false;
+  },
+};
+function w5Next(o) {
+  let b = null, bd = 120;
+  for (const e of E) if (w5Foe(e) && !o.hit.includes(e)) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < bd) (bd = d), (b = e); }
+ 
+  return b || (o.hit.length == 1 && w5Foe(o.hit[0]) && !o.again ? ((o.again = 1), (o.x0 = o.x - o.f * 26), o.hit[0]) : null);
+}
+function w5Upd(dt) {
+  for (let i = W5O.length - 1; i >= 0; i--) {
+    const o = W5O[i];
+    o.t += dt;
+    if (!W5U[o.k](o, dt)) W5O.splice(i, 1);
+  }
+}
+function w5Sorted(list, ox, oy) {
+  const X = (x) => Math.round(x + W / 2 - ox), Y = (y) => Math.round(y + H / 2 - oy), at = (im, x, y, f, a) => {
+    g.save();
+    if (a != null) g.globalAlpha = a;
+    g.translate(x, y);
+    if (f < 0) g.scale(-1, 1);
+    g.drawImage(im, -(im.width >> 1), -im.height + 1);
+    g.restore();
+  };
+  for (const o of W5O) {
+    if (o.k == 'hand' && o.t >= 0) list.push([o.y + 3, () => {
+      const up = o.t < 0.16 ? o.t / 0.16 : o.t > 0.75 ? Math.max(0, 1 - (o.t - 0.75) / 0.2) : 1, im = W5.hand(o.t < 0.16 ? 0 : o.t < 0.24 ? 1 : 2), h = Math.round(im.height * up), x = X(o.x), y = Y(o.y) + 5;
+      g.fillStyle = '#120c18', g.fillRect(x - 15, y - 3, 30, 5), g.fillRect(x - 12, y - 4, 24, 7);
+      if (h > 1) g.drawImage(im, 0, 0, im.width, h, x - (im.width >> 1), y - h, im.width, h);
+      for (let i = 0; i < 9; i++) (g.fillStyle = ['#4a3c44', '#6a5a60', '#2a2028'][i % 3]), g.fillRect(x - 19 + i * 4 + (i & 1), y - 1 + ((i * 7) % 3), 4, 3);
+    }]);
+    if (o.k == 'pull') list.push([o.y + 12, () => {
+      const x = X(o.x), y = Y(o.y), T_ = Math.floor(P.t * 12) % 16, im = W5.well(T_);
+      if (!o.go && !opt.calm) for (let i = 0; i < 18; i++) {
+        const u = 1 - ((P.t * 1.3 + i * 0.381) % 1), a = i * 2.4 + u * 1.6, q = 12 + u * o.r * 0.8;
+        g.globalAlpha = 1 - u * 0.6, (g.fillStyle = i % 3 ? '#a56bf0' : '#f4e8ff'), g.fillRect(Math.round(x + Math.cos(a) * q), Math.round(y + Math.sin(a) * q * 0.7), Math.abs(Math.cos(a)) > 0.6 ? 3 : 1, 1);
+      }
+      g.globalAlpha = 1;
+      shadow(x, y + 14, 12, 3, 0.35);
+      g.drawImage(im, x - (im.width >> 1), y - (im.height >> 1) + (opt.calm ? 0 : Math.round(Math.sin(P.t * 4))));
+    }]);
+    if (o.k == 'hive') {
+      list.push([o.y + 1, () => { shadow(X(o.x), Y(o.y), 7, 2, 0.35); at(W5.hive(0), X(o.x) + (o.l && o.t < 0.7 ? (Math.floor(o.t * 30) & 1) * 2 - 1 : 0), Y(o.y - o.z) + 1, 1, o.t > o.m - 0.4 ? Math.max(0, (o.m - o.t) / 0.4) : 1); }]);
+      if (o.l) for (const b of o.B) list.push([b.y + 14, () => at(W5.bee(Math.floor(P.t * 24 + b.p) & 1), X(b.x), Y(b.y) + 3, b.vx < 0 ? -1 : 1, o.t > o.m - 0.3 ? Math.max(0, (o.m - o.t) / 0.3) : 1)]);
+    }
+    if (o.k == 'wolf' && o.t >= 0) list.push([o.y + 2, () => {
+      const v = o.end ? Math.max(0, 1 - o.t / 0.35) : 1;
+      for (let i = o.tr.length - 1; i >= 0; i--) { const q = o.tr[i], u = (time - q.t) / 0.22; if (u > 1) o.tr.splice(i, 1); else if (u > 0.2) at(W5.wolf(0), X(q.x), Y(q.y), q.f, 0.35 * (1 - u)); }
+      if (!o.end) shadow(X(o.x), Y(o.y), 12, 3, 0.3);
+      at(W5.wolf(o.q || 0), X(o.x), Y(o.y - (o.z || 0)) + 1, o.f, 0.95 * v);
+    }]);
+    if (o.k == 'roll') list.push([o.y + 2, () => {
+      const x = X(o.x), y = Y(o.y), im = W5.keg(Math.floor(o.t * 24) % 2);
+      shadow(x, y + 1, 12, 3, 0.4);
+      at(im, x, y + 2 - (Math.floor(o.t * 14) % 4 == 0 ? 1 : 0), o.vx < 0 ? -1 : 1);
+      const q = Math.floor(P.t * 20) % 3;
+      (g.fillStyle = '#ffd35a'), g.fillRect(x - 1, y - 21 - (q & 1), 2, 2), (g.fillStyle = '#ff7a2a'), g.fillRect(x + q - 1, y - 23, 1, 2), (g.fillStyle = '#fff0a8'), g.fillRect(x - 2 + q * 2, y - 22 - q, 1, 1);
+    }]);
+  }
+}
+function w5Light(CS, X0, Y0) {
+  for (const o of W5O) {
+    if (o.k == 'pull') CS.push(['165,107,240', X0 + o.x, Y0 + o.y, 40, 0.16]);
+    if (o.k == 'wolf' && !o.end) CS.push(['79,214,124', X0 + o.x, Y0 + o.y - 12, 34, 0.14]);
+    if (o.k == 'roll') CS.push(['255,170,80', X0 + o.x, Y0 + o.y - 20, 12, 0.22]);
+  }
+}
 const TREE_P = {
   brutus: [
     [['Butchery', 'Metzgerei'], [
@@ -33402,7 +33767,6 @@ const BES = (() => {
   return out;
 })();
 let besSel = 0,
-  besScroll = 0,
   besDrag = null,
   besLay = null;
  
@@ -33422,7 +33786,6 @@ function besSort() {
   BES.sort((a, b) => G.indexOf(besG(a)) - G.indexOf(besG(b)) || ord[a.m.kind] - ord[b.m.kind] || MON.indexOf(a.m) - MON.indexOf(b.m));
   besLay = null;
   besSel = BES.findIndex((b) => b.k == k);
-  besKeep();
   sfx.dash();
 }
  
@@ -33430,63 +33793,58 @@ function besWhere(b) {
   const h = besHome(b),
     q = BIOMES[h];
   if (h == 'boss') {
-    const f = BOSS_TIERS.findIndex((t) => t.some((i) => BOSSES[i].k == b.k));
+    const f = b.k == 'bm_alb' ? 3 : BOSS_TIERS.findIndex((t) => t.some((i) => BOSSES[i].k == b.k));
     return [b.m.ring == 'door' ? _('Boss behind the door', 'Boss hinter der Tür') : f < 0 ? _('Boss of the deep floors', 'Boss der tiefen Etagen') : _('Boss of floor ', 'Boss der Etage ') + (f + 1), '#ff9a4d'];
   }
   if (q) return [tl(q.n), q.col];
   if (b.k == 'ch_mimic') return [_('Hides as a chest', 'Tarnt sich als Truhe'), '#d8d2ea'];
   return [b.m.kind == 'luvil' ? _('In every region from floor 3', 'In jedem Gebiet ab Etage 3') : _('In every region', 'In jedem Gebiet'), '#d8d2ea'];
 }
-function besLayout() {
-  if (besLay) return besLay;
-  const cols = 9,
-    ts = 34,
-    x0 = 14,
-    L = { items: [], heads: [], h: 0, cols, ts, x0 };
-  let y = 0,
-    i = 0;
-  besGroups().forEach(([gid, nm, col]) => {
-    const list = BES.map((b, j) => [b, j]).filter(([b]) => besG(b) == gid);
-    if (!list.length) return;
-    L.heads.push({ y, nm, col, n: list.length, gid });
-    y += 14;
-    list.forEach(([b, j], c) => {
-      L.items[j] = { x: x0 + (c % cols) * ts, y: y + ((c / cols) | 0) * ts };
-    });
-    y += Math.ceil(list.length / cols) * ts + 6;
-  });
-  L.h = y;
-  return (besLay = L);
-}
-const besKnown = (b) => sv.bes[b.k] && sv.bes[b.k].s;
+ 
 const BES_VY = 54,
-  BES_VH = 256;
-function besKeep() {
-  const L = besLayout(),
-    it = L.items[besSel];
-  if (it.y < besScroll) besScroll = it.y - 16;
-  if (it.y + L.ts > besScroll + BES_VH) besScroll = it.y + L.ts - BES_VH + 4;
-  besScroll = Math.max(0, Math.min(Math.max(0, L.h - BES_VH), besScroll));
+  BES_VH = 256,
+  BES_X = 8,
+  BES_W = 318;
+const besKnown = (b) => sv.bes[b.k] && sv.bes[b.k].s;
+ 
+const besPages = () => besGroups().map(([gid, nm, col]) => ({ gid, nm, col, l: BES.map((b, j) => j).filter((j) => besG(BES[j]) == gid) })).filter((q) => q.l.length);
+ 
+function besLayout() {
+  const by = BES_BY.on,
+    gid = besG(BES[besSel]);
+  if (besLay && besLay.by == by && besLay.gid == gid) return besLay;
+  const pages = besPages(),
+    at = pages.findIndex((q) => q.gid == gid),
+    l = pages[at].l,
+    [ts, cols] = [[50, 6], [38, 8], [34, 9], [30, 10]].find(([t, c]) => Math.ceil(l.length / c) * t <= 208) || [26, 12],
+    x0 = BES_X + Math.round((BES_W - cols * ts + 4) / 2);
+  return (besLay = { by, gid, pages, at, l, ts, cols, x0, y0: BES_VY + 50, tw: Math.floor((BES_W - 8) / pages.length) });
 }
+ 
+function besPage(i, col, end) {
+  const { pages } = besLayout(),
+    l = pages[(i + pages.length) % pages.length].l;
+  besSel = l[0];
+  const c = besLayout().cols,
+    row = end ? Math.floor((l.length - 1) / c) * c : 0;
+  besSel = l[Math.min(l.length - 1, row + (col | 0))];
+}
+const besTurn = (d) => besPage(besLayout().at + d);
 function besMove(dx, dy) {
   const L = besLayout(),
-    cur = L.items[besSel];
-  if (dx) besSel = Math.max(0, Math.min(BES.length - 1, besSel + dx));
-  if (dy) {
- 
-    let best = null,
-      bd = 1e9;
-    L.items.forEach((it, j) => {
-      if (dy > 0 ? it.y <= cur.y : it.y >= cur.y) return;
-      const d = Math.abs(it.y - cur.y) * 4 + Math.abs(it.x - cur.x);
-      if (d < bd) {
-        bd = d;
-        best = j;
-      }
-    });
-    if (best != null) besSel = best;
+    n = L.l.indexOf(besSel);
+  if (dx) {
+    const m = n + dx;
+    if (L.l[m] != null) besSel = L.l[m];
+    else if (dx > 0 ? L.at < L.pages.length - 1 : L.at > 0) besPage(L.at + dx, dx > 0 ? 0 : 99, dx < 0);
   }
-  besKeep();
+  if (dy) {
+    const m = n + dy * L.cols,
+      last = Math.floor((L.l.length - 1) / L.cols);
+    if (L.l[m] != null) besSel = L.l[m];
+    else if (dy > 0 && Math.floor(n / L.cols) < last) besSel = L.l[L.l.length - 1];
+    else if (dy > 0 ? L.at < L.pages.length - 1 : L.at > 0) besPage(L.at + dy, n % L.cols, dy < 0);
+  }
 }
 function fitDraw(im, x, y, w, h, sil) {
   if (!im) return;
@@ -33521,135 +33879,126 @@ function besHear() {
   initAudio();
   MU.hear = MU.hear == id ? null : id;
 }
+const FX_COL = { burn: '#ff7a2a', poison: '#7dff8a', weak: '#c084fc', heal: '#ff8aa0' };
+ 
+const BES_K = {};
+function besK(k, w, h) {
+  if (BES_K[k]) return BES_K[k];
+  let a = 1,
+    b = 1;
+  for (const s of ['idle', 'fid', 'walk', 'atk'])
+    for (let t = 0; t < 1.6; t += 0.1) {
+      const im = mxShow(k, s, t);
+      if (im) (a = Math.max(a, im.width)), (b = Math.max(b, im.height));
+    }
+  return (BES_K[k] = Math.max(1, Math.min(3, Math.floor(Math.min(w / a, h / b)))));
+}
 function drawBes() {
   titleBG();
   hdr(_('BESTIARY', 'BESTIARIUM'));
   const L = besLayout(),
-    seen = BES.filter(besKnown).length;
-  T(seen + '/' + BES.length, W - 24, 28, 8, '#ffe14d', 'right');
+    pg = L.pages[L.at];
+  T(BES.filter(besKnown).length + '/' + BES.length, W - 14, 34, 8, '#ffe14d', 'right');
+  box(BES_X, BES_VY - 6, BES_W, BES_VH + 12, '#5a4a8a', 'rgba(12,10,28,.92)');
  
-  box(8, BES_VY - 6, 318, BES_VH + 12, '#5a4a8a', 'rgba(12,10,28,.92)');
-  g.save();
-  g.beginPath();
-  g.rect(10, BES_VY - 4, 314, BES_VH + 8);
-  g.clip();
-  const oy = BES_VY - besScroll;
-  L.heads.forEach((h) => {
-    if (h.y + oy < BES_VY - 20 || h.y + oy > BES_VY + BES_VH) return;
-    const got = BES.filter((b) => besG(b) == h.gid && besKnown(b)).length;
-    T(tl(h.nm), L.x0, h.y + oy + 9, 8, h.col);
-    T(got + '/' + h.n, L.x0 + L.cols * L.ts - 6, h.y + oy + 9, 8, '#a29bc4', 'right');
+  const tx = BES_X + Math.round((BES_W - L.tw * L.pages.length) / 2);
+  L.pages.forEach((q, i) => {
+    const x = tx + i * L.tw,
+      on = i == L.at,
+      f = BES[q.l.find((j) => besKnown(BES[j])) ?? q.l[0]],
+      s = Math.min(24, L.tw - 2);
+    g.save();
+    g.globalAlpha = on || hovered(x, BES_VY - 6, L.tw, 32) ? 1 : 0.45;
+    headDraw(monFrame(f.k, 0), f.k, x + ((L.tw - s) >> 1), BES_VY - 2 + 24 - s, s, !besKnown(f));
+    g.restore();
+    g.fillStyle = on ? q.col : 'rgba(150,145,160,.22)';
+    g.fillRect(x, BES_VY + 24, L.tw, on ? 2 : 1);
+    BTN.push({ x, y: BES_VY - 6, w: L.tw, h: 34, fn: () => i != L.at && besPage(i) });
   });
-  BES.forEach((b, j) => {
-    const it = L.items[j],
-      x = it.x,
-      y = it.y + oy;
-    if (y < BES_VY - L.ts || y > BES_VY + BES_VH) return;
-    const known = besKnown(b),
-      selc = j == besSel,
-      gc = (besGroups().find((q) => q[0] == besG(b)) || [0, 0, '#888'])[2];
-    g.fillStyle = selc ? UC('#2a1d4a') : UC('#120e26');
-    g.fillRect(x, y, L.ts - 4, L.ts - 4);
-    g.fillStyle = selc ? '#ffe14d' : known ? gc : UC('#2a2440');
-    g.fillRect(x, y, L.ts - 4, 1);
-    g.fillRect(x, y + L.ts - 5, L.ts - 4, 1);
-    g.fillRect(x, y, 1, L.ts - 4);
-    g.fillRect(x + L.ts - 5, y, 1, L.ts - 4);
-    if (selc) {
-      g.fillRect(x - 1, y - 1, L.ts - 2, 1);
-      g.fillRect(x - 1, y + L.ts - 4, L.ts - 2, 1);
-    }
-    const im = selc && known ? mxShow(b.k, ((P.t * 0.5) | 0) % 2 ? 'walk' : 'idle', P.t) : monFrame(b.k, 0);
-    headDraw(im, b.k, x + 1, y + 1, L.ts - 6, !known);
-    if (y >= BES_VY - 4 && y + L.ts <= BES_VY + BES_VH + 6)
-      BTN.push({
-        x,
-        y,
-        w: L.ts - 4,
-        h: L.ts - 4,
-        fn: () => {
-          besSel = j;
-        },
-      });
+  T(tl(pg.nm), L.x0, BES_VY + 42, 8, pg.col);
+  T(pg.l.filter((j) => besKnown(BES[j])).length + '/' + pg.l.length, L.x0 + L.cols * L.ts - 4, BES_VY + 42, 8, '#a29bc4', 'right');
+ 
+  const s = L.ts - 4;
+  pg.l.forEach((j, n) => {
+    const b = BES[j],
+      x = L.x0 + (n % L.cols) * L.ts,
+      y = L.y0 + ((n / L.cols) | 0) * L.ts,
+      known = besKnown(b),
+      on = j == besSel;
+    if (on) (g.fillStyle = hc()), g.fillRect(x - 2, y - 2, s + 4, s + 4);
+    g.fillStyle = UC(on ? '#2a1d4a' : '#120e26');
+    g.fillRect(x, y, s, s);
+    if (!on && (known || hovered(x, y, s, s))) (g.fillStyle = hovered(x, y, s, s) ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.06)'), g.fillRect(x, y, s, s);
+    headDraw(on && known ? mxShow(b.k, ((P.t * 0.5) | 0) % 2 ? 'walk' : 'idle', P.t) : monFrame(b.k, 0), b.k, x + 1, y + 1, s - 2, !known);
+    if (known && sv.br[b.k] && sv.br[b.k].u) crownAt(x + s - 11, y + s - 7);
+    BTN.push({ x, y, w: s, h: s, fn: () => (besSel = j) });
   });
-  g.restore();
- 
-  if (L.h > BES_VH) {
-    const bh = Math.max(20, (BES_VH * BES_VH) / L.h),
-      by = BES_VY + (besScroll / (L.h - BES_VH)) * (BES_VH - bh);
-    g.fillStyle = UC('#2a1d4a');
-    g.fillRect(319, BES_VY, 3, BES_VH);
-    g.fillStyle = UC('#8d7ac8');
-    g.fillRect(319, by, 3, bh);
-  }
- 
-  const b = BES[besSel],
-    m = b.m,
-    known = besKnown(b),
-    r = sv.bes[b.k] || { k: 0 },
-    cx = 336,
-    cw = 292,
-    gc = (BES_GROUPS.find((q) => q[0] == b.g) || [0, ['', ''], '#888'])[2];
-  box(cx, BES_VY - 6, cw, BES_VH + 12, known ? gc : UC('#3a2f5a'), 'rgba(18,14,38,.95)');
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.25;
-  g.drawImage(LT, cx + cw / 2 - 70, BES_VY + 10 - 40, 140, 120);
-  g.restore();
-  const big = known ? mxShow(b.k, ['idle', 'fid', 'walk', 'walk', 'atk'][((P.t / 1.6) | 0) % 5], P.t) : monFrame(b.k, 0);
-  shadow(cx + cw / 2, BES_VY + 92, 30, 4, 0.45);
-  fitDraw(big, cx + 20, BES_VY + 6, cw - 40, 88, !known);
-  let y = BES_VY + 110;
-  const kn = tl(KIND_NAME[m.kind] || KIND_NAME.monster),
-    fam = tl((BES_GROUPS.find((q) => q[0] == b.g) || [0, ['', '']])[1]);
-  if (known) {
-    T(tl(m.name), cx + cw / 2, y, tl(m.name).length > 17 ? 8 : 16, '#fff', 'center');
-    y += 16;
-    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, gc, 'center');
-    y += 16;
-    const wo = besWhere(b);
-    T(wo[0], cx + cw / 2, y, 8, wo[1], 'center');
-    y += 16;
-    y = wrapC(tl(m.desc), cx + 12, y, cw - 24, '#c9bfe0');
-    y += 6;
-    const at = m.atk ? tl(ATK_NAME[normAtk(m.atk)] || ATK_NAME.lunge) : '',
-      mv = m.move ? tl(m.move) : '',
-      fx = Object.keys(m.fx || {})
-        .map((q) => tl(FX_NAME[q]))
-        .join(', ');
-    if (mv) {
-      T(_('Move: ', 'Angriff: ') + mv, cx + 12, y, 8, '#ff9a4d');
-      y += 13;
-    }
-    if (at || fx) {
-      y = wrapC((at ? at.charAt(0).toUpperCase() + at.slice(1) : '') + (fx ? (at ? ', ' : '') + fx : '') + '.', cx + 12, y, cw - 24, '#8d99ae');
-    }
-    T(_('Defeated ', 'Besiegt ') + (r.k | 0), cx + 12, BES_VY + BES_VH - 4, 8, '#7dff8a');
-    const pc = besPiece(b),
-      bt = sv.br[b.k];
-    if (pc) {
-      if (bt && bt.t) T(_('Best time ', 'Bestzeit ') + bt.t.toFixed(1) + 's', cx + 12, BES_VY + BES_VH - 18, 8, '#ffe14d');
-      if (bt && bt.u) (crownAt(cx + 12, BES_VY + BES_VH - 38), T(_('Unhurt', 'Ohne Treffer') + (bt.u > 1 ? ' x' + bt.u : ''), cx + 26, BES_VY + BES_VH - 32, 8, '#ffd34d'));
-      btn(cx + cw - 112, BES_VY + BES_VH - 24, 104, 24, besHear, MU.hear == pc ? _('STOP', 'STOPP') : _('LISTEN', 'ANHÖREN'), MU.hear == pc ? '#ff9a4d' : gc, 'note');
-    }
-  } else {
-    T('???', cx + cw / 2, y, 16, '#8a78c8', 'center');
-    y += 18;
-    T(m.kind == 'boss' ? kn : kn + ' · ' + fam, cx + cw / 2, y, 8, '#a08ede', 'center');
-    y += 18;
-    const wo = besWhere(b);
-    T(wo[0], cx + cw / 2, y, 8, wo[1], 'center');
-    y += 18;
-    wrapC(m.kind == 'boss' ? _('Waits behind the red door of a boss room.', 'Wartet hinter der roten Tür eines Bossraums.') : m.kind == 'mini' ? _('Guards a room with a violet door.', 'Bewacht einen Raum mit violetter Tür.') : _('Not met yet.', 'Noch nicht getroffen.'), cx + 12, y, cw - 24, '#a29bc4');
-  }
+  drawBesCard(BES[besSel]);
   btn(220, 322, 200, 26, backSub, _('BACK (Esc)', 'ZURÜCK (Esc)'), '#ffe14d');
   btn(432, 322, 196, 26, besSort, (BES_BY.on ? _('BY FAMILY', 'NACH FAMILIE') : _('BY REGION', 'NACH GEBIET')) + (touch ? '' : ' (G)'), '#c084fc');
   padTag(622, 322, 'Y');
-  if (padOn && !touch) {
-    padTag(34, 335, 'LB');
-    padTag(60, 335, 'RB');
-    T(_('NEXT FAMILY', 'NÄCHSTE FAMILIE'), 68, 339, 8, '#8d99ae');
+  padTag(34, 335, 'LB');
+  padTag(60, 335, 'RB');
+}
+ 
+function drawBesCard(b) {
+  const m = b.m,
+    known = besKnown(b),
+    x = 336,
+    w = 292,
+    cx = x + w / 2,
+    top = BES_VY - 6,
+    end = BES_VY + BES_VH + 6,
+    [where, wcol] = besWhere(b),
+    foot = 166;
+  box(x, top, w, end - top, known ? wcol : UC('#3a2f5a'), 'rgba(18,14,38,.95)');
+ 
+  g.save();
+  g.beginPath();
+  g.rect(x, top, w, end - top);
+  g.clip();
+  if (known) glowAt(hexRgb(wcol).join(), cx, foot - 44, 96, 0.3);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  shadow(cx, foot, 34, 5, 0.5);
+  const k = besK(b.k, w - 16, 112),
+    im = known ? mxShow(b.k, ['idle', 'fid', 'walk', 'walk', 'atk'][((P.t / 1.6) | 0) % 5], P.t) : monFrame(b.k, 0);
+  if (im) g.drawImage(known ? im : silOf(im), Math.round(cx - (im.width * k) / 2), foot + 3 - im.height * k, im.width * k, im.height * k);
+  g.restore();
+  const nm = known ? tl(m.name) : '???',
+    ns = nm.length < 17 ? 16 : nm.length < 23 ? 12 : 8;
+  T(nm, cx, 190, ns, known ? '#fff' : '#8a78c8', 'center');
+ 
+  T((m.kind == 'mini' ? tl(KIND_NAME.mini) + ' · ' : '') + where, cx, 205, 8, wcol, 'center');
+  if (!known) return;
+  let y = wrapC(tl(m.desc), x + 12, 225, w - 24, '#c9bfe0') + 4;
+  const mv = m.move ? tl(m.move) : tl(ATK_NAME[normAtk(m.atk)] || ATK_NAME.lunge).replace(/^./, (c) => c.toUpperCase()),
+    fx = Object.keys(m.fx || {}),
+    fw = fx.reduce((n, q) => n + tl(FX_NAME[q]).length * 8 + 8, -8);
+  T(mv, x + 12, y, 8, '#ff9a4d');
+ 
+  if (mv.length * 8 + 12 + fw > w - 24) y += 12;
+  let fx0 = mv.length * 8 + 12 + fw > w - 24 ? x + 12 : x + w - 12 - fw;
+  for (const q of fx) T(tl(FX_NAME[q]), fx0, y, 8, FX_COL[q]), (fx0 += tl(FX_NAME[q]).length * 8 + 8);
+ 
+  const bt = sv.br[b.k] || {},
+    S = [[String((sv.bes[b.k] || {}).k | 0), _('Defeated', 'Besiegt'), '#7dff8a']];
+  if (m.kind == 'boss' && bt.t) S.push([bt.t.toFixed(1) + 's', _('Best time', 'Bestzeit'), '#ffe14d']);
+  if (m.kind == 'boss' && bt.u) S.push(['x' + bt.u, _('Unhurt', 'Ohne Treffer'), '#ffd34d', 1]);
+  g.fillStyle = 'rgba(150,145,160,.22)';
+  g.fillRect(x + 12, end - 34, w - 24, 1);
+  const tw = S.reduce((n, q) => n + q[1].length * 8, 0),
+    gap = S.length > 1 ? Math.min(40, (w - 24 - tw) / (S.length - 1)) : 0;
+  let sx = x + 12;
+  for (const [v, l, col, cr] of S) {
+    T(v, sx + (cr ? 14 : 0), end - 18, 8, col);
+    if (cr) crownAt(sx + 1, end - 25);
+    T(l, sx, end - 6, 8, '#8d99ae');
+    sx += l.length * 8 + gap;
   }
+  const pc = besPiece(b);
+  if (pc) btn(x + w - 36, top + 6, 30, 26, besHear, '', MU.hear == pc ? '#ff9a4d' : '#8d99ae', 'note');
+  if (pc && MU.hear == pc) for (let i = 0; i < 4; i++) (g.fillStyle = '#ff9a4d'), (g.fillRect(x + w - 31 + i * 6, top + 36, 3, 2 + Math.round((opt.calm ? 0.5 : 0.5 + 0.5 * Math.sin(P.t * (5 + i) + i * 2)) * 6)));
 }
 function wrapC(s, x, y, mw, col) {
   let line = '';
@@ -39638,6 +39987,7 @@ function draw() {
   ]);
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
   featSorted(list, ox, oy);
+  w5Sorted(list, ox, oy);
   encSorted(list, ox, oy);
   vmSorted(list, ox, oy);
   toySorted(list, ox, oy);
@@ -42912,12 +43262,8 @@ function padPages(d) {
   if (st == 'shop') (shopTab = ((shopTab + d + 2) % 3) + 1), (shopMsg = '');
   else if (st == 'ach') achPg = (achPg + d + Math.ceil(A_.length / 14)) % Math.ceil(A_.length / 14);
   else if (st == 'hist') histPg += d;
-  else if (st == 'bes') {
-    const G = besGroups().map((q) => BES.findIndex((b) => besG(b) == q[0])).filter((i) => i >= 0),
-      at = G.findIndex((i) => besG(BES[i]) == besG(BES[besSel]));
-    besSel = G[(at + d + G.length) % G.length];
-    besKeep();
-  } else return;
+  else if (st == 'bes') besTurn(d);
+  else return;
   sfx.click();
 }
  
@@ -42962,15 +43308,6 @@ function softTime(dt) {
  
 const TAPP = { x: -99, y: -99, t: -9e9 };
 const pointed = (x, y, w, h) => (touch ? performance.now() - TAPP.t < 2600 && TAPP.x >= x - 3 && TAPP.x <= x + w + 3 && TAPP.y >= y - 3 && TAPP.y <= y + h + 3 : hovered(x, y, w, h));
- 
-let besV = 0;
-function besGlide(dt) {
-  if (besDrag || Math.abs(besV) < 8) return void (besV = besDrag ? besV : 0);
-  const m = Math.max(0, besLayout().h - BES_VH);
-  besScroll = Math.max(0, Math.min(m, besScroll + besV * dt));
-  if (besScroll <= 0 || besScroll >= m) besV = 0;
-  besV *= Math.pow(0.04, dt);
-}
 const padMid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 function padNear(L) {
   let r = null,
@@ -43142,8 +43479,15 @@ function endBoard(X, hx) {
   box(X, 150, 352, 134, '#5a4a8a', 'rgba(13,10,26,.86)');
   T(_('WEAPONS', 'WAFFEN'), X + 10, 165, 8, '#ffe14d');
   Object.keys(P.it || {}).filter((q) => PD[q]).slice(0, 7).forEach((q, i) => icon(PD[q].ic, X + 334 - (i + 1) * 20, 153, 1.1));
-  const mx = Math.max(1, ...P.wp.map((w) => sumW[w.id] || 0)), n = Math.min(3, P.wp.length);
-  P.wp.slice(0, 3).forEach((w, i) => {
+  const mx = Math.max(1, ...P.wp.map((w) => sumW[w.id] || 0)), n = Math.min(3, P.wp.length), two = P.wp.length > 3;
+  P.wp.forEach((w, i) => {
+    if (two) {
+      const x = X + 10 + (i > 2 ? 172 : 0), y = 170 + (i % 3) * 13;
+      icon(wIcon(w.id), x, y, 1);
+      T(shortN(tl(wName(w.id)), 14), x + 16, y + 9, 8, wCol(w.id));
+      T(Math.round(((sumW[w.id] || 0) / Math.max(1, P.wp.reduce((a, q) => a + (sumW[q.id] || 0), 0))) * 100) + '%', x + 160, y + 9, 8, '#c9bfe0', 'right');
+      return;
+    }
     const y = 170 + i * 13;
     icon(wIcon(w.id), X + 10, y, 1);
     T(shortN(tl(wName(w.id)), 15) + ' ' + w.lv, X + 26, y + 9, 8, wCol(w.id));
@@ -44616,12 +44960,8 @@ function cvDown(e) {
     const m = st == 'pause' && MAPV.on;
     (MOUSE.x = m ? p.x : -99), (MOUSE.y = m ? p.y : -99);
   }
-  if (st == 'bes' && p.x < 330 && p.y > BES_VY - 6 && p.y < BES_VY + BES_VH + 6) {
-    besDrag = { y: p.y, s: besScroll, ly: p.y, lt: performance.now() };
-    besV = 0;
  
-    if (e.pointerType == 'touch') return void (besDrag.tap = p);
-  }
+  if (st == 'bes' && e.pointerType == 'touch' && p.x < 330 && p.y > BES_VY - 6 && p.y < BES_VY + BES_VH + 6) return void (besDrag = { tap: p, x: p.x });
   for (const b of BTN)
     if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
       if (b.sl) {
@@ -44675,10 +45015,13 @@ function cvDown(e) {
     }
   }
 }
+let besWheel = 0;
 cv.addEventListener('wheel', (e) => {
   if (st != 'bes') return;
   e.preventDefault();
-  besScroll = Math.max(0, Math.min(Math.max(0, besLayout().h - BES_VH), besScroll + e.deltaY * 0.5));
+  if (Math.abs(e.deltaY) < 4 || performance.now() - besWheel < 160) return;
+  besWheel = performance.now();
+  besTurn(e.deltaY > 0 ? 1 : -1);
 }, { passive: false });
 cv.addEventListener('pointermove', (e) => {
   const p = cpos(e);
@@ -44686,18 +45029,7 @@ cv.addEventListener('pointermove', (e) => {
     MOUSE.x = p.x;
     MOUSE.y = p.y;
   }
-  if (besDrag && st == 'bes') {
-    if (besDrag.tap) {
-      if (Math.abs(p.y - besDrag.y) < 6 && !besDrag.mv) return;
-      besDrag.mv = 1;
-      const n = performance.now(),
-        q = Math.max(1, n - besDrag.lt) / 1000;
-      besV = besV * 0.6 + Math.max(-1500, Math.min(1500, (besDrag.ly - p.y) / q)) * 0.4;
-      (besDrag.ly = p.y), (besDrag.lt = n);
-    }
-    besScroll = Math.max(0, Math.min(Math.max(0, besLayout().h - BES_VH), besDrag.s - (p.y - besDrag.y)));
-    return;
-  }
+  if (besDrag && st == 'bes') return void (besDrag.x = p.x);
   if (dragSl) {
     setSl(p.x);
     return;
@@ -44728,8 +45060,8 @@ cv.addEventListener('pointermove', (e) => {
 const rel = (e) => {
   const bd = besDrag;
   besDrag = null;
-  if (bd && bd.tap && performance.now() - bd.lt > 90) besV = 0; 
-  if (bd && bd.tap && !bd.mv && e.type == 'pointerup' && st == 'bes') {
+  if (bd && Math.abs(bd.x - bd.tap.x) > 24 && e.type == 'pointerup' && st == 'bes') besTurn(bd.x < bd.tap.x ? 1 : -1), sfx.click();
+  else if (bd && e.type == 'pointerup' && st == 'bes') {
     const q = BTN.find((b) => bd.tap.x >= b.x && bd.tap.x <= b.x + b.w && bd.tap.y >= b.y && bd.tap.y <= b.y + b.h);
     if (q) q.fn(), sfx.click(), buzz(0, 0, [12]);
   }
@@ -46183,7 +46515,6 @@ function frame(now) {
     drawCamp();
   } else if (st == 'bes') {
     P.t += dt;
-    besGlide(dt);
     drawBes();
   } else if (st == 'ach') {
     P.t += dt;
