@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 19.1</title>
+<title>Kamarkos' Adventures 19.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -4869,8 +4869,8 @@ function update(dt) {
     }
     P.dvx = ml > 0.1 ? mx : P.fx;
     P.dvy = ml > 0.1 ? my : 0;
-    rollPlan();
-    sfx.dash();
+    if (CHAR == 'brutus') chgGo();
+    else rollPlan(), sfx.dash();
   }
  
   const known = !!CUR && (CUR.st == 2 || CUR.known) && CUR.type != 'boss' && encQuiet();
@@ -4879,7 +4879,11 @@ function update(dt) {
   P.rx = (P.rx || 0) + trav * dt; 
   if (P.trv > 1.5 && P.dash <= 0 && ((time * 9) | 0) != (((time - dt) * 9) | 0)) spark(P.x - P.fx * 4, P.y + 7, '#8a7c6c', 1);
   const spd = P.sp * (1 + trav) * (P.stP > 0 ? 0.65 : 1) * (P.slT > 0 ? 0.6 : 1) * (P.hareT > 0 ? 1 + tk('blanketRun') : 1) * (ultOn() ? (ULT.h == 'kam' ? 1.35 : ULT.h == 'brutus' ? 1.2 : ULT.h == 'juno' ? 1.7 : 1) : 1);
-  if (P.dash > 0) {
+  if (P.dash > 0 && CHG.on && CHAR == 'brutus') {
+    chgRun(dt, mx, my);
+    perkDash(dt);
+    if (FIGHT) for (const w of P.wp) if (w.id == 'cinder' && w.evo) layCinder(P.x, P.y + 7, w);
+  } else if (P.dash > 0) {
     const rt = Math.min(dt, P.dash) * P.sp * CONFIG.dashMul * (P.roll ? P.rollK : 1);
     P.dash -= dt;
     moveBox(P, P.dvx * rt, P.dvy * rt, 7, 5, P.roll ? 'r' : 'h');
@@ -26033,7 +26037,7 @@ const CHARS = {
   qt: { n: 'QT-314', t: ['Artificer Ranger', 'Artificer Ranger'], hp: 5, sp: 1.05, blk: 0, wp: ['blaster', 'scatter'], ps: { mag: 1 }, col: HK.qt[0], g: ['Marks its prey. Rolling charges a turret that builds itself.', 'Markiert die Beute. Fahren lädt ein Geschütz, das sich selbst aufbaut.'], u: () => true, ud: ['', ''] },
   juno: JUNO_CHAR,
   lux: LUX_CHAR,
-  brutus: { n: 'Brutus', t: ['Ogre Berserker', 'Ork-Berserker'], hp: 6, sp: 0.93, blk: 0, wp: ['axe', 'eye'], ps: {}, col: HK.brutus[0], g: ['The fallen leave roasts that heal. Sated he deals +20% damage.', 'Besiegte lassen Braten fallen. Satt macht er +20 % Schaden.'], u: () => true, ud: ['', ''] },
+  brutus: { n: 'Brutus', t: ['Ogre Berserker', 'Ork-Berserker'], dash: 1.3, hp: 6, sp: 0.93, blk: 0, wp: ['axe', 'eye'], ps: {}, col: HK.brutus[0], g: ['The fallen leave roasts that heal. Sated he deals +20% damage.', 'Besiegte lassen Braten fallen. Satt macht er +20 % Schaden.'], u: () => true, ud: ['', ''] },
 };
 const CK_ = Object.keys(CHARS);
 if (!CHARS[CHAR] || !CHARS[CHAR].u()) CHAR = 'kam';
@@ -27911,7 +27915,7 @@ const EVO = {
   pipe: { p: 'thorns', n: ['Thornblaster', 'Dornenrohr'], d: ['Seeds burst into four thorns on impact', 'Samen zerplatzen beim Aufprall in vier Dornen'] },
   herbs: { p: 'hp', n: ['Old Recipe', 'Großmutters Rezept'], d: ['A wider cloud, healing herbs twice as often', 'Größere Wolke, Heilkräuter doppelt so oft'] },
   axe: { p: 'hp', n: ['Worldsplitter', 'Weltenspalter'], d: ['Wider, and every blow splits the ground', 'Größer, und jeder Hieb spaltet den Boden'] },
-  eye: { p: 'crit', n: ['Double Gaze', 'Doppelblick'], d: ['A second beam behind you, both set foes ablaze', 'Ein zweiter Strahl nach hinten, beide setzen in Brand'] },
+  eye: { p: 'crit', n: ['Far Gaze', 'Fernblick'], d: ['The beam reaches almost twice as far, is wider and sets foes ablaze', 'Der Strahl reicht fast doppelt so weit, ist breiter und setzt in Brand'] },
   blaster: { p: 'luck', n: ['Full Moon Rifle', 'Vollmondgewehr'], d: ['+2 shots, wider, each pierces two foes', '+2 Schüsse, breiter, durchschlagen je zwei Gegner'] },
   scatter: { p: 'boom', n: ['Supernova', 'Supernova'], d: ['+3 stars that burst, and a ring of stars all around', '+3 berstende Sterne und ein Sternenkranz ringsum'] },
   blade: { p: 'crit', n: ["Executioner's Edge", 'Henkersklinge'], d: ['A huge full circle, twice in a row, executes the weak', 'Riesiger Vollkreis, zweimal, richtet Geschwächte hin'] },
@@ -27997,7 +28001,7 @@ const TIP_TX = {
   rift: () => _('Pick one of the two rifts and stand in it', 'Wähle einen der beiden Risse und stell dich hinein'),
   star: () => _('Star at the top: beat the boss in time for more gold', 'Stern oben: Besieg den Boss rechtzeitig für mehr Gold'),
   auto: () => _('Your weapons strike by themselves', 'Deine Waffen schlagen von selbst zu'),
-  dash: () => (touch ? _('Tap on the ', '') + thTap() + _(': dash, nothing can hurt you', ' tippen: Dash, dabei unverwundbar') : (kd('dash') == ' ' && !padOn ? _('SPACE', 'LEERTASTE') : kl('dash')) + _(': dash, nothing can hurt you', ': Dash, dabei unverwundbar')),
+  dash: () => CHAR == 'brutus' ? (touch ? _('Tap on the ', '') + thTap() + _(': charge, tap again to stop', ' tippen: Sturmlauf, nochmal hält an') : (kd('dash') == ' ' && !padOn ? _('SPACE', 'LEERTASTE') : kl('dash')) + _(': charge, press again to stop', ': Sturmlauf, nochmal drücken hält an')) : (touch ? _('Tap on the ', '') + thTap() + _(': dash, nothing can hurt you', ' tippen: Dash, dabei unverwundbar') : (kd('dash') == ' ' && !padOn ? _('SPACE', 'LEERTASTE') : kl('dash')) + _(': dash, nothing can hurt you', ': Dash, dabei unverwundbar')),
   smash: () => (touch ? _('Tap the glowing badge: ', 'Leuchtendes Zeichen antippen: ') : kl('smash') + ': ') + _('your ultimate, ', 'deine Ultimate, ') + tl(ULT_D[CHAR].n),
   pool: () => _('Ultimates knock foes into pools', 'Ultimates werfen Gegner ins Becken'),
   near: () => _('Dash through an attack to charge your ultimate', 'Dash durch einen Angriff lädt die Ultimate'),
@@ -29751,7 +29755,7 @@ FEAT_ACH.push(
   { k: 'takt2', n: ['Show Stopper', 'Star des Abends'], d: ['Unleash 100 ultimates', '100 Ultimates auslösen'], goal: 100, rew: 100, cur: () => sv.st.takt | 0 },
   { k: 'dodge', n: ['By a Hair', 'Haarscharf'], d: ['Dash through 50 attacks', '50 Angriffe durchdashen'], goal: 50, rew: 40, cur: () => (sv.st.q || {}).dodge | 0 },
   { k: 'deep', n: ['Further Down', 'Tiefgang'], d: ['Endless: reach floor 7', 'Endlos: erreiche Etage 7'], goal: 7, rew: 100, cur: () => Math.max(sv.st.maxFloor | 0, ...Object.values(sv.deep || {})) },
-  { k: 'deepall', n: ['Four in the Deep', 'Vier in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 4, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
+  { k: 'deepall', n: ['Five in the Deep', 'Fünf in der Tiefe'], d: ['Floor 6 with every hero', 'Etage 6 mit allen Figuren'], goal: 5, rew: 200, cur: () => Object.values(sv.deep || {}).filter((v) => v >= 6).length },
   { k: 'encall', n: ['Chronicler', 'Chronist'], d: ['Win every kind of encounter', 'Gewinne jede Art Begegnung'], goal: 15, rew: 80, cur: () => ENC_ALL.filter((k) => (sv.enc || {})[k]).length },
   { k: 'heat10', n: ['Iron Will', 'Eiserner Wille'], d: ['Win with heat 10', 'Gewinne mit Hitze 10'], goal: 10, rew: 200, cur: () => sv.st.heat | 0 },
   { k: 'bosses', n: ['Kingslayer', 'Königsmörder'], d: ['Defeat every boss once', 'Besiege jeden Boss einmal'], goal: BOSSES.length, rew: 250, cur: () => BOSSES.filter((b) => besRec(b.k).k > 0).length },
@@ -34308,10 +34312,18 @@ function brutusRuhe(q, t, A, B) {
     const k = B < 0.6 ? 1 : B < 2.3 ? (Math.floor((B - 0.6) * 3) % 3 == 2 ? 1 : 2) : 0;
     Object.assign(q, { ke: k, oh: k == 1 ? 1 : 0, bl: k == 2 || B > 2.3 ? 1 : 0, lk: k == 1 && B < 0.6 ? 1 : 0, b: k == 2 ? 1 : 0, hd: k == 2 && Math.floor(B * 6) % 2 ? 1 : 0 });
   }
+  brutChew(q);
   return q;
 }
  
+ 
+function brutChew(q) {
+  if (CHAR != 'brutus' || st != 'play' || !(P.eatT > 0)) return;
+  const c = P.eatT > 0.65 || P.eatT < 0.1 ? 1 : 2;
+  Object.assign(q, { ke: c, kr: 0, oh: 0, lk: 0, bl: c == 2 ? 1 : 0, hd: c == 2 && Math.floor(P.eatT * 9) % 2 ? 1 : 0 });
+}
 function brutusHaltung(q, o, p, wind, hit) {
+  if (!o.act && !chgOn()) brutChew(q);
   const go = o.run >= 0,
     d = o.dir || -1,
     a = go ? (o.run / 8) * Math.PI * 2 : 0;
@@ -34321,6 +34333,8 @@ function brutusHaltung(q, o, p, wind, hit) {
     Object.assign(q, { fc: 0, cl: 0, cc: 0, arm: Math.sin(a) * 0.9, ln: d * 2 + (o.act == 'hieb' ? wind * 2 - hit * 3 : 0) });
     if (!o.act) Object.assign(q, { st: d * 8 + Math.sin(a) * 5, wy: Math.sin(a * 2) > 0.5 ? 1 : 0 });
   }
+ 
+  if (chgOn()) Object.assign(q, { wu: 1, ln: d * (4 + 3 * CHG.k), hd: 2, st: -d * (16 + 14 * CHG.k), hw: -d * 2 });
   if (o.act == 'hieb') Object.assign(q, { wu: 1, oh: 0, wx: bwR(wind * 1 - hit * 1), wy: -bwR(wind * 10), st: Math.min(q.st, 33) });
   if (o.act == 'zauber') {
     const z = bwHump(p, 0, 0.15, 0.4, 0.9);
@@ -34884,6 +34898,7 @@ function bwFrame0() {
     gR = (fx) => (fx > 0 ? -1 : 1);
   if (BW.hit < 0.36) return [bwHaltung(ch, t, { run, dir: -1, act: 'treffer', p: BW.hit / 0.36, gl }), gR(P.fx)];
   if (ch == 'juno' && P.bk > 0) return [himg('juno', 'r', kst('idle', t)), gR(P.fx)];
+  if (chgOn()) return [bwHaltung(ch, t, { run: Math.floor((t + (P.rx || 0)) * 12) & 7, dir: -1, act: '', p: 0, gl }), gR(P.fx)];
   if (P.castT > 0) return [bwHaltung(ch, t, { run, dir: P.fx * f0 >= 0 ? 1 : -1, act: 'zauber', p: Math.max(0, Math.min(1, (0.32 - P.castT) / 0.32)), gl }), f0 < 0 ? -1 : 1];
   if (P.swT > 0) return [bwHaltung(ch, t, { run, dir: P.fx * f0 >= 0 ? -1 : 1, act: 'hieb', p: Math.max(0, Math.min(1, (0.26 - P.swT) / 0.26)), gl }), gR(f0)];
   if (P.mv) return ch == 'kam' ? [kamLauf('lauf', ((t + (P.rx || 0)) * 16) | 0), P.fx > 0 ? 1 : -1] : [bwHaltung(ch, t, { run, dir: -1, act: '', p: 0, gl }), gR(P.fx)];
@@ -34920,6 +34935,7 @@ function bwEffekte(dt) {
       if (CHAR == 'qt') for (const a of [-4, 5]) bwBit('spur', P.x + a, fy, { l: 1.1, c: '#1c1830', s: 1 });
       if (CHAR == 'lux') bwBit('blume', P.x + s, fy, { l: 1.9, c: C.bit[(st >> 1) % 2], s: 1 });
       if (CHAR == 'juno') bwBit('blatt', P.x + back, fy - 12, { vx: -P.fx * 12, vy: -8, g: 26, l: 1.1, c: C.bit[st % 3] });
+      if (CHAR == 'brutus') brutStep(P.x + s, fy, back, st);
       if (CHAR == 'kam') bwBit('funke', P.x + back, fy, { vx: -P.fx * 18, vy: -26, g: 50, l: 0.6, c: C.bit[st % 3] });
       if (CHAR != 'qt' || st % 2 == 0) for (let i = 0; i < 2; i++) bwBit('staub', P.x + back + (bwZ() - 0.5) * 5, fy, { vx: -P.fx * (6 + bwZ() * 10), vy: -5 - bwZ() * 5, l: 0.5 + bwZ() * 0.3, c: C.dust[i], s: 2 });
     }
@@ -34931,6 +34947,7 @@ function bwEffekte(dt) {
       const x = P.x - P.fx * -9;
       if (CHAR == 'lux') bwBit('blatt', x, P.y - 16, { vx: -P.fx * (4 + bwZ() * 6), vy: 9, l: 2.2, c: C.bit[(bwZ() * 2) | 0] });
       if (CHAR == 'juno') bwBit('blatt', P.x - P.fx * 7, P.y - 6, { vx: -P.fx * (5 + bwZ() * 5), vy: 7, l: 1.6, c: C.bit[(bwZ() * 3) | 0] });
+      if (CHAR == 'brutus' && P.satT > 0) brutCrumb(1);
       if (CHAR == 'qt') bwBit('mond', P.x + (bwZ() < 0.5 ? -9 : 9), P.y - 20, { vy: -7, l: 1.8, c: C.bit[(bwZ() * 3) | 0] });
     }
   }
@@ -35094,15 +35111,15 @@ const axeD = (L) => 15 + 5.5 * L,
   axeR = (L) => 34 + 3 * L,
   eyeD = (L) => 3 + 1.3 * L,
   eyeC = (L) => 3 - 0.16 * L,
-  eyeL = (L) => 140 + 8 * L;
+  eyeL = (L) => 165 + 9 * L;
 const QUAKES = []; 
-function brutQuake(x, y, k, d) {
+function brutQuake(x, y, k, d, src) {
   const [tx, ty] = tileOf(x, y);
   QUAKES.push({ tx, ty, k, t: 0 });
   for (const e of ultFoes())
     if (inTiles(e.x, e.y + e.foot, tx * RT + 8, ty * RT + 8, k)) {
       const dx = e.x - P.x, dy = e.y - P.y, l = Math.hypot(dx, dy) || 1;
-      hitE(e, d, 'axe', (dx / l) * 60, (dy / l) * 60);
+      hitE(e, d, src || 'axe', (dx / l) * (src ? 150 : 60), (dy / l) * (src ? 150 : 60));
       e.sl = Math.max(e.sl || 0, 1 + tk('axeDaze'));
     }
   breakNear(x, y, k * RT + 8);
@@ -35140,7 +35157,7 @@ function brutAxe(w) {
 }
 function brutEye(w) {
   const L = w.lv,
-    reach = eyeL(L) * areaMul() * (1 + tk('wa_eye')),
+    reach = eyeL(L) * areaMul() * (1 + tk('wa_eye')) * (w.evo ? 1.8 : 1),
     t = nearest(P.x, P.y, reach);
   if (!t) return false;
   w.nw = (w.nw | 0) + 1;
@@ -35167,8 +35184,119 @@ function eyeEnd(a, l) {
   }
   return Math.min(r, l);
 }
-const eyeBeams = (w) => (w.evo ? [0, Math.PI] : [0]);
+const eyeBeams = () => [0];
+ 
+ 
+const CHG = { on: false, t: 0, a: 0, k: 0, way: 0, held: true, sp: 0, stp: 0, rm: null };
+const CHG_T = 1.25, 
+  CHG_V = [2.7, 5.4]; 
+const chgOn = () => CHG.on && P.dash > 0 && CHAR == 'brutus';
+function chgGo() {
+  Object.assign(CHG, { on: true, t: 0, a: Math.atan2(P.dvy, P.dvx), k: 0, way: 0, held: true, stp: 0 });
+  P.dash = CHG_T;
+  P.roll = P.rollK = 1;
+  snd('chgRoar', P.x, P.y);
+  brutCrumb(2);
+  for (let i = 0; i < 6; i++) bwBit('staub', P.x - P.dvx * 8, P.y + 9, { vx: -P.dvx * (20 + bwZ() * 30), vy: -P.dvy * 20 - bwZ() * 14, l: 0.6, c: BW_COL.brutus.dust[i & 1], s: 2 });
+}
+const chgMighty = (e) => e.boss || e.mini || e.elite || e.lord;
+function chgRun(dt, mx, my) {
+  CHG.t += dt;
+  const u = (CHG.k = Math.min(1, CHG.t / (CHG_T * 0.85))), press = keyDash || padDash;
+  if (Math.hypot(mx, my) > 0.1) {
+ 
+    let q = Math.atan2(my, mx) - CHG.a;
+    while (q > Math.PI) q -= PI2;
+    while (q < -Math.PI) q += PI2;
+    const m = (3.4 - 1.5 * u) * dt;
+    CHG.a += Math.max(-m, Math.min(m, q));
+  }
+  P.dvx = Math.cos(CHG.a);
+  P.dvy = Math.sin(CHG.a);
+  if (Math.abs(P.dvx) > 0.15) P.fx = P.dvx > 0 ? 1 : -1;
+  P.mv = true;
+  P.rx = (P.rx || 0) + dt * (0.4 + 1.1 * u);
+  const v = P.sp * (CHG_V[0] + (CHG_V[1] - CHG_V[0]) * u), l = v * dt, x = P.x, y = P.y;
+  moveBox(P, P.dvx * l, P.dvy * l, 7, 5, 'r');
+  rollThrough();
+  const w = (P.x - x) * P.dvx + (P.y - y) * P.dvy;
+  CHG.way += Math.max(0, w);
+  CHG.stp += l;
+  if (CHG.stp > 26) {
+    CHG.stp = 0;
+    snd('brutStep', P.x, P.y, 1.3);
+    if (FIGHT) shake = Math.max(shake, (0.5 + 0.9 * u) * opt.shake);
+  }
+  breakNear(P.x + P.dvx * 9, P.y + 7 + P.dvy * 6, 7);
+  P.dashHit = P.dashHit || new Set();
+  for (const e of E) {
+    if (!e.a || e.dy || e.under || e.sum > 0 || P.dashHit.has(e)) continue;
+    const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1, f = (dx * P.dvx + dy * P.dvy) / d;
+    if (d > e.r + 12 || f < -0.2) continue;
+    if (chgMighty(e) && e.hop < 6) {
+      if (f > 0.25) return chgEnd(e);
+      continue;
+    }
+ 
+    P.dashHit.add(e);
+    const s = dx * -P.dvy + dy * P.dvx >= 0 ? 1 : -1, k = 190 + 150 * u;
+    hitE(e, chgD() * (0.6 + 0.6 * u), 'charge', (P.dvx * 0.75 - P.dvy * s * 0.65) * k, (P.dvy * 0.75 + P.dvx * s * 0.65) * k);
+    spark(e.x, e.y, '#fff', 4);
+    snd('hit', e.x, e.y, 0.9);
+  }
+  P.dash = CHG_T - CHG.t;
+ 
+  if (!press) CHG.held = false;
+  if (CHG.t > 0.12 && ((press && !CHG.held) || (DBUF > 0 && !CHG.held))) return (DBUF = 0), chgEnd(null, 1);
+  if (w < l * 0.35 && CHG.t > 0.04) return chgEnd(null);
+  if (P.dash <= 0) chgEnd(null, 1);
+}
+const chgD = () => (10 + 3.2 * lvl) * (1 + (P.satT > 0 ? BRF.rage : 0));
+ 
+function chgEnd(e, free) {
+  const u = Math.min(1, CHG.way / 190);
+  CHG.on = false;
+  P.dash = 0;
+  P.dcd = dashCd();
+  P.dsT = 2.2;
+  P.inv = Math.max(P.inv, 0.35);
+  if (CHG.way < 14) return;
+  const x = P.x + P.dvx * 12, y = P.y + 7 + P.dvy * 10;
+  if (e) hitE(e, chgD() * (0.8 + 1.6 * u), 'charge', P.dvx * 90, P.dvy * 90), (e.sl = Math.max(e.sl || 0, 1.2));
+  brutQuake(x, y, u > 0.8 ? 3 : u > 0.35 ? 2 : 1, chgD() * (free ? 0.5 : 0.7) * (0.5 + u), 'charge');
+  shake = Math.max(shake, (free ? 2.5 : 4 + 3 * u) * opt.shake);
+  buzz(0.2, 0.5 + 0.5 * u, [30, 20, 50]);
+  if (!free) snd('chgCrash', x, y);
+  for (let i = 0; i < 10; i++) bwBit('funke', x, y, { vx: (bwZ() - 0.5) * 110, vy: -30 - bwZ() * 50, g: 190, l: 0.6, c: BW_COL.brutus.dust[i & 1], s: 1 + (i & 1) });
+}
+ 
+function chgDraw(ox, oy) {
+  if (!chgOn() || CHG.t < 0.08) return;
+  const u = CHG.k, c = P.dvx, s = P.dvy, X = P.x - ox + W / 2, Y = P.y - 6 - oy + H / 2, n = 5 + Math.round(5 * u), fl = (P.t * 24) | 0;
+  g.globalAlpha = (0.45 + 0.5 * u) * fxA();
+  for (const e of [-1, 1])
+    for (let i = 0; i < n; i++) {
+      if ((i * 5 + fl) % 7 == 0) continue;
+      const f = 25 + 3 * u - i * 0.9 - i * i * 0.36, q = e * (1.5 + i * 2.9), x = Math.round(X + c * f - s * q), y = Math.round(Y + (s * f + c * q) * 0.85), z = i < 6 ? 4 : 3;
+      g.fillStyle = HK.brutus[1];
+      g.fillRect(x - 1, y - 1, z + 1, z + 1);
+      g.fillStyle = i < 2 + 3 * u ? '#fff2d8' : HK.brutus[i & 1 ? 0 : 2];
+      g.fillRect(x, y, z - 1, z - 1);
+    }
+ 
+  for (let i = 0; i < 4; i++) {
+    const q = -9 + i * 6, f = -16 - ((P.t * 160 + i * 17) % 18), m = Math.round(5 + 7 * u);
+    g.fillStyle = HK.brutus[i & 1 ? 2 : 0];
+    for (let j = 0; j < m; j += 2) g.fillRect(Math.round(X + c * (f - j) - s * q), Math.round(Y + s * (f - j) + c * q), 2, 1);
+  }
+  g.globalAlpha = 1;
+}
+Object.assign(SD, {
+  chgRoar: [['s', 96, 150, 0.16, 0.2, 0, 0.02], ['s', 150, 62, 0.42, 0.22, 0.14, 0.02], ['n', 300, 720, 0.4, 0.12, 0.05, 0.05]],
+  chgCrash: [['s', 110, 26, 0.5, 0.42], ['n', 1500, 180, 0.3, 0.32, 0, 0.002], ['n', 2600, 1100, 0.16, 0.1, 0.06]],
+});
 function brutUpd(dt) {
+  if (P.eatT > 0) P.eatT -= dt;
   for (let i = QUAKES.length - 1; i >= 0; i--) if ((QUAKES[i].t += dt) > 0.5) QUAKES.splice(i, 1);
   if (CHAR != 'brutus') return;
   for (const w of P.wp) {
@@ -35222,11 +35350,24 @@ function brutKill(e) {
   P.hg = 0;
   drop(e.x, e.y, 'roast');
 }
+ 
+function brutStep(x, y, back, n) {
+  for (let i = 0; i < (lowLv() > 1 ? 1 : 3); i++) bwBit('funke', x + (bwZ() - 0.5) * 16, y, { vx: (bwZ() - 0.5) * 26, vy: -24 - bwZ() * 18, g: 130, l: 0.36, c: BW_COL.brutus.dust[i & 1], s: 1 });
+  bwBit('staub', x + back, y, { vx: -P.fx * 9, vy: -4, l: 0.6, c: BW_COL.brutus.dust[0], s: 2 });
+  if (st == 'play') snd('brutStep', P.x, P.y, n & 1 ? 1 : 0.8);
+}
+const CRUMB = ['#b0602c', '#d88a44', '#7a3a1c'];
+function brutCrumb(n) {
+  for (let i = 0; i < n; i++) bwBit('funke', P.x + (bwZ() - 0.5) * 8, P.y - 13, { vx: (bwZ() - 0.5) * 30, vy: -10 * bwZ(), g: 90, l: 0.55, c: CRUMB[i % 3], s: 1 });
+}
+SD.brutStep = [['t', 78, 46, 0.09, 0.05, 0, 0.002]];
 function brutEat() {
   const v = healAmt(0.5 + (tk('roastHeal') && P.hp <= P.max / 2 ? 0.5 : 0));
   if (P.hp < P.max) num(P.x, P.y - 24, v >= 1 ? '+1' : v >= 0.5 ? '+½' : '+¼', HK.brutus[2]);
   P.hp = Math.min(P.max, P.hp + v);
   P.satT = BRF.sat + tk('satLong');
+  P.eatT = 0.75;
+  brutCrumb(5);
   if (tk('roastBoom')) brutQuake(P.x, P.y + 7, 2, 18 + 4 * lvl);
   if (tk('roastUlt')) smashCharge(smashNeed() * 0.06);
   spark(P.x, P.y - 6, HK.brutus[0], 8);
@@ -35577,7 +35718,7 @@ function drawHero(ox, oy) {
     g.fillRect(-7, 8, 14, 3);
   }
   if (fl < 0) g.scale(-1, 1);
-  if (P.dash > 0) g.globalAlpha = 0.6;
+  if (P.dash > 0) g.globalAlpha = CHG.on ? 1 : 0.6;
   else if (P.inv > 0) g.globalAlpha = 0.72 + 0.2 * Math.cos(P.t * 9);
   if (P.cloak > 0) g.globalAlpha = 0.28;
   if (P.hurtT > 0) g.globalAlpha = 0.7;
@@ -35814,6 +35955,7 @@ function draw() {
     () => {
       if (!sogAway()) shadow(hx, hy + 9, 10, 3, 0.34);
       drawHero(ox, oy);
+      chgDraw(ox, oy);
     },
   ]);
   list.push([P.y + 9.1, () => drawComps(ox, oy, true)]);
@@ -36327,7 +36469,7 @@ function lines(s, n) {
 const lagOn = (k) => ((sv.lg || {})[k] | 0) == 1; 
 const LAGD = {
   kerzen: { p: 250, n: ['Candle Sconces', 'Wandkerzen'], d: ['Warm light beside the shelf', 'Warmes Licht am Regal'] },
-  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all four', 'In den Farben der vier'] },
+  kette: { p: 400, n: ['String of Lights', 'Lichterkette'], d: ['In the colours of all five', 'In den Farben der fünf'] },
   wurm: { p: 550, n: ['Fireflies', 'Glühwürmchen'], d: ['They like it by the fire', 'Sie mögen es am Feuer'] },
   matte: { p: 750, n: ['Great Rug', 'Großer Teppich'], d: ['Nobody sits on stone', 'Niemand sitzt auf Stein'] },
   mond: { p: 1000, n: ['Moon Window', 'Mondfenster'], d: ['The moon looks in', 'Der Mond schaut herein'] },
