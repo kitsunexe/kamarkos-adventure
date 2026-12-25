@@ -18,6 +18,8 @@ Pixel-Action-Roguelite
 
 Beide Apps suchen bei jedem Start selbst nach der neuesten Spielversion und laden sie, bevor das Spiel beginnt. Ohne Internet startet die zuletzt geladene. Spielstände bleiben erhalten.
 
+[Datenschutzerklärung](PRIVACY.md)
+
 ---
 
 ## English
@@ -27,6 +29,8 @@ Pixel-art action roguelite
 Download it for [Windows](https://github.com/kitsunexe/kamarkos-adventure/releases/latest/download/KamarkosAdventure-Setup.exe) or [Android 8.0 and later](https://github.com/kitsunexe/kamarkos-adventure/releases/latest/download/KamarkosAdventure.apk). Both apps look for the newest version of the game at every start and load it before the game begins. Without internet the last one starts. Your saves are kept.
 
 Windows warns about an unknown app the first time: "More info", then "Run anyway". Android asks once whether your browser may install apps.
+
+[Privacy policy](PRIVACY.md#privacy-policy-kamarkos-adventure)
 
 ---
 

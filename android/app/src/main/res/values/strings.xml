@@ -11,4 +11,8 @@
     <string name="not_saved">The file could not be saved</string>
     <string name="widget_about">Starts the game and shows your record</string>
     <string name="widget_stats">Best %1$s\nWins %2$d</string>
+    <string name="no_data">This game collects no data. It works without internet, and your saves stay on your device.</string>
+    <string name="play">Play</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="privacy_url" translatable="false">https://github.com/kitsunexe/kamarkos-adventure/blob/main/PRIVACY.md</string>
 </resources>

@@ -24,7 +24,7 @@ begin; wait_for 'start game' finished; sleep 15; shot finished
 adb shell input keyevent 4; sleep 1; shot back
 adb uninstall $APP; settle
 
-adb install android/app/build/outputs/apk/debug/app-debug.apk; settle
+adb install android/app/build/outputs/apk/github/debug/app-github-debug.apk; settle
 begin; wait_for "start game $LIVE" update; sleep 12; shot update
 node tests/android-page.mjs
 sleep 4; shot save; adb shell dumpsys activity activities > test-out/activities.txt
