@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.6</title>
+<title>Kamarkos' Adventures 27.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3544,6 +3544,9 @@ function num(x, y, v, col, big) {
     }
 }
  
+ 
+const DOT_C = ['#ff8a3a', '#ff5a68', '#7dea6a', '#d4f04a'];
+let dotC = '';
 function hitNum(e, d, crit) {
   if (!opt.num) return;
   const o = NUM.find((n) => n.a && n.own == e && n.t > 0.25);
@@ -3552,6 +3555,7 @@ function hitNum(e, d, crit) {
     o.v = Math.round(o.sum);
     o.t = 0.6;
     if (crit) ((o.b = true), (o.c = '#ffa030'));
+    else if (!dotC && !o.b) o.c = '#fff';
     return;
   }
   let x = e.x,
@@ -3565,7 +3569,7 @@ function hitNum(e, d, crit) {
     dy = y - (P.y - 8),
     q = Math.hypot(dx, dy) || 1;
   if (q < 28) ((x = P.x + (dx / q) * 28), (y = P.y - 8 + (dy / q) * 28));
-  num(x, y, Math.round(d), crit ? '#ffa030' : '#fff', crit);
+  num(x, y, Math.round(d), crit ? '#ffa030' : dotC || '#fff', crit);
   const n = NUM.find((n) => n.a && !n.own && n.t == 0.6 && n.x == x && n.y == y);
   if (n) ((n.own = e), (n.sum = d));
 }
@@ -5532,7 +5536,9 @@ function burnTick(e, dt) {
     e.bt = (e.bt || 0) - dt;
     if (e.bt <= 0) {
       e.bt = 0.5;
+      dotC = DOT_C[e.bz | 0];
       hitE(e, e.bd || 1, 'ruby');
+      dotC = '';
     }
   }
 }
@@ -27325,23 +27331,37 @@ function fmRoom() {
     }
   }
 }
-let FM_SL = null;
+ 
+const FM_SM = {};
+function fmSlime(m, v) {
+  return FM_SM[m * 3 + v] || (FM_SM[m * 3 + v] = mk(16, 16, (x, r) => {
+    const G = [];
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        const q = [j, 7 - i, 7 - j, i], open = (n) => m & (1 << n);
+        let on = 1;
+        for (let n = 0; n < 4; n++) {
+          if (!open(n) && q[n] < 1 + (h01(n & 1 ? j : i, v * 4 + n, 51) < 0.4 ? 1 : 0)) on = 0;
+          if (!open(n) && !open((n + 1) & 3) && q[n] + q[(n + 1) & 3] < 4) on = 0;
+        }
+        G.push(on);
+      }
+    const at = (i, j) => (i < 0 ? m & 8 : i > 7 ? m & 2 : j < 0 ? m & 1 : j > 7 ? m & 4 : G[j * 8 + i]);
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        if (!at(i, j)) continue;
+        const rim = !at(i - 1, j) || !at(i + 1, j) || !at(i, j - 1) || !at(i, j + 1), h = h01(i, j + v * 9, 53);
+        r(rim ? '#4e6e34' : h < 0.1 ? '#a8c86a' : h < 0.38 ? '#7da552' : '#6f9446', i * 2, j * 2, 2, 2);
+      }
+  }));
+}
 function fmGround(ox, oy) {
   if (!FMS.length) return;
-  FM_SL = FM_SL || [0, 1, 2].map((v) => mk(18, 16, (x, r) => {
-    for (let j = 0; j < 16; j++) {
-      const c = Math.round(Math.max(0, 4 - j, j - 11) * 1.3), a = c + Math.round(bedRnd(j >> 1, v, 51) * 3), b = 18 - c - Math.round(bedRnd(j >> 1, v, 52) * 3);
-      r('#4e6e34', a, j, b - a, 1);
-      if (j && j < 15) r('#6f9446', a + 1, j, b - a - 2, 1);
-    }
-    for (let i = 0; i < 4; i++) {
-      const X = 4 + Math.floor(bedRnd(i, v, 53) * 9), Y = 3 + Math.floor(bedRnd(i, v, 54) * 10);
-      r('#a8c86a', X, Y, 2, 1), r('#d8f0a0', X, Y - 1, 1, 1);
-    }
-  }));
+  const S = new Set(FMS.map((q) => q.y * RW + q.x));
   for (const q of FMS) {
+    const i = q.y * RW + q.x, m = (S.has(i - RW) ? 1 : 0) | (S.has(i + 1) ? 2 : 0) | (S.has(i + RW) ? 4 : 0) | (S.has(i - 1) ? 8 : 0);
     g.globalAlpha = 0.6 * Math.min(1, q.t / 1.2);
-    g.drawImage(FM_SL[(q.x * 7 + q.y * 5) % 3], Math.round(q.x * RT - ox + W / 2) - 1, Math.round(q.y * RT - oy + H / 2));
+    g.drawImage(fmSlime(m, (q.x * 7 + q.y * 5) % 3), Math.round(q.x * RT - ox + W / 2), Math.round(q.y * RT - oy + H / 2));
   }
   g.globalAlpha = 1;
 }
@@ -27853,6 +27873,20 @@ function bossNight(rgb) {
   return !k || !BRL.rgb ? rgb : rgb.split(',').map((v, i) => Math.round(+v + (BRL.rgb[i] - v) * k)).join(',');
 }
  
+const DIM = {};
+function dimFoe(k) {
+  if (DIM[k] != null) return DIM[k];
+  const im = MONK[k] && monFrame(k, 0);
+  if (!im || !im.width) return 0;
+  const d = mk(im.width, im.height, (x) => x.drawImage(im, 0, 0)).getContext('2d').getImageData(0, 0, im.width, im.height).data;
+  let a = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+    if (d[i + 3] > 200 && l > 18) (a += l), n++;
+  }
+  return (DIM[k] = n ? Math.max(0, Math.min(1, (112 - a / n) / 45)) : 0);
+}
+ 
 const LC = mk(W / 2, H / 2, () => {});
 const lg = LC.getContext('2d');
 function drawLights(ox, oy) {
@@ -27918,6 +27952,9 @@ function drawLights(ox, oy) {
   }
  
   for (const e of E) if (e.a && !e.dy && !e.under && !(e.fade > 0.5)) Ls.push([X0 + e.x, Y0 + e.y, e.elite || e.boss || e.mini ? Math.max(40, e.h * 0.8) : 32]);
+  if (ROOM.darkA > 0.4)
+    for (const e of E)
+      if (e.a && !e.dy && !e.under && !(e.sum > 0) && !(e.fade > 0.5) && dimFoe(e.k) > 0.2) CS.push(['200,190,230', X0 + e.x, Y0 + e.y + e.h * 0.2, Math.max(26, e.h * 0.9), 0.34 * dimFoe(e.k) * Math.min(1, ROOM.darkA * 1.4)]);
   for (const p of PR)
     if (p.a && (p.src == 'fire' || p.src == 'ruby' || p.col)) {
       Ls.push([p.x + X0, p.y + Y0, 34]);
