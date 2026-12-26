@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 32.5</title>
+<title>Kamarkos' Adventures 32.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -37048,7 +37048,7 @@ function printDraw(ox, oy, dt) {
  
 const IMPS = [];
  
-const IMPK = { blade: 'cut', axe: 'cut', luvil: 'cut', wolf: 'cut', fire: 'glut', cinder: 'glut', ruby: 'glut', roll: 'glut', phoenix: 'glut', chain: 'zack', orbit: 'zack', turret: 'zack', thunder: 'zack', blaster: 'split', scatter: 'split', pipe: 'split', hive: 'split', bow: 'split', frost: 'dorn', nova: 'dorn', lash: 'dorn', bloom: 'dorn', thorns: 'dorn', smash: 'wucht', charge: 'wucht', golem: 'wucht', quake: 'wucht' };
+const IMPK = { blade: 'cut', axe: 'cut', luvil: 'cut', wolf: 'cut', fire: 'glut', cinder: 'glut', ruby: 'glut', roll: 'glut', phoenix: 'glut', chain: 'zack', orbit: 'zack', turret: 'zack', thunder: 'zack', eye: 'zack', herbs: 'dorn', blaster: 'split', scatter: 'split', pipe: 'split', hive: 'split', bow: 'split', frost: 'dorn', nova: 'dorn', lash: 'dorn', bloom: 'dorn', thorns: 'dorn', smash: 'wucht', charge: 'wucht', golem: 'wucht', quake: 'wucht' };
 const IMP_C = { glut: ['#fff6c0', '#ffb02a', '#e8501f'], zack: ['#ffffff', '#d4b0ff', '#8a4ae0'], dorn: ['#d8ffb0', '#5ad84a', '#1f7a2c'], wucht: ['#fff6e0', '#c8bca8', '#7a7064'] };
 const IMPM = new Map();
 function impArt(src, z) {
@@ -38177,16 +38177,16 @@ const MX_FX = {
   tinte: { c: ['#ffb03a', '#ff5a2a'], n: 2, a: [-0.2, 0.2, 0.2, 0.5], vx: 3, vy: -18, l: 0.6 },
 };
 const MX_WHO = {
-  glut: 'wr_ghoul,wr_beetle,wr_imp,wr_ram,wk_golem,wc_salamander,kam_acolyte,kam_zealot,kam_caller,hound,magma,brute,luvil_ember,ka_dragon,bm_stamper,bm_molten,bm_djinn,bm_schmiedeherz,bm_rufer,bm_diabolus,bm_asmodi,ka_bomb,hierophant',
+  glut: 'bm_hand,wr_ghoul,wr_beetle,wr_imp,wr_ram,wk_golem,wc_salamander,kam_acolyte,kam_zealot,kam_caller,hound,magma,brute,luvil_ember,ka_dragon,bm_stamper,bm_molten,bm_djinn,bm_schmiedeherz,bm_rufer,bm_diabolus,bm_asmodi,ka_bomb,hierophant',
   flamme: 'nb_candle',
   rauch: 'wc_fume,gl_tar,tarrex,bm_blasebalg,gf_pot',
-  dampf: 'bm_boiler,bm_maschine,bm_husk',
+  dampf: 'bm_wanst,bm_boiler,bm_maschine,bm_husk',
   tropf: 'ka_slime,old_Slime,old_Quicksilver Slime,luvil_venom,nb_hydra,gd_gulper,ls_eel,bm_mummy,bm_ertrunken,bm_scorpion',
-  blut: 'bm_leech,bm_brute,bm_thrall,luvil_blood,bm_twin,bm_sommelier,old_Blister Slime,suet,gristle',
+  blut: 'taster,bm_schwester,bm_leech,bm_brute,bm_thrall,luvil_blood,bm_twin,bm_sommelier,old_Blister Slime,suet,gristle',
   gold: 'pr_sentry,pr_scarab,foreman,bm_goblin,bm_coinling,bm_coinlet,bm_idol,bm_gilded,bm_muenzgolem,bm_neidhart,bm_lamassu,bm_lamassupaar,bm_einnehmer,ch_mimic,bm_belial,peacock',
   glanz: 'pk_mirror,pr_wisp,nb_witch,bm_widow,bm_astaroth,seraph,ka_cycking,bm_portraet,pr_mannequin',
-  geist: 'ka_ghost,bm_pilgrim,bm_iou,bm_murk,siren,bm_ketten,bm_traeumer',
-  schatten: 'ka_lich,bm_necro,bm_shade,bm_lidless,bm_puddle,bm_sack,luvil_void,luvil_hex,bm_doorwatcher,bm_moth,nb_digger',
+  geist: 'bm_sargwaechter,bm_herold,ka_ghost,bm_pilgrim,bm_iou,bm_murk,siren,bm_ketten,bm_traeumer',
+  schatten: 'doorman,ka_lich,bm_necro,bm_shade,bm_lidless,bm_puddle,bm_sack,luvil_void,luvil_hex,bm_doorwatcher,bm_moth,nb_digger',
   funke: 'bm_halfbot,bm_riveter,bm_scrap,bm_unfinished,bm_drone,bm_sweepy,bm_crawler,bm_claw,bm_muellberg,bm_vorarbeiter,bm_scratcher,bm_subwoofer,bm_prototyp',
   strom: 'nb_golem,bm_baal,bm_sentinel,bm_tuersteher',
   frost: 'bm_cryo,bm_shambler,bm_behemoth,bm_worker',
@@ -38194,10 +38194,10 @@ const MX_WHO = {
   duft: 'lp_perfume,lu_moth,lu_reveller,luvil_tease,bm_muse,bm_badeoberin,slimeking,lu_jelly',
   staub: 'bm_tablet,pr_boar,grubqueen,bm_gneis,bm_leitbulle,bm_shamir,bm_schamirmutter,bm_debtor,ka_minotaur,wr_worm',
   fliegen: 'gl_fly,bm_fliegenkoenigin,bm_beelzebub,glut_toad,mothermaw',
-  federn: 'gl_vulture,gargoyle,bm_samael',
+  federn: 'bm_nimrod,gl_vulture,gargoyle,bm_samael',
   raben: 'bm_raven,bm_mephisto',
   laub: 'bm_behemoth,glut_hog',
-  gischt: 'bm_leviathan,bm_koenig',
+  gischt: 'bm_graefin,bm_leviathan,bm_koenig',
   meer: 'bm_koenig,bm_taucher,bm_krebs,bm_laterne,bm_matrose,bm_muschel,bm_seepferd',
   tinte: 'bm_mephisto',
 };
@@ -41559,30 +41559,34 @@ const SHOT = {
   bolzen: { dir: 1, r: [['.ddd......', 'dalad.....', 'dalaaaaaa.', 'dawllllllw', 'dalaaaaaa.', 'daaad.....', '.ddd......']] },
   auge: { r: [['..wwwww..', '.wwwwwww.', 'wwaaaaww.', 'wwakkaaww', 'wwakkaaww', 'wwaaaawwl', '.wwwwwwl.', '..wlwll..']] },
   schaedel: { r: [['..wwwww..', '.wwwwwww.', 'wwwwwwwww', 'wakwwwakw', 'wkkwwwkkw', 'lwwwkwwwl', '.lwwwwwl.', '..wkwkw..', '..lklkl..']] },
+  messer: { dir: 1, r: [['....llllllll.', '.rrdwwwwwwwwl', 'rrrdwwwwwwwl.', '....aaaaaad..', '....aaaadd...']] },
+  korken: { dir: 1, r: [['.lllll...', 'lllllaaa.', 'lldllaala', 'llllladaa', 'laallaaad', 'aaaaaddd.', '.aaddd...']] },
   brocken: { t: 5, r: [['..aaaa...', '.allaaad.', 'alllaadda', 'aalaadaad', 'aaaaddaad', '.adaaadd.', '..dddd...'], ['...aaa...', '.aallaad.', '.alllaadd', 'aaalaadad', 'adaaaddad', '.aadaadd.', '...ddd...']] },
 };
 const SHOT_OF = {
-  feuer: 'ka_dragon wr_beetle wr_imp wk_gremlin glut_cook bm_diabolus bm_molten bm_rufer bm_blasebalg bm_lantern pr_bat',
-  tropfen: 'nb_candle nb_hydra bm_sirrush bm_courtier bm_neidhart bm_sommelier',
-  muenze: 'ch_mimic bm_coinling bm_muenzgolem bm_scale bm_belial bm_tuersteher',
+  feuer: 'old_Imp old_Gremlin old_Bat@Fiend ka_dragon wr_beetle wr_imp wk_gremlin glut_cook bm_diabolus bm_molten bm_rufer bm_blasebalg bm_lantern pr_bat',
+  tropfen: 'taster bm_graefin nb_candle nb_hydra bm_sirrush bm_courtier bm_neidhart bm_sommelier',
+  muenze: 'foreman ch_mimic bm_coinling bm_muenzgolem bm_scale bm_belial bm_tuersteher',
   zettel: 'bm_iou bm_einnehmer bm_billboard bm_stamper',
-  stern: 'ka_lich bm_astaroth bm_djinn bm_moth kam_caller pr_wisp bm_lichttrinker',
+  stern: 'bm_jack ka_lich bm_astaroth bm_djinn bm_moth kam_caller pr_wisp bm_lichttrinker',
   kristall: 'nb_witch nb_abbot bm_cryo bm_shamir bm_schamirmutter bm_baal',
-  blase: 'bm_koenig bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
+  blase: 'bm_badeoberin bm_krebs bm_koenig bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
   spore: 'nb_mold gl_fly gg_grub bm_pilgrim wc_fume',
   netz: 'nb_spider bm_mummy',
   blitz: 'nb_golem bm_halfbot bm_drone bm_support',
   fliege: 'bm_beelzebub bm_fliegenkoenigin',
   herz: 'bm_asmodi bm_muse bm_schwester siren peacock',
-  feder: 'bm_samael',
-  pfeil: 'ka_arch bm_nimrod',
+  feder: 'old_Chimaera bm_lamassupaar bm_samael',
+  pfeil: 'bm_taucher ka_arch bm_nimrod',
   bolzen: 'bm_riveter bm_ketten bm_bearer bm_nurse',
   auge: 'ka_cycking bm_lidless bm_doorwatcher bm_thrall bm_unfinished bm_babbler',
-  schaedel: 'bm_mephisto',
+  schaedel: 'bm_sargwaechter bm_mephisto',
+  messer: 'gristle',
+  korken: 'bm_tin',
   brocken: 'bm_behemoth ka_minotaur nb_digger',
 };
 const SHOT_K = {};
-for (const f in SHOT_OF) for (const k of SHOT_OF[f].split(' ')) SHOT_K[k] = f;
+for (const f in SHOT_OF) for (const k of SHOT_OF[f].split(' ')) SHOT_K[k.replace('@', ' ')] = f;
 const SHOT_C = new Map();
  
  
