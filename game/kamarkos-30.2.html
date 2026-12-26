@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 30.0</title>
+<title>Kamarkos' Adventures 30.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3068,10 +3068,20 @@ function perkHurt() {
 }
  
 const healTxt = (v) => ({ 0.25: '+¼', 0.5: '+½' })[v] || '+' + v;
+const HEALN = { n: null, v: '', s: 0, w: 0 };
+const healLine = (v, word) => (v > 1 && v % 1 == 0.5 ? '+' + (v | 0) + '½' : healTxt(v)) + (word ? v > 1 ? _(' hearts', ' Herzen') : _(' heart', ' Herz') : '');
 function healGo(v, dy, c, word) {
   v = healAmt(v);
   P.hp = Math.min(P.max, P.hp + v);
-  num(P.x, P.y - dy, healTxt(v) + (word ? v > 1 ? _(' hearts', ' Herzen') : _(' heart', ' Herz') : ''), c);
+ 
+  const o = HEALN.n;
+  if (o && o.a && o.v === HEALN.v && o.t > 0.25) {
+    HEALN.s += v, (HEALN.w = HEALN.w || word), (o.t = 0.6), (o.v = HEALN.v = healLine(HEALN.s, HEALN.w));
+    return;
+  }
+  const q = healLine(v, word);
+  num(P.x, P.y - dy, q, c);
+  (HEALN.n = NUM.find((n) => n.a && n.v === q)), (HEALN.v = q), (HEALN.s = v), (HEALN.w = word);
 }
  
 const essVoll = (p) => (p.t == 'chick' || p.t == 'herb') && P.hp >= P.max;
@@ -25398,8 +25408,7 @@ function ultStep(dt) {
     ULT_END[U.h](U);
     if (!ultTwin(U)) {
       ULT = null;
-      const v = healAmt(ULT_HEAL);
-      if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + v)), num(P.x, P.y - 22, '+' + (v < 1 ? '½' : v) + ' ' + _('HEART', 'HERZ'), '#7dff8a');
+      if (P.hp < P.max) healGo(ULT_HEAL, 22, '#7dff8a', 1);
     }
   }
   return false;
@@ -32027,6 +32036,14 @@ function featTop(ox, oy) {
   }
 }
  
+function slotBox(x, y, s, c, f) {
+  const R_ = (k, a, b, w, h) => ((g.fillStyle = k), g.fillRect(a, b, w, h));
+  R_('#0d0a1a', x + 1, y - 1, s - 2, s + 2), R_('#0d0a1a', x - 1, y + 1, s + 2, s - 2);
+  R_(f, x + 1, y + 1, s - 2, s - 2);
+  for (const d of [0, s - 1]) R_(c, x + 2, y + d, s - 4, 1), R_(c, x + d, y + 2, 1, s - 4);
+  for (const [a, b] of [[1, 1], [s - 2, 1], [1, s - 2], [s - 2, s - 2]]) R_(c, x + a, y + b, 1, 1);
+}
+ 
 function drawActSlot() {
   if (st != 'play' || !ACTS.k) return;
   const a = { c: actC(ACTS.k) },
@@ -32034,7 +32051,7 @@ function drawActSlot() {
     s = touch ? 40 : 34,
     x = touch ? (lefty() ? 96 : W - 136) : W - 94,
     y = touch ? H - 120 : H - 59;
-  box(x, y, s, s, full ? '#7dff8a' : '#5a4a8a', full ? 'rgba(20,50,30,.85)' : 'rgba(13,10,26,.75)');
+  slotBox(x, y, s, full ? '#7dff8a' : UC('#6a5a9a'), full ? 'rgba(20,50,30,.85)' : 'rgba(13,10,26,.75)');
   const im = actIcon(ACTS.k);
   g.save();
   if (!full) g.globalAlpha = 0.5;
@@ -44659,15 +44676,16 @@ function wakeKeep() {
   }
 }
  
-const SOFT = { t: 0, st: '' };
+const SOFT = { t: 0, st: '', m: 1 };
 function softTime(dt) {
   if (SOFT.st != st) {
-    SOFT.t = st == 'play' && SOFT.st == 'pause' && touch && FIGHT ? 0.9 : 0;
+    SOFT.m = touch ? 0.9 : 0.6;
+    SOFT.t = st == 'play' && SOFT.st == 'pause' && FIGHT ? SOFT.m : 0;
     SOFT.st = st;
   }
   if (SOFT.t <= 0) return dt;
   SOFT.t -= dt;
-  return dt * Math.max(0.08, 1 - Math.max(0, SOFT.t) / 0.9);
+  return dt * Math.max(0.08, 1 - Math.max(0, SOFT.t) / SOFT.m);
 }
  
 const TAPP = { x: -99, y: -99, t: -9e9 };
