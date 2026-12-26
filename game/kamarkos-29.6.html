@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.4</title>
+<title>Kamarkos' Adventures 29.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3739,7 +3739,7 @@ function killE(e) {
     r = R();
   if (e.mimCoin) for (const o of [-8, 0, 8]) drop(e.x + o, e.y, 'coin');
   if (e.boss || e.elite || e.mini) {
-    if (e.boss && !albDue(e)) drop((DG.bossRoom.x0 + 15.5) * RT, (DG.bossRoom.y0 + 11) * RT, 'chest');
+    if (e.boss && !albDue(e)) drop((DG.bossRoom.x0 + 15.5) * RT, (DG.bossRoom.y0 + 11) * RT, 'chest'), truFall(1.75);
     else if (!e.boss && e.elite && R() < 0.2) drop(e.x, e.y, 'chest');
     if (e.boss) {
       bossAlive = false;
@@ -3786,6 +3786,20 @@ function landAt(x, y) {
   }
   return bd > 160 ? [x, y] : [((best % RW) + 0.5) * RT, (((best / RW) | 0) + 0.5) * RT];
 }
+ 
+const TRU_F = 0.34;
+function truFall(w) {
+  let n = 0;
+  for (const p of PK) if (p.a && p.t == 'chest' && p.born === time && !p.tfal) p.tfal = w + TRU_F + 0.13 * n++;
+}
+function truUpd(p, dt) {
+  if ((p.tfal -= dt) > 0) return;
+  p.tfal = 0;
+  p.born = time - 0.36; 
+  snd('tru_auf', p.x, p.y);
+  shake = Math.max(shake, 2.5 * opt.shake);
+  for (let i = 0; i < 10; i++) spark(p.x + (i - 4.5) * 3, p.y + 10, i & 1 ? '#cbb9a0' : '#8a7a68', 1);
+}
 const lootHop = (t) => (t < 0 || t >= 0.52 ? 0 : t < 0.36 ? Math.sin((t / 0.36) * Math.PI) * 15 : Math.sin(((t - 0.36) / 0.16) * Math.PI) * 4);
 function drop(x, y, t) {
   [x, y] = landAt(x, y);
@@ -3802,7 +3816,7 @@ function drop(x, y, t) {
       p.t = t;
       p.rare = false;
       p.mimic = false;
-      p.v = p.age = 0;
+      p.v = p.age = p.tfal = 0;
       p.born = time;
       return;
     }
@@ -5385,8 +5399,9 @@ function update(dt) {
     p.x += (dx / d) * m;
     p.y += (dy / d) * m;
   }
+  for (const p of PK) if (p.a && p.tfal > 0) truUpd(p, dt);
   for (const p of PK)
-    if (p.a && (p.x - P.x) ** 2 + (p.y - P.y) ** 2 < 14 * 14) {
+    if (p.a && !(p.tfal > 0) && (p.x - P.x) ** 2 + (p.y - P.y) ** 2 < 14 * 14) {
       p.a = 0;
       if (p.t == 'chick') sfx.eat();
       if (p.t == 'herb') junoEat();
@@ -15229,6 +15244,7 @@ function endFight(rm) {
     const p = PK.filter((o) => o.a && o.t == 'chest' && o.born === time).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
     if (p && rm.type == 'elite') p.rare = true;
     if (p) chestTrio(rm, p);
+    truFall(0.25);
   }
 }
  
@@ -15490,15 +15506,49 @@ function updateRoom(dt) {
  
  
 const RIFT = { at: null, t: 0, out: false, i: -1, k: 0 },
-  RIFT_OPEN = 1.2,
+  RIFT_OPEN = 2.4, 
   RIFT_HOLD = 1,
   RIFT_R = 18; 
 Object.assign(SD, Object.fromEntries([0, 1, 2, 3].map((n) => ['rift_' + n, [['s', 260 + n * 90, 300 + n * 100, 0.16, 0.06, 0, 0.02, 0.1]]])));
 const riftDist = (p) => (p ? Math.hypot(P.x - p[0], P.y + 6 - p[1]) : 1e9);
 const riftOn = () => RIFT.t >= RIFT_OPEN && RIFT.out;
+SD.tru_auf = [['s', 150, 45, 0.18, 0.5, 0, 0.002, 0.16], ['s', 420, 160, 0.05, 0.14, 0, 0.001, 0.05]];
+SD.rift_auf = [['s', 90, 220, 0.5, 0.12, 0, 0.1, 0.3], ['s', 140, 420, 0.3, 0.05, 0.25, 0.05, 0.2]];
+ 
+const riftAuf = () => (RIFT.at === ROOM.portal ? Math.min(1, (RIFT.t - 1.5) / (RIFT_OPEN - 1.6)) : -1);
+function riftSpalt(x, y, q, pal, rgb) {
+  x = Math.round(x), y = Math.round(y);
+  if (q < 0) {
+    if (RIFT.t < 1.1) return;
+ 
+    g.fillStyle = 'rgba(200,190,220,.5)';
+    for (let i = 0; i < 5; i++) g.fillRect(x - 16 + ((i * 7 + ((P.t * 14) | 0) * 5) % 33), y - 4 + ((i * 5 + ((P.t * 14) | 0) * 3) % 7), 2, 1);
+    return;
+  }
+  if (q < 0.3) {
+ 
+    const n = Math.round((q / 0.3) * 9);
+    for (const [c, w] of [['#0b0d12', 1], ['rgb(' + rgb + ')', 0]]) {
+      g.fillStyle = c;
+      for (let i = -n; i <= n; i++) g.fillRect(x + i * 2 - w, y - 4 + [0, 1, 2, 1, -1, 0, -2, -1, 1][(i + 90) % 9] - w, 2 + 2 * w, (Math.abs(i) < n / 2 ? 2 : 1) + 2 * w);
+    }
+    return;
+  }
+ 
+  const h = Math.min(16, 3 + Math.floor(((q - 0.3) / 0.7) * 6) * 2.6 | 0);
+  g.save();
+  g.beginPath();
+  g.rect(x - 24, y - 4 - h, 48, h * 2);
+  g.clip();
+  drawRift(x, y, 1, pal);
+  g.restore();
+  g.fillStyle = 'rgb(' + rgb + ')';
+  if (h < 15) for (let i = -9; i < 9; i++) if ((i + h) & 1) g.fillRect(x + i * 2, y - 5 - h + (Math.abs(i) >> 2), 2, 1), g.fillRect(x + i * 2, y - 4 + h - (Math.abs(i) >> 2), 2, 1);
+}
 function riftStep(S, dt) {
   if (RIFT.at !== S.portal) Object.assign(RIFT, { at: S.portal, t: 0, out: false, i: -1, k: 0 });
   if (!S.portal || TRANS || DG.winT > 0) return;
+  if (RIFT.t < 1.5 && RIFT.t + dt >= 1.5) snd('rift_auf', S.portal[0], S.portal[1]);
   RIFT.t += dt;
   const a = riftDist(S.portal), b = riftDist(S.portal2), i = b < a ? 1 : 0, d = Math.min(a, b);
   if (d > RIFT_R + 6) RIFT.out = true;
@@ -27751,8 +27801,12 @@ function drawRoom(ox, oy) {
       }
     }
   }
-  if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
-  if (ROOM.portal2) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
+  const ra = riftAuf(), rgbOf = (i) => (ROOM.route ? BIOMES[ROOM.route[i]].rgb : '192,132,252');
+  if (ROOM.portal && ra < 1) {
+    riftSpalt(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], ra, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal], rgbOf(0));
+    if (ROOM.portal2) riftSpalt(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], ra, riftPal(ROOM.route[1]), rgbOf(1));
+  } else if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
+  if (ROOM.portal2 && ra >= 1) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
   
 }
  
@@ -28044,7 +28098,8 @@ function drawLights(ox, oy) {
       }
     }
   finLight(Ls, CS, X0, Y0);
-  if (ROOM.portal) Ls.push([X0 + ROOM.portal[0], Y0 + ROOM.portal[1], 90]);
+  const ra = ROOM.portal ? riftAuf() : 0;
+  if (ROOM.portal && ra > 0) Ls.push([X0 + ROOM.portal[0], Y0 + ROOM.portal[1], 30 + 60 * ra]);
   golemLight(Ls, CS, X0, Y0);
  
   for (const h of BMH) if (h.kind == 'fire' && (h.tx + h.ty) % 2 == 0) Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 40 * Math.min(1, h.t * 2)]), CS.push(['255,110,40', X0 + h.tx * RT + 8, Y0 + h.ty * RT + 6, 44, 0.3 * Math.min(1, h.t * 2) * (1 + 0.2 * Math.sin(P.t * 9 + h.tx))]);
@@ -28053,7 +28108,7 @@ function drawLights(ox, oy) {
   for (const h of BMH) if (h.kind != 'fire' && h.kind != 'ice') Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 26 * Math.min(1, h.t * 2)]);
   tiLight(CS, X0, Y0);
   swLights(Ls, X0, Y0);
-  if (ROOM.portal2) Ls.push([X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], 90]);
+  if (ROOM.portal2 && ra > 0) Ls.push([X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], 30 + 60 * ra]);
   for (const z of VR) if (z.cage) Ls.push([X0 + z.cx, Y0 + z.cy, 70]);
   for (const z of VR) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
@@ -28111,10 +28166,10 @@ function drawLights(ox, oy) {
   if (lowLv() < 2) blitLight(GC);
  
   for (const [pp, k] of [[ROOM.portal, 0], [ROOM.portal2, 1]]) {
-    if (!pp) continue;
+    if (!pp || ra <= 0.05) continue;
     const x = X0 + pp[0],
       y = Y0 + pp[1] - 4,
-      r = 64 + 4 * Math.sin(P.t * 3 + k),
+      r = (64 + 4 * Math.sin(P.t * 3 + k)) * ra,
       rgb = ROOM.route ? BIOMES[ROOM.route[k]].rgb : '192,132,252',
       gr = g.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, 'rgba(' + rgb + ',.34)');
@@ -29439,7 +29494,7 @@ function spotNear(x, y) {
   return [x, y];
 }
 function drawRouteLabels(X0, Y0) {
-  if (!ROOM.route) return;
+  if (!ROOM.route || riftAuf() < 0.9) return; 
   [ROOM.portal, ROOM.portal2].forEach((pp, i) => {
     if (!pp) return;
     const b = BIOMES[ROOM.route[i]];
@@ -41191,10 +41246,11 @@ function draw() {
     g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 - lootHop(GT[i]) + (GT[i] < 0.52 ? 0 : Math.sin(P.t * 4 + i) * 1.5)) | 0);
   }
   for (const p of PK)
-    if (p.a) {
+    if (p.a && !(p.tfal > TRU_F)) {
       const im = lootPic(p),
+        fq = p.tfal > 0 ? p.tfal / TRU_F : 0,
         x = p.x - ox + W / 2,
-        hop = lootHop(time - p.born),
+        hop = p.tfal > 0 ? Math.round((1 - (1 - fq) * (1 - fq)) * 150) : lootHop(time - p.born),
         y = p.y - oy + H / 2 + (p.v ? 0 : Math.sin(P.t * 3 + p.x) * 1.5);
       if (p.t == 'chest' && p.rare) {
         g.save();
@@ -41204,7 +41260,8 @@ function draw() {
         g.restore();
       }
       g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect((x - im.width / 2) | 0, (y + im.height / 2) | 0, im.width, 2);
+      const sw = Math.round(im.width * (1 - 0.6 * fq));
+      g.fillRect((x - sw / 2) | 0, (y + im.height / 2) | 0, sw, 2);
       if (p.t == 'chest' && p.mimic) mimDraw(p, im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
       else g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
