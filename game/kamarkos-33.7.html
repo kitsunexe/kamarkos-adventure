@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 33.5</title>
+<title>Kamarkos' Adventures 33.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3136,7 +3136,26 @@ function perkSave() {
   sfx.win();
   return true;
 }
+ 
+const HELM = { id: null, hit: null };
+function helmDash() {
+  if (!P.it.helm || P.dash <= 0) return;
+  if (HELM.id !== P.dashHit || !HELM.hit) (HELM.id = P.dashHit), (HELM.hit = new Set());
+  const l = Math.hypot(P.dvx, P.dvy) || 1, vx = P.dvx / l, vy = P.dvy / l;
+  for (const e of E) {
+    if (!e.a || e.dy || e.under || e.sum > 0 || HELM.hit.has(e)) continue;
+    const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1;
+    if (d > e.r + 13) continue;
+    HELM.hit.add(e);
+    const a = vx * 0.8 + (dx / d) * 0.4, b = vy * 0.8 + (dy / d) * 0.4, q = HELM_V / (Math.hypot(a, b) || 1);
+    if (GEARFX.fist.length < 6) GEARFX.fist.push({ x: Math.round(P.x + dx * 0.9), y: Math.round(P.y + dy * 0.9), t: 0, h: 1 });
+    hitE(e, 3 + powL(), 'gust', a * q, b * q);
+    snd('wndHit', e.x, e.y, 0.9);
+  }
+}
+const HELM_V = 420;
 function perkDash(dt) {
+  helmDash();
   const L = pl('dashx');
   if (!L || P.dash <= 0) return;
   P.dashHit = P.dashHit || new Set();
@@ -5227,6 +5246,7 @@ function update(dt) {
     }
     i++;
   }
+  ringSee();
  
   const foeDt = foeT(dt) * (1 + 0.15 * (PACT.spd | 0)),
     bossDt = foeT(dt) * (PACT.boss ? 1.25 : 1);
@@ -5265,6 +5285,7 @@ function update(dt) {
         uy = fd[1];
       }
     }
+    if (RING.k > 0.3 && !e.boss && !e.mini && !e.slp && e.mode != 2 && d > 40 && d < 170) [ux, uy] = ringGo(e, j, ux, uy, dx, dy, d);
     let sp = e.sp * e.vr * (e.haste > 0 ? 1.45 : 1) * (e.fz > 0 ? 0 : e.sl > 0 ? 0.5 : 1),
       vx = ux * sp,
       vy = uy * sp;
@@ -9301,6 +9322,28 @@ function buildFlow() {
       FQ[qn++] = j;
     }
   }
+}
+ 
+const RING = { x: 0, y: 0, k: 0, n: 0 };
+function ringSee() {
+  let x = 0, y = 0, n = 0;
+  for (const e of E) {
+    if (!e.a || e.dy > 0 || e.sum > 0 || e.boss) continue;
+    const a = e.x - P.x, b = e.y - P.y, d = Math.hypot(a, b) || 1;
+    if (d < 190) (x += a / d), (y += b / d), n++;
+  }
+  const l = Math.hypot(x, y) || 1;
+ 
+  Object.assign(RING, { x: x / l, y: y / l, n, k: n > 2 ? l / n : 0 });
+}
+function ringGo(e, j, ux, uy, dx, dy, d) {
+ 
+  const c = RING.x * -dy + RING.y * dx, front = -(RING.x * dx + RING.y * dy);
+  if (front < -0.2 || (Math.abs(c) < 0.12 && j % 3 == 0)) return [ux, uy];
+  const s = Math.abs(c) < 0.12 ? (j % 3 == 1 ? 1 : -1) : Math.sign(c), w = 1.5 * RING.k * Math.min(1, (d - 40) / 30),
+    x = ux + dy * s * w, y = uy - dx * s * w, l = Math.hypot(x, y) || 1;
+ 
+  return boxFree(e.x + (x / l) * 14, e.y + e.foot + (y / l) * 14, bodyW(e), 3, e.fly ? 'f' : 'w') ? [x / l, y / l] : [ux, uy];
 }
 function flowDir(e, foot) {
   const tx = Math.floor(e.x / RT),
@@ -17730,10 +17773,11 @@ const BM_SIGN = {
   scale: ['..#..', '#####', '#.#.#', '#.#.#', '.###.'],
 };
 function bmSign(k, x, y, col) {
-  g.fillStyle = '#140c1c';
-  g.fillRect(x - 6, y - 6, 12, 12);
-  g.fillStyle = col;
-  BM_SIGN[k].forEach((r, j) => [...r].forEach((c, i) => c == '#' && g.fillRect(x - 5 + i * 2, y - 5 + j * 2, 2, 2)));
+ 
+  for (const o of [1, 0]) {
+    g.fillStyle = o ? '#0d0a1a' : col;
+    BM_SIGN[k].forEach((r, j) => [...r].forEach((c, i) => c == '#' && g.fillRect(x - 5 + i * 2 - o, y - 5 + j * 2 - o, 2 + o * 2, 2 + o * 2)));
+  }
 }
  
 function bmDrawOver(e, x, by) {
@@ -29125,11 +29169,11 @@ const stopT = () => !!(P.it && P.it.watch && P.wsT > time),
  
 const GEARFX = { wind: [], fist: [], x: 0, y: 0, n: 0 };
 const WIND_PIC = [['wwwwwww....', '......ww...'], ['..wwwwwwww.', 'WWWWW......'], ['WWWWWWW....', '...wwwwww..']].map((m) => ulGross(mk(11, 2, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => z != '.' && r(z == 'w' ? '#d8fbff' : '#8fd0e8', i, j, 1, 1))))));
-let FIST_PIC = null;
-const fistPic = () => FIST_PIC || (FIST_PIC = [
+const FIST_PIC = [];
+const fistPic = (h) => FIST_PIC[h] || (FIST_PIC[h] = [
   ['.....w.....', '.ww..w..ww.', '..wwwwwww..', '...wRRRw...', 'wwwwRRRwwww', '...wRRRw...', '..wwwwwww..', '.ww..w..ww.', '.....w.....'],
   ['ww.......ww', 'w....s....w', '...........', '...........', '.s...R...s.', '...........', '...........', 'w....s....w', 'ww.......ww'],
-].map((m, n) => ulGross(((c) => (n ? c : ol(c)))(mk(11, 9, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => z != '.' && r(z == 'w' ? '#eef2f8' : z == 's' ? '#8a94a8' : '#b03038', i, j, 1, 1))))))));
+].map((m, n) => ulGross(((c) => (n ? c : ol(c)))(mk(11, 9, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => z != '.' && r(z == 'w' ? '#eef2f8' : z == 's' ? '#8a94a8' : h ? '#ffd35c' : '#b03038', i, j, 1, 1))))))));
 function windDraw(ox, oy) {
   const L = GEARFX.wind, dx = P.x - GEARFX.x, dy = P.y - GEARFX.y, d = Math.hypot(dx, dy);
   if (P.it && P.it.boots && P.dsT > 0 && !(P.dash > 0) && d > 5 && d < 40) {
@@ -29155,7 +29199,7 @@ function windDraw(ox, oy) {
 function fistDraw(ox, oy) {
   const L = GEARFX.fist;
   for (let i = L.length - 1; i >= 0; i--) {
-    const q = L[i], u = (q.t += FDT) / 0.34, im = fistPic()[u < 0.55 ? 0 : 1];
+    const q = L[i], u = (q.t += FDT) / 0.34, im = fistPic(q.h | 0)[u < 0.55 ? 0 : 1];
     if (u >= 1) {
       L.splice(i, 1);
       continue;
@@ -32141,14 +32185,12 @@ function drawAfx(e, x, by) {
   e.afx.forEach((a, i) => {
     const A = AFX[a],
       X = x0 + i * 9;
-    g.fillStyle = '#07050e';
-    g.fillRect(X - 1, y - 1, 9, 9);
-    g.fillStyle = mixC(A.c, '#07050e', 0.55);
-    g.fillRect(X, y, 7, 7);
-    g.fillStyle = A.c;
-    A.s.forEach((row, j) => {
-      for (let q = 0; q < 5; q++) if (row[q] == '#') g.fillRect(X + 1 + q, y + 1 + j, 1, 1);
-    });
+    for (const o of [1, 0]) {
+      g.fillStyle = o ? '#0d0a1a' : A.c;
+      A.s.forEach((row, j) => {
+        for (let q = 0; q < 5; q++) if (row[q] == '#') g.fillRect(X + 1 + q - o, y + 1 + j - o, 1 + o * 2, 1 + o * 2);
+      });
+    }
   });
   if (e.shm) {
     const bw = Math.max(16, Math.round(e.w * 0.7));
@@ -42492,6 +42534,7 @@ for (const [k, c, m] of [
   ['i_boots', {b:'#8a5a34',B:'#5c3822',l:'#c08850',w:'#d8fbff',W:'#8fd0e8',y:'#ffd35c'}, ['....bbbb...','....lbbB...','w...lbbB...','.www.lbB...','....ybbB...','ww..lbbB...','..w.lbbBbb.','.ww.lbbbbbb','....lbbbbbb','....BBBBBBB','....BB..BB.']],
   ['i_watch', {g:'#e2b13c',G:'#9a6a1c',h:'#ffe9a0',w:'#f4ead0',k:'#2a2030',r:'#d8343c'}, ['....ggg....','....g.g....','....GGG....','..ggggggg..','.ghwwkwwgG.','.gwwwkwwwG.','.gwwwkwwwG.','.gkwwrrrkG.','.gwwwwwwwG.','.gGwwkwwGG.','..GGGGGGG..']],
   ['i_fist', {s:'#c2cce0',S:'#7c86a0',d:'#4a5068',r:'#b0303a',R:'#6a1a28',w:'#ffffff'}, ['...........','.ss.ss.ss..','swSswSswS..','sSSsSSsSSs.','SSSSSSSSwS.','rrrrrrrrSS.','rRrrRrrRSd.','rrrrrrrrdd.','.RrrrrrRd..','.dSSSSSSd..','.ddddddd...']],
+  ['i_helm', {c:'#e0d0a8',d:'#a89060',g:'#5a6478',G:'#363c4c',h:'#8a94a8',y:'#ffd35c',Y:'#c8902c',k:'#1a0d14'}, ['.cc.....cc.','c..c...c..c','c.ccgggcc.c','cd.chggGc.d','.cdhwgggGd.','..hhgggGG..','..yyyyyyY..','..gkkgkkG..','..ggkgkGG..','...gkgkG...','....g.G....']],
 ]) ICONS[k] = ol(mk(11, 11, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => c[z] && r(c[z], i, j, 1, 1)))));
 const ITEMS = [
   { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6 % Chance: starker Aufstieg'], p: 250 },
@@ -42509,6 +42552,7 @@ const ITEMS = [
   { k: 'boots', ic: 'i_boots', n: ['Wind Boots', 'Windstiefel'], d: ['Faster for 2s after a dash', 'Nach Dash: 2 s schneller'], p: 350 },
   { k: 'watch', ic: 'i_watch', n: ['Pocket Watch', 'Taschenuhr'], d: ['Close dodge: time stops 1s', 'Knapp gerollt: Zeit steht 1 s'], p: 550 },
   { k: 'fist', ic: 'i_fist', n: ['Iron Fist', 'Eisenfaust'], d: ['Wall slams hit twice as hard', 'Wandstöße treffen doppelt'], p: 350 },
+  { k: 'helm', ic: 'i_helm', n: ['Ram Helmet', 'Widderhelm'], d: ['Dash hurls foes away', 'Dash schleudert Gegner weg'], p: 400 },
 ];
  
 for (const [k, c, w] of [['reroll', 120], ['ban', 100], ['hp', 80], ['dmg', 80], ['luck', 80], ['mag', 60], ['dash', 90], ['gold', 50], ['whet', 120], ['band', 100], ['slot', 300, 2]]) {
