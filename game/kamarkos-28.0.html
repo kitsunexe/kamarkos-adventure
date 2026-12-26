@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.8</title>
+<title>Kamarkos' Adventures 28.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2934,11 +2934,58 @@ Object.entries(ICON_SRC).forEach(([k, a]) => {
     }),
   );
 });
+ 
+const icS = (s) => Math.max(1, Math.round((s || 1) * K)) / K;
 function icon(k, x, y, s) {
-  const im = ICONS[k] || ICONS.dice;
-  g.drawImage(im, Math.round(x), Math.round(y), im.width * (s || 1), im.height * (s || 1));
+ 
+  const im = ICONS[k] || ICONS.dice, w = Math.min(13, im.width), h = Math.min(13, im.height), S = s || 1, q = icS((S * w) / im.width);
+  g.drawImage(im, Math.round(x + (w * S - im.width * q) / 2), Math.round(y + (h * S - im.height * q) / 2), im.width * q, im.height * q);
 }
 
+ 
+{
+  const SRC = {
+    ez_wut: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#f0e6d2', v: '#b8a88e', k: '#0d0a1a' }, '..r.....r..', '.ro..r..or.', '.roo.oo.or.', '.royooyoor.', '.rwwwwwwwr.', '..wwwwwww..', '..wkkwkkw..', '..wkkwkkw..', '..vwwkwwv..', '...vwwwv...', '...w.w.w...'],
+    ez_note: [{ y: '#ffe27a', o: '#e89a2a', r: '#d8242c' }, '...yyyyyyy.', '...yooooyy.', '...yyyyyyy.', '...y.....y.', '...y.....y.', '...y.....y.', '.yyy...yyy.', 'yooy..yooy.', 'yooy..yooy.', '.yy....yy..', '...........'],
+    ez_finale: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#ffffff' }, 'r....r....r', '.o...o...o.', '..o..y..o..', '...yywyy...', '...ywwwy...', 'royywwwyyor', '...ywwwy...', '...yywyy...', '..o..y..o..', '.o...o...o.', 'r....r....r'],
+    ez_tur: [{ a: '#5a5478', b: '#8f89b4', c: '#c9c4e6', p: '#c084fc', q: '#f0dcff' }, '...........', '.cc.....cc.', 'cbbpq.cbbpq', 'cbbbp.cbbbp', '.aa.....aa.', '.bb.....bb.', '.aa.....aa.', 'abba...abba', 'a..a...a..a', '...........', '...........'],
+    ez_kette: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#ffffff' }, '...r.......', '.roor......', '.oyyor.....', 'royywo.....', '.oywwyo.r..', '.royyywoor.', '..ro.wwyyo.', '....oywwyor', '....royyyo.', '.....rooor.', '.......r...'],
+    ez_schal: [{ b: '#3a6ae0', c: '#7aa4ff', d: '#2444a0', w: '#ffffff' }, '...........', '..bbbbbbb..', '.bcccccccb.', '.bcwcwcwcb.', '.dbbbbbbbd.', '..dddbbdd..', '....bccb...', '....bwcb...', '....bccb...', '....bwcb...', '....d.d.d..'],
+    ez_ziel: [{ r: '#d84a4a', w: '#f0e6d2', b: '#7aa4ff', s: '#8a5a32' }, '........bb.', '..rrrr.bbb.', '.rwwwwsbb..', 'rwwrrswr...', 'rwrwswrwr..', 'rwrwrwrwr..', 'rwrwwwrwr..', 'rwwrrrwwr..', '.rwwwwwr...', '..rrrrr....', '...........'],
+    ez_wald: [{ g: '#2f9a4a', h: '#6ad66a', r: '#d8343c', p: '#ff8a7a', d: '#8a1a28' }, '.....h.....', '....hgh....', '.rr..g..rr.', 'rppr.g.rrrr', 'rprrrgrrrrr', 'rrrrgggrrrr', '.rrghrhgrr.', '..rrrgrrr..', '...drgrd...', '....dgd....', '.....d.....'],
+    ez_dorn: [{ g: '#2f7a3a', h: '#6ab84a', r: '#e0344a', y: '#ffd24a', w: '#d8f0a0' }, '.....w.....', 'w...ghg...w', 'gg..ghg..gg', 'ghg.ghg.ghg', 'ghhggrgghhg', '.ghhrrrhhg.', '.ghhgrghhg.', '.gghhhhhgg.', '.yrygygyry.', '.gggggggggg'.slice(0, 11), '...........'],
+    ez_hirsch: [{ w: '#ffffff', v: '#c2cce0', h: '#e6dcc0', k: '#0d0a1a', p: '#f0a0a0' }, 'h.h.....h.h', 'h.hh...hh.h', '.hh.....hh.', '..hh...hh..', '...hw.wh...', '.vvwwwwwvv.', '...wkwkw...', '...wwwww...', '....www....', '....vpv....', '.....v.....'],
+    ez_mahl: [{ s: '#8a5a32', t: '#5a3820', o: '#e88a3a', m: '#c2562a', w: '#f0e6d2', g: '#b8b0a0' }, '...w...w...', '....w...w..', '...w...w...', '...........', '..mommom...', '.momoomomm.', 'ssssssssssss'.slice(0, 11), 'sstsssstsss', '.tsssssst..', '..tttttt...', '...........'],
+    ez_beil: [{ a: '#6a6a78', b: '#9a9aa8', c: '#e6e6f0', s: '#8a5a32', t: '#5a3820', r: '#c8242c' }, '...........', '.bbbbbbbb..', 'cbbbbbabbb.', 'cbbbbbbbbb.', 'cbbbbbbbbb.', 'crbbbbbbbst', 'crrbbrbb.st', '.cr.cr...st', '..r......st', '.........tt', '...........'],
+  };
+  for (const k in SRC) {
+    const [pal, ...rows] = SRC[k];
+    ICONS[k] = ol(mk(11, 11, (x, r) => rows.forEach((l, y) => [...l].forEach((c, i) => pal[c] && i < 11 && r(pal[c], i, y, 1, 1)))));
+  }
+}
+const EZ = {
+  kam: { smashFire: 'ez_wut', encore: 'ez_note', ulEnd: 'ez_finale' },
+  qt: { turTwin: 'ez_tur', pk_boom: 'ez_kette' },
+  juno: { blanketMore: 'ez_schal', full: 'ez_ziel' },
+  lux: { blMore: 'ez_wald', pk_thorns: 'ez_dorn', ulEnd: 'ez_hirsch' },
+  brutus: { satDmg: 'ez_mahl', pk_crit: 'ez_beil' },
+};
+ 
+function ezBoth(a, b) {
+  const A = lieBox(a), B = lieBox(b), w = Math.max(A[2] - A[0], 6) + (B[2] - B[0]) - 3, h = Math.max(A[3] - A[1], B[3] - B[1]) + 4;
+  return mk(w, h, (x) => (x.drawImage(a, -A[0], -A[1]), x.drawImage(b, w - B[2], h - B[3])));
+}
+ 
+function ezSign(k, n) {
+  if (!n.crown || n.ic != 'trophy') return;
+  for (const f in EZ[k] || {}) if (n.fx[f]) return void (n.ic = EZ[k][f]);
+  const w = Object.keys(n.fx).filter((f) => f.startsWith('wl_')).map((f) => wIcon(f.slice(3), k)).filter((q) => ICONS[q]);
+  if (w.length == 1) n.ic = w[0];
+  if (w.length < 2) return;
+  const id = 'ez_' + w[0] + '_' + w[1];
+  ICONS[id] = ICONS[id] || ezBoth(ICONS[w[0]], ICONS[w[1]]);
+  n.ic = id;
+}
  
 const WTXT = {
   blade: (L) => [`${Math.round(8 + 3.2 * L)} dmg, every ${(1.25 - 0.07 * L).toFixed(2)}s` + (L >= 8 ? ', full circle' : L >= 5 ? ', a second slash behind' : ''), `${Math.round(8 + 3.2 * L)} Schaden, alle ${(1.25 - 0.07 * L).toFixed(2)}s` + (L >= 8 ? ', voller Kreis' : L >= 5 ? ', zweiter Hieb nach hinten' : '')],
@@ -7112,8 +7159,7 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
         g.fillStyle = pal.runes; G3.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') g.fillRect(X + 4 + i, Y + 4 + j, 1, 1); }); }
       if (false && pal.bones && c === '.' && hs(x, y, 111) < (hs(x >> 2, y >> 2, 67) < 0.3 ? 0.16 : 0.012)) { const sx = X + 2 + Math.floor(hs(x, y, 112) * 9), sy = Y + 4 + Math.floor(hs(x, y, 113) * 8); P(sx, sy, 6, 1, '#d8ccb0'); P(sx - 1, sy - 1, 1, 1, '#d8ccb0'); P(sx + 6, sy + 1, 1, 1, '#d8ccb0'); P(sx + 2, sy + 2, 4, 1, '#c8bca0'); } }
     if (pal.web && FLOORISH_BMD(c)) { 
-      const web = (ox, d) => { g.strokeStyle = pal.web; g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 4 * Math.PI / 2; g.moveTo(ox, Y); g.lineTo(ox + d * Math.cos(a) * 12, Y + Math.sin(a) * 12); }
-        for (const r of [4, 7, 10]) { g.moveTo(ox + d * r, Y); for (let i = 1; i <= 4; i++) { const a = i / 4 * Math.PI / 2; g.lineTo(ox + d * Math.cos(a) * r * (i % 2 ? 0.92 : 1), Y + Math.sin(a) * r * (i % 2 ? 0.92 : 1)); } } g.stroke(); };
+      const web = (ox, d) => { const w = WEB_PIC[Math.floor(hs(x, y, 60) * 3)]; for (let j = 0; j < w.length; j++) for (let i = 0; i < w[j].length; i++) { const q = w[j][i]; if (q != '.') P(d > 0 ? ox + i : ox - 1 - i, Y + j, 1, 1, q == 'x' ? '#0d0a1a' : q == 'r' ? '#d83a44' : pal.web); } };
       if (wall(tile(x, y - 1)) && wall(tile(x - 1, y)) && hs(x, y, 61) < 0.75) web(X, 1);
       else if (wall(tile(x, y - 1)) && wall(tile(x + 1, y)) && hs(x, y, 62) < 0.75) web(X + 16, -1);
       const b = hs(x >> 2, y >> 2, 64) < 0.24 ? hs(x, y, 63) / 1.4 : hs(x, y, 63) * 8;
@@ -7125,6 +7171,12 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
 function bmdVoidMask(g, tile, W, H, palArg) { const PF = typeof palArg === 'function' ? palArg : () => palArg; const wall = c => c === '#' || c === 't', open = (x, y) => !wall(tile(x, y));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!wall(tile(x, y))) continue; let n = false; for (let j = -1; j <= 1 && !n; j++) for (let i = -1; i <= 1; i++) if ((i || j) && open(x + i, y + j)) { n = true; break; }
     if (!n && !(open(x, y + 2) && wall(tile(x, y + 1)))) { g.fillStyle = PF(x, y).void; g.fillRect(x * 16, y * 16, 16, 16); } } }
+ 
+const WEB_PIC = [
+  ['##########.#', '##..#...#...', '#.#.#...#...', '#..##..#....', '#####..#....', '#...#.#.....', '#....##.....', '#..##.#.....', '###....#....', '#...........', '............', '#...........'],
+  ['#########', '##.#..#..', '#.##..#..', '####.#...', '#..##....', '#..###...', '###...#..', '#........', '#........'],
+  ['###########', '##...#...#.', '#.#..#..#..', '#..#.#..#..', '#...##.#...', '######.#...', '#...x.x#...', '#..xxrxx...', '###.xxx....', '#..x...x...', '#..........'],
+];
 function FLOORISH_BMD(c) { return c === '.' || c === ':'; }
  
 const BMD_PARTS = { wall: ['void', 'out', 'top', 'rim', 'face', 'faceHi', 'mortar', 'ore', 'chains', 'ws', 'crystals', 'vein'], floor: ['floor', 'seam', 'checker', 'planks', 'marble', 'fp'], water: ['water', 'liq'], deco: ['web', 'dirt', 'moss', 'puddle', 'shroom', 'blood', 'embers', 'grass', 'runes', 'bones', 'glowshroom'] };
@@ -23639,7 +23691,7 @@ const big2 = (im) => (im._b2 = im._b2 || mk(im.width * 2, im.height * 2, (x) => 
 function fundGet(im, x, y, col) {
   if (!im) return;
   const wait = FUND.reduce((a, f) => Math.max(a, 0.75 - f.t), 0);
-  if (FUND.length < 4) FUND.push({ im: im.width < 14 ? big2(im) : im, x, y: y - 12, t: -Math.max(0, wait), col: col || '#ffe14d', dg: DG });
+  if (FUND.length < 4) FUND.push({ im: im.width < 14 ? big2(im) : im, dbl: im.width < 14, x, y: y - 12, t: -Math.max(0, wait), col: col || '#ffe14d', dg: DG });
 }
 function fundPay(n, x, y) {
   for (let i = 0; i < Math.min(9, n); i++) FCOIN.push({ x: P.x, y: P.y - 6, tx: x + (Math.random() - 0.5) * 18, ty: y, t: -i * 0.05, h: 22 + Math.random() * 18, dg: DG });
@@ -23662,7 +23714,7 @@ function fundDraw(ox, oy) {
     const u = Math.min(1, f.t / 0.28), e = 1 - (1 - u) * (1 - u), o = Math.max(0, (f.t - 1.02) / 0.23),
       x = Math.round(f.x + (P.x - f.x) * e - ox + W / 2),
       y = Math.round(f.y + (P.y - 50 - f.y) * e + o * o * 42 - oy + H / 2 + (u >= 1 && !o ? Math.sin(f.t * 9) * 1.5 : 0)),
-      s = (0.5 + 0.5 * e) * (1 - o * 0.7), w = Math.round(f.im.width * s), h = Math.round(f.im.height * s);
+      s = f.dbl && (0.5 + 0.5 * e) * (1 - o * 0.7) < 0.75 ? 0.5 : 1, w = Math.round(f.im.width * s), h = Math.round(f.im.height * s);
     if (u >= 1 && !o)
       for (let k = 0; k < 8; k++) {
  
@@ -32752,6 +32804,7 @@ function treeOf(k) {
   const B3 = treeUlt(k, N),
     by = {};
   N.forEach((n) => (by[n.id] = n));
+  N.forEach((n) => ezSign(k, n));
   return (TREES[k] = { N, by, B, B2, B3 });
 }
 const trOwn = (k) => {
@@ -33001,11 +33054,11 @@ function drawTree() {
     if (UI.cur) UI.node(n.x, n.y, r - 2, o, can, sx, H_.col);
     else trHex(n.x, n.y, r - 2, o ? mixC(H_.col, '#140f28', 0.72) : can ? '#0b2a20' : UC('#141024'), sx);
     if (sx > 0.5) {
-      const s = n.crown ? 1.7 : n.leaf ? 1.1 : 1.4,
-        im = ICONS[n.ic] || ICONS.dice;
+      const im = ICONS[n.ic] || ICONS.dice,
+        s = icS(im.width > 14 ? 1.5 : n.crown ? 1.8 : n.leaf ? 1 : 1.5);
       g.save();
       if (!o) g.globalAlpha = can ? 1 : 0.62;
-      g.drawImage(im, Math.round(n.x - (im.width * s) / 2), Math.round(n.y - (im.height * s) / 2), Math.round(im.width * s), Math.round(im.height * s));
+      g.drawImage(im, Math.round((n.x - (im.width * s) / 2) * K) / K, Math.round((n.y - (im.height * s) / 2) * K) / K, im.width * s, im.height * s);
       g.restore();
     }
     if (can) {
