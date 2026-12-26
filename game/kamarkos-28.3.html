@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 28.1</title>
+<title>Kamarkos' Adventures 28.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3066,12 +3066,16 @@ function perkHurt() {
       hitE(e, td, 'thorns', ((e.x - P.x) / d) * 180, ((e.y - P.y) / d) * 180);
     }
 }
+ 
+const healTxt = (v) => ({ 0.25: '+¼', 0.5: '+½' })[v] || '+' + v;
+function healGo(v, dy, c, word) {
+  v = healAmt(v);
+  P.hp = Math.min(P.max, P.hp + v);
+  num(P.x, P.y - dy, healTxt(v) + (word ? v > 1 ? _(' hearts', ' Herzen') : _(' heart', ' Herz') : ''), c);
+}
 function perkKill(e) {
   const v = pl('regen');
-  if (v && R() < 0.03 * v) {
-    P.hp = Math.min(P.max, P.hp + 0.5);
-    num(P.x, P.y - 20, '+½', '#ff9aa8');
-  }
+  if (v && R() < 0.03 * v) healGo(0.5, 20, '#ff9aa8');
   const b = pl('boom');
   if (b && R() < 0.12 * b && !e.boss) {
     ringFx(e.x, e.y, 46, '#ff7a2a');
@@ -4219,13 +4223,12 @@ const LUX_ROOT = [
  
 function luxSeed(e) {
   if (CHAR != 'lux' || e.boss || !(e.fz > 0 || e.sl > 0)) return;
-  if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
+  if (BLOOMS.length >= 3 + tk('blMore')) blGone(BLOOMS.shift());
   BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
   ownAdd('lux');
   sfx.bloom(e.x, e.y);
   if (tk('blHeal') && P.hp < P.max && ++P.blN % 12 == 0) {
-    P.hp = Math.min(P.max, P.hp + 0.5);
-    num(P.x, P.y - 20, '+½', '#ff9aa8');
+    healGo(0.5, 20, '#ff9aa8');
   }
 }
  
@@ -4332,6 +4335,10 @@ function luxLashOne(v, ox, oy) {
   }
 }
  
+function blGone(f) {
+  if (tk('blBurst')) evoBurst(f.x, f.y, 8 + 3 * powL(), 'bloom', HK.lux[2]);
+}
+ 
 function luxUpd(dt) {
   luxLash(dt);
  
@@ -4339,7 +4346,7 @@ function luxUpd(dt) {
     const e = E.find((q) => q.a && q.boss && !q.dy && Z.some((z) => z.a && inTiles(q.x, q.y + q.foot, z.x, z.y, Math.max(1, Math.floor(z.r / RT)))));
     if (e) {
       P.lxB = 2.1;
-      if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
+      if (BLOOMS.length >= 3 + tk('blMore')) blGone(BLOOMS.shift());
       BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
       ownAdd('lux');
       sfx.bloom(e.x, e.y);
@@ -4353,7 +4360,7 @@ function luxUpd(dt) {
     if (f.t <= 0) {
       BLOOMS.splice(i, 1);
       spark(f.x, f.y - 5, HK.lux[2], 4);
-      if (tk('blBurst')) evoBurst(f.x, f.y, 8 + 3 * powL(), 'bloom', HK.lux[2]);
+      blGone(f);
       continue;
     }
     if (f.k > 0) continue;
@@ -17347,8 +17354,7 @@ function bmDeath(e) {
   else if (e.k == 'bm_molten') for (const [a, b] of bmSq(e.x, y, 1)) bmHaz(a, b, 'gold', 2.2, e.k);
   else if (e.k == 'bm_iou') bmRing(e, 3, 55, { b: { k: 'aim', t: 0.8, s: 110 } }, R() * 6);
   else if (e.k == 'bm_bat' && q.sip && P.hp > 0) {
-    P.hp = Math.min(P.max, P.hp + 0.5);
-    num(P.x, P.y - 22, '+0,5', '#ff5a7a', true);
+    healGo(0.5, 22, '#ff5a7a');
   } else if (e.k == 'bm_lantern' && q.gem) addGem(e.x, y, Math.ceil(q.gem * 1.5));
   else if (e.k == 'bm_cryo') bmRing(e, 8, 80, { life: 1.1 }, 0.4);
   else if (e.k == 'bm_husk') bmStrike(e, bmSq(e.x, y, 1), 0.6, { col: '#fff36a', boom: 1 });
@@ -25444,7 +25450,7 @@ const ULT_END = {
     const q = tk('ulEnd');
     ultBlast(P.x, P.y + 6, q ? 96 : 64, q ? 1.05 : 0.7, 260);
     P.inv = Math.max(P.inv, tk('ulInv') ? 2 : 0.6);
-    if (P.hp < P.max) (P.hp = Math.min(P.max, P.hp + (q ? 2 : 1))), num(P.x, P.y - 24, q ? _('+2 hearts', '+2 Herzen') : _('+1 heart', '+1 Herz'), '#7dff8a');
+    if (P.hp < P.max) healGo(q ? 2 : 1, 24, '#7dff8a', 1);
   },
   lux: () => 0,
   brutus: () => brutUltEnd(),
@@ -26234,8 +26240,7 @@ function ultFell(e) {
   if (!ULT || !e.dy) return;
   ULT.kl = (ULT.kl | 0) + 1;
   if (ULT.kl == 6 && tk('ulHeal') && P.hp < P.max) {
-    P.hp = Math.min(P.max, P.hp + 1);
-    num(P.x, P.y - 24, _('+1 heart', '+1 Herz'), '#7dff8a');
+    healGo(1, 24, '#7dff8a', 1);
   }
 }
 function ultTwin(U) {
