@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.0</title>
+<title>Kamarkos' Adventures 29.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9275,6 +9275,13 @@ function camFor(rm) {
   return [rx + (lx > hx ? (lx + hx) / 2 : Math.max(lx, Math.min(hx, P.x - rx))), ry + (ly > hy ? (ly + hy) / 2 : Math.max(ly, Math.min(hy, P.y - ry)))];
 }
  
+function bossLuft(ty) {
+  const e = FIGHT && E.find((e) => e.a && (e.boss || e.mini) && !e.dy && !e.under);
+  if (!e) return 0;
+  const Z = ZOOM(), free = e.boss ? 66 : 40, top = (e.y + e.foot + 3 - e.h - ty) * Z + H / 2, me = (P.y + 24 - ty) * Z + H / 2;
+  return Math.max(0, Math.min(free - top, H - 44 - me, 56)) / Z;
+}
+ 
 function enterCell(rm) {
   if (rm.visited) rm.known = true;
   if (!rm.visited) wish('room');
@@ -15458,7 +15465,7 @@ function updateRoom(dt) {
   const [tx, ty] = camFor(z),
     k = Math.min(1, dt * (zT < 0.6 ? 7 : 5));
   CAM.x += (tx - CAM.x) * k;
-  CAM.y += (ty - CAM.y) * k;
+  CAM.y += (ty - bossLuft(ty) - CAM.y) * k;
  
   const hcx = Math.floor(htx / RW0),
     hcy = Math.floor(hty / RH);
@@ -24674,12 +24681,13 @@ function atkTags(ox, oy, top) {
  
       px = P.x - ox + W / 2, py = P.y - oy + H / 2,
       heldDrin = (b) => Math.abs(px - x) < w / 2 + 9 && py + 9 > b - 15 && py - 26 < b,
-      un = (q.un = q.un === undefined ? yh < top + 4 || (heldDrin(yh) && !heldDrin(e.y + e.foot + 24 - oy + H / 2)) : q.un),
+      un = (q.un = q.un === undefined ? yh < top + 4 || (heldDrin(yh) && !heldDrin(e.y + e.foot + 24 - oy + H / 2)) : q.un || yh < top - 2),
       y0 = Math.round(un ? e.y + e.foot + 24 - oy + H / 2 : Math.max(top + 14, yh));
  
     while (q.up === undefined || (q.up < 51 && D.some(([a, b, c]) => Math.abs(a - x) < (b + w) / 2 + 3 && Math.abs(c - (un ? y0 + q.up : y0 - q.up)) < 17))) q.up = q.up === undefined ? 0 : q.up + 17;
     const y = un ? y0 + q.up : y0 - q.up, X = x - W2 / 2, Y = y - 14;
     D.push([x, w, y]);
+    q.over = un ? null : Y;
     const blass = g.globalAlpha;
     if (heldDrin(y)) g.globalAlpha = blass * 0.45;
     g.fillStyle = '#0d0a1a';
@@ -27746,6 +27754,22 @@ function drawRoom(ox, oy) {
   if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
   if (ROOM.portal2) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
   
+}
+ 
+function headsOver(ox, oy) {
+  if (!CUR || !FIGHT) return;
+  const top = Math.min(...CUR.cells.map((c) => c[1])) * RPH, F = FDT;
+  for (const e of E) {
+    if (!e.a || e.dy || e.under || e.sum > 0 || !(e.boss || e.mini) || e.y < top || e.y + e.foot + 3 - e.h >= top) continue;
+    g.save();
+    g.beginPath();
+    g.rect(0, -H, W, Math.round(-oy + H / 2) + top + H);
+    g.clip();
+    FDT = 0;
+    drawEnemy(e, ox, oy);
+    FDT = F;
+    g.restore();
+  }
 }
  
 function drawFocus(ox, oy) {
@@ -41348,6 +41372,7 @@ function draw() {
   drawLuft(ox, oy);
   drawImps(ox, oy);
   drawFocus(ox, oy);
+  headsOver(ox, oy);
   kfShine(ox, oy);
   drawShopTip();
   g.globalCompositeOperation = 'lighter';
@@ -41570,7 +41595,8 @@ function drawHitBy() {
     g.restore();
   }
   if (!e.boss) {
-    const x = Math.round(sx(e.x)), y = Math.round(sy(e.y - (e.hh || e.h || 24) / 2) - (e.elite || e.mini ? 20 : 9) - (HITBY.t > 0.6 ? (HITBY.t - 0.6) * 20 : 0));
+    const x = Math.round(sx(e.x)), y1 = Math.round(sy(e.y - (e.hh || e.h || 24) / 2) - (e.elite || e.mini ? 20 : 9) - (HITBY.t > 0.6 ? (HITBY.t - 0.6) * 20 : 0)),
+      sg = ATAG.find((q) => q.e === e && q.over != null), y = sg ? Math.min(y1, Math.round((sg.over - 2 - H / 2) * Z_ + H / 2) - 7) : y1; 
     if (y > 12) for (const [c, d] of [['#0d0a1a', 1], ['#ff4d4d', 0]]) {
       g.fillStyle = c;
       for (let i = -d; i < 4 + d; i++) g.fillRect(x - (4 - i) - d + 1, y + i, Math.max(1, (4 - i) * 2 - 1 + 2 * d), 1);
