@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 30.6</title>
+<title>Kamarkos' Adventures 31.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2360,6 +2360,17 @@ RP.sloth = { bpm: 60, beat: 12, ch: 'Cm Ab Fm G Cm Ab Fm G Eb Bb Cm Gm Ab Fm G C
     if (i == 0 && lp % 2 == 1) iChoir(b, t, c.map((n) => n + 12), sd * 12, 0.032, 'u');
     if (i == 0 && bar % 8 == 0) iBell(b, t, 55, 5, 0.03);
   } };
+RP.tide = { bpm: 66, beat: 12, ch: 'Dm Dm Am Am F F C C Gm Gm Dm Dm A A Dm Dm',
+  mel: '-:6 74:6  81:9 79:3  76:6 72:6  69:12  -:6 77:6  81:6 84:6  79:12  76:6 -:6  -:6 79:6  82:6 81:6  77:9 76:3  74:12  73:6 76:6  81:6 79:3 76:3  74:12  -:12',
+  f(b, t, i, bar, c, m, sd, lp) {
+ 
+    if (m) (lp % 2 ? iChoir(b, t, [m[0]], m[1] * sd, 0.05, 'u') : iBox(b, t, m[0], 2.6, 0.07));
+    if (i == 0) iBass(b, t, c[0] - 12, sd * 11, 0.09);
+    if (i % 2 == 0) iPiano(b, t, c[[0, 1, 2, 0, 2, 1][i >> 1]] + (i > 5 ? 24 : 12), 1.4, 0.03);
+    if (i == 0 && bar % 4 == 0) iBell(b, t, c[0] + 12, 5, 0.03);
+    if (i == 6 && bar % 2) iAir(b, t, 500, 3, 0.9, 0.03, 0.3);
+    if (i == 0 && bar % 2 == 0 && lp % 2 == 0) iChoir(b, t, c.map((n) => n + 12), sd * 22, 0.025, 'u');
+  } };
 RP.door = { bpm: 54, beat: 12, ch: 'Am Am F F Dm Dm E E Am Am F F Dm E Am Am',
   mel: '76:4 74:2 72:6  -:12  77:4 76:2 72:6  -:12  74:4 72:2 69:6  -:12  71:4 72:2 68:6  -:12  76:4 79:2 81:6  -:6 79:6  77:4 76:2 72:6  -:12  74:6 77:6  76:4 74:2 71:6  69:12  -:12',
   f(b, t, i, bar, c, m, sd, lp) {
@@ -2370,7 +2381,7 @@ RP.door = { bpm: 54, beat: 12, ch: 'Am Am F F Dm Dm E E Am Am F F Dm E Am Am',
   } };
 for (const k in RP) {
   const q = RP[k],
-    v = { pride: 1.8, greed: 1.6, lust: 1.4, envy: 0.95, sloth: 1.4 }[k], 
+    v = { pride: 1.8, greed: 1.6, lust: 1.4, envy: 0.95, sloth: 1.4, tide: 1.3 }[k], 
     C = q.ch.split(' ').map((n) => triad(n, 43)),
     M = melo(q.mel);
   TR['b_' + k] = { v, beat: q.beat, kp: q.k, bpm: q.bpm, bars: (C.length * q.beat) / 16, f: (s, t, b, sd, lp) => q.f(b, t, s % q.beat, (s / q.beat) | 0, C[(s / q.beat) | 0], M[s], sd, lp, M, s) };
@@ -7691,7 +7702,7 @@ function genFloor(fl) {
  
  
   const BI = BIOMES[FEAT.bio] || BIOMES.crypt,
-    reg = MON.filter((m) => m.kind == 'monster' && m.key != 'ch_mimic' && (FEAT.door ? DOOR_FOES.includes(m.key) : (!BI.ring || m.ring == BI.ring) && !DOOR_FOES.includes(m.key))),
+    reg = MON.filter((m) => m.kind == 'monster' && m.key != 'ch_mimic' && (FEAT.door ? DOOR_FOES.includes(m.key) : (BI.ring ? m.ring == BI.ring : m.ring != 'tide') && !DOOR_FOES.includes(m.key))),
     arenaM = MON.filter((m) => m.kind == 'arena'),
     luv = MON.filter((m) => m.kind == 'luvil'),
     natives = FEAT.door ? [] : shuffle(Object.keys(KA_KEY)).filter((k) => k != 'bomb' || fl >= 1),
@@ -7702,7 +7713,7 @@ function genFloor(fl) {
     minis = avPick(mRing.length ? mRing : mAll, 'm', (m) => m.key, 3),
     tier = avPick(BOSS_TIERS[Math.min(3, fl)] || BOSS_TIERS[3], 'b', (i) => BOSSES[i].k, 2),
     fresh = BOSSES.map((b, i) => i).filter((i) => !BOSSES[i].hid && !(P.bkl || []).slice(-12).some((q) => q[0] == BOSSES[i].k)),
-    bi = FEAT.tower ? towerBoss() : FEAT.door ? doorBoss() : fl < 4 ? tier[(R() * tier.length) | 0] : fresh[(R() * fresh.length) | 0],
+    bi = FEAT.tower ? towerBoss() : FEAT.door ? doorBoss() : BI.k == 'tide' && fl < 4 ? TIDE_BOSS : fl < 4 ? tier[(R() * tier.length) | 0] : fresh[(R() * fresh.length) | 0],
     themes = shuffle(BI.th.slice()).slice(0, 2);
   for (let tries = 0; tries < 400; tries++) {
     const want = FEAT.door ? DOOR_WAY.length : FEAT.tower ? 4 : Math.min(18, 8 + Math.min(fl, 4) * 2 + ((R() * 3) | 0)),
@@ -7896,6 +7907,7 @@ function genFloor(fl) {
       const t = rm.type;
       rm.pal =
         t == 'boss' ? pick(BOSS_THEMES) : t == 'shop' ? 'burgsaal' : t == 'fountain' ? pick(['grotte', 'heiligtum', 'marmorhoehle', 'heldenhain']) : t == 'altar' ? pick(['unterwelt', 'purpurfleisch', 'wrathkeep']) : t == 'check' ? pick(['heiligtum', 'ordenshalle', 'tempel']) : t == 'elite' ? pick(['kettenkerker', 'obsidianturm', 'styxtower']) : t == 'mini' ? T2 : (t == 'arena' || t == 'path') && R() < 0.35 ? T2 : T1;
+      if (FEAT.bio == 'tide' && t == 'boss') rm.pal = 'sunkenhall';
       if (FEAT.bio == 'door') rm.pal = BIOMES.door.th[t == 'boss' ? 2 : rooms.indexOf(rm) % 3];
       if (rm.nc > 1) {
         buildBig(rm, F);
@@ -8586,6 +8598,7 @@ function placeRoom(rm) {
   homeFurnish(rm);
   homeMix(rm);
   quietHome(rm);
+  tideHome(rm);
   springGarden(rm);
   isles(rm);
   swClear(rm);
@@ -15668,7 +15681,7 @@ function spawnMon(s, x, y) {
     e.k = B.k;
     e.boss = true;
     e.bi = s.boss;
-    e.mhp = e.hp = (DG.fl >= 4 ? 6000 : B.hp) * (DG.fl >= 4 ? 1.5 + 0.8 * (DG.fl - 3) + 0.15 * (DG.fl - 3) ** 2 : [1, 1.4, 1.9, 2.1][DG.fl]); 
+    e.mhp = e.hp = (DG.fl >= 4 ? 6000 : B.hpT ? B.hpT[DG.fl] : B.hp) * (DG.fl >= 4 ? 1.5 + 0.8 * (DG.fl - 3) + 0.15 * (DG.fl - 3) ** 2 : [1, 1.4, 1.9, 2.1][DG.fl]); 
     e.sp = B.sp;
     e.sc = HZ[e.k] ? 1 : 2;
     e.dm = 1;
@@ -15847,7 +15860,7 @@ function bmCross(x, y, n, dia) {
 }
  
 function bmStrike(e, tiles, t, o) {
-  if (BMS.length > 60) return;
+  if (BMS.length > 60 || (e.boss && (bzIsle(e) || time < (e.q.isle || 0)))) return;
   BMS.push(Object.assign({ tiles, t, t0: t, k: e.k, col: bmCol(e), fx: e.fxs }, o || {}));
 }
 function bmHaz(tx, ty, kind, t, k) {
@@ -17693,7 +17706,10 @@ function bmDrawOver(e, x, by) {
  
 const BMX = {};
  
+ 
+const bzIsle = (e) => BZ.some((z) => z.who == e.k && !z.web && FIGHT && z.c.length > 0.6 * (FIGHT.w - 2) * (FIGHT.h - 2)) && (e.q.isle = time + 0.7);
 function mbPlan(e, c, q, cd, moves) {
+  if (bzIsle(e) || time < (q.isle || 0)) return;
   if (e.cd > 0 || c.d > 300) return;
   e.cd = cd * (e.hp < e.mhp / 2 ? 0.75 : 1) + R() * 0.3;
   const n = q.n++ % moves.length;
@@ -18770,7 +18786,7 @@ function boss3(e, dt, dx, dy, col) {
   if (e.phase != 2) {
     if (e.hp >= e.mhp / 4 || e.mode || e.under || e.hop) return false;
     e.phase = 2;
-    e.b3t = 0.9;
+    e.b3t = 5.6; 
     e.b3n = 0;
     sfx.roar(e.x, e.y, 0.7);
     bossVoice(e, 1.8, 0.8);
@@ -19919,6 +19935,153 @@ function albEchoDraw(ox, oy) {
 }
 const ALB_I = BOSSES.push({ k: 'bm_alb', hp: 9500, sp: 30, hid: 1 }) - 1;
  
+for (const [k, group, name, desc, st, move, atk, col] of [
+  ['taucher', 'humanoid', ['Bell Diver', 'Helmtaucher'], ['Shoots the harpoon into the wall and hauls himself after it.', 'Schießt die Harpune in die Wand und zieht sich an ihr hinterher.'], { hp: 118, atk: 12, def: 10, spd: 12 }, ['Harpoon', 'Harpune'], 'lunge', '#e0b060'],
+  ['krebs', 'animal', ['Hermit Crab', 'Einsiedlerkrebs'], ['Lives in a broken jar. Hit it hard and it stays inside for a while.', 'Wohnt in einem kaputten Krug. Wer ihn fest trifft, sieht ihn eine Weile nicht mehr.'], { hp: 110, atk: 12, def: 10, spd: 14 }, ['Pincers', 'Scheren'], 'slam', '#f08a78'],
+  ['laterne', 'animal', ['Lantern Fish', 'Laternenfisch'], ['The light is pretty. It draws you in, then it bites.', 'Das Licht ist hübsch. Es zieht dich an, dann beißt er zu.'], { hp: 104, atk: 12, def: 10, spd: 14 }, ['Lure', 'Lockruf'], 'lunge', '#a8f0ff'],
+  ['matrose', 'spirit', ['Drowned Sailor', 'Ertrunkener Matrose'], ['Still throws the anchor, although the ship is long gone.', 'Wirft noch immer den Anker, obwohl das Schiff längst fort ist.'], { hp: 128, atk: 12, def: 10, spd: 12 }, ['Anchor', 'Anker'], 'slam', '#98d0c8'],
+  ['muschel', 'animal', ['Giant Clam', 'Riesenmuschel'], ['Only when it opens does it spit pearls, and only then do you get to it.', 'Nur wenn sie aufgeht, spuckt sie Perlen, und nur dann kommst du an sie heran.'], { hp: 96, atk: 12, def: 10, spd: 0 }, ['Pearls', 'Perlen'], 'beam', '#fff0dc'],
+  ['seepferd', 'animal', ['Lancer Seahorse', 'Lanzenseepferd'], ['Lowers the lance and charges twice.', 'Senkt die Lanze und stürmt zweimal los.'], { hp: 100, atk: 12, def: 10, spd: 16 }, ['Joust', 'Lanzenritt'], 'lunge', '#ffb090'],
+])
+  MON.push({ key: 'bm_' + k, kind: 'monster', group, name, desc, ring: 'tide', st, move, fx: {}, atk, float: k == 'seepferd', col, f: MON[0].f, fe: null });
+MON.push({ key: 'bm_koenig', kind: 'boss', group: 'boss', name: ['The Sunken King', 'Der Versunkene König'], desc: ['He went down with his city and stayed on the throne. The sea still does what he says.', 'Er ging mit seiner Stadt unter und blieb auf dem Thron sitzen. Das Meer hört noch immer auf ihn.'], where: null, ring: 'tide', move: ['Trident', 'Dreizack'], fx: {}, st: { hp: 1800, atk: 12, def: 10, spd: 12 }, atk: 'beam', float: false, col: '#62e0cc', f: MON[0].f, fe: null });
+for (const m of MON) if (m.ring == 'tide') MONK[m.key] = m;
+Object.assign(BMB, {
+  bm_taucher(e, dt, c, q) {
+    if (e.cd <= 0 && c.d < 190) {
+      const a = bmAim(e);
+      e.cd = 3.2;
+      bmStrike(e, bbLine(e, a, 12), 0.7, { show: 1 });
+      bmWindDash(e, 0.7, () => {
+ 
+        bmShot(e, a, 260, { r: 4, col: '#e8d8b0' });
+        bmWind(e, 0.3, () => bmDash(e, a, 170, 0.75, () => mbRest(e, 1)));
+      });
+    }
+    return bmKeep(e, c, 50, 110);
+  },
+  bm_krebs(e, dt, c, q) {
+    if (q.hide > 0) {
+      if ((q.hide -= dt) <= 0) bmFan(e, 5, 0.32, 85, { r: 4, col: '#b8fff0' }), (e.cd = 1.6);
+      return BM_STOP;
+    }
+    if (e.cd <= 0) {
+      if (c.d < 40) return (e.cd = 2.2), bmStrike(e, mbSelf(e, 1), 0.55, { boom: 1 }), bmWind(e, 0.55, () => mbRest(e, 0.6)), BM_STOP;
+      if (c.d < 170) return (e.cd = 3), bmWind(e, 0.45, () => bmFan(e, 2, 0.4, 70, { r: 5, col: '#b8fff0', b: { wave: 1 } })), BM_STOP;
+    }
+ 
+    return [-c.uy * c.sp * 0.9 * q.s + c.ux * c.sp * 0.45, c.ux * c.sp * 0.9 * q.s + c.uy * c.sp * 0.45];
+  },
+  bm_laterne(e, dt, c, q) {
+    if (q.lure > 0) {
+      q.lure -= dt;
+      e.st = 1;
+      if (c.d < 150 && c.d > 26) mbPull(e, 34, dt);
+      if (R() < dt * 14) spark(P.x + (e.x - P.x) * R(), P.y + (e.y - P.y) * R(), '#c8f8ff', 1);
+      if (q.lure <= 0) {
+        const a = bmAim(e);
+        bmStrike(e, bbLine(e, a, 6), 0.5, { show: 1 });
+        bmWindDash(e, 0.5, () => bmDash(e, a, 230, 0.42, () => mbRest(e, 1.1)));
+      }
+      return BM_STOP;
+    }
+    if (e.cd <= 0 && c.d < 140) return (e.cd = 3.4), (q.lure = 1), BM_STOP;
+    return bmGo(c);
+  },
+  bm_matrose(e, dt, c, q) {
+    if (e.cd <= 0 && c.d < 170) {
+      e.cd = 3;
+      if (c.d < 38) bmStrike(e, mbSelf(e, 1), 0.6, { boom: 1 });
+      else bmStrike(e, mbHero(1), 1, { boom: 1 });
+      bmWind(e, c.d < 38 ? 0.6 : 1, () => mbRest(e, 0.9));
+    }
+    return bmGo(c, 0.9);
+  },
+  bm_muschel(e, dt, c, q) {
+    q.auf = Math.max(0, (q.auf || 0) - dt);
+    if (e.cd <= 0 && c.d < 230) {
+      e.cd = 3.2;
+      q.auf = 2.2;
+      bmWind(e, 0.6, () => (++q.n % 2 ? bmFan(e, 3, 0.3, 95, { r: 4 }) : bmRing(e, 8, 70, { r: 4 }, R())));
+    }
+    return BM_STOP;
+  },
+  bm_seepferd(e, dt, c, q) {
+    if (e.cd <= 0 && c.d < 180) {
+      e.cd = 3.4;
+      let n = 2;
+      const go = () => {
+        const a = bmAim(e);
+        bmStrike(e, bbLine(e, a, 9), 0.55, { show: 1 });
+        bmWindDash(e, 0.55, () => bmDash(e, a, 225, 0.5, () => (--n ? go() : mbRest(e, 1.1))));
+      };
+      go();
+      return BM_STOP;
+    }
+    return bmKeep(e, c, 60, 120);
+  },
+});
+const tdClosed = (e, d, k) => (spark(e.x + (P.x > e.x ? 9 : -9), e.y, '#e8fff8', 2), d * k);
+BMX.bm_krebs = {
+  hit(e, d) {
+    if (e.q.hide > 0) return tdClosed(e, d, 0.4);
+ 
+    if ((e.q.dose = (e.q.dose || 0) + d) > e.mhp * 0.4 && !e.q.was) (e.q.was = 1), (e.q.hide = 1.5), (e.st = e.mode = 0);
+    return d;
+  },
+};
+BMX.bm_muschel = { hit: (e, d) => (e.q.auf > 0 ? d : tdClosed(e, d, 0.6)) };
+bbBoss('koenig', {
+  col: '#62e0cc',
+  third: ['EBB AND FLOOD', 'EBBE UND FLUT'],
+  cd: 2.6,
+  tick(e, dt, c, q) {
+    if (!(q.flow > 0)) return;
+ 
+    q.flow -= dt;
+    e.st = 1;
+    if (!(P.dash > 0)) moveBox(P, q.fd * 46 * dt, 0, 7, 5, 'h');
+    if (R() < dt * 40) spark(P.x - q.fd * 60 + (R() - 0.5) * 60, P.y + (R() - 0.5) * 90, '#a8f4e8', 1);
+    if ((q.ft = (q.ft || 0) - dt) <= 0) (q.ft = 0.42), bmFan(e, c.ph ? 3 : 2, 0.36, 100, { r: 4 });
+    if (q.flow <= 0) mbRest(e, 1.1);
+    return BM_STOP;
+  },
+  half(e) {
+    bmSay(e, 'RISE FROM THE DEEP', 'STEIGT AUF');
+    e.sp *= 1.2;
+    bmRing(e, 14, 78, { r: 5, col: '#ffb498' });
+    bbCall(e, ['bm_matrose', 'bm_krebs'], 2);
+  },
+  moves: (e, c, q) => [
+ 
+    () => {
+      const a = bmAim(e);
+      for (const d of [-0.36, 0, 0.36]) bmStrike(e, bbLine(e, a + d), 0.9, { beam: 1 });
+      bmWind(e, 0.9, () => {
+        if (!c.ph) return mbRest(e, 1);
+        const b = bmAim(e);
+        for (const d of [-0.18, 0.18]) bmStrike(e, bbLine(e, b + d), 0.75, { beam: 1 });
+        bmWind(e, 0.75, () => mbRest(e, 1));
+      });
+    },
+ 
+    () => (bbChase(e, c.ph ? 5 : 4, 0.42, 0.85, 1), bmWind(e, 0.9, () => mbRest(e, 0.8))),
+    () => (bmSay(e, 'CURRENT', 'STRÖMUNG'), (q.flow = 2), (q.ft = 0.5), (q.fd = P.x > e.x ? -1 : 1)),
+ 
+    () => bmWind(e, 0.35, () => (mbQuake(e, c.ph ? 5 : 4, 0.5, 0.24), mbRest(e, 1.4))),
+  ],
+  walk: (e, c) => bmGo(c, 0.9),
+ 
+  go3(e, c) {
+ 
+    const w = FIGHT.w, h = FIGHT.h, [hx, hy] = bbHero(), s = hx < w / 2, u = hy < h / 2;
+    (c.n & 1 ? [(x, y) => (y < h / 2) == u, (x, y) => (y < h / 2) != u] : [(x) => (x < w / 2) == s, (x) => (x < w / 2) != s]).forEach((f, i) => c.then(i * 1.75 + 0.01, () => c.zone(f, 1.2, 0.3, '#4fd8c8')));
+  },
+});
+ 
+const TIDE_BOSS = BOSSES.push({ k: 'bm_koenig', hp: 1800, hpT: [820, 1800, 3000, 5000], sp: 20, hid: 1 }) - 1;
+Object.assign(B3, { bm_koenig: ['EBB AND FLOOD', 'EBBE UND FLUT'] });
+ 
  
 const MID_T = 7.2, 
   MID_D = 3.2, 
@@ -19931,7 +20094,7 @@ const MID_T = 7.2,
     { n: ['LAST ISLAND', 'LETZTE INSEL'], f: midIsland },
   ],
  
-  MID_OF = { bm_teddy: 2, bm_alb: 1, ka_minotaur: 0, ka_cycking: 3, ka_dragon: 5, ka_lich: 2, nb_candle: 4, nb_hydra: 0, nb_mold: 1, nb_abbot: 3, nb_digger: 2, nb_spider: 1, nb_golem: 5, nb_witch: 4, bm_asmodi: 1, bm_belial: 5, bm_astaroth: 3, bm_beelzebub: 4, bm_diabolus: 2, bm_samael: 0, bm_baal: 3, bm_leviathan: 0, bm_behemoth: 1, bm_mephisto: 5 };
+  MID_OF = { bm_koenig: 0, bm_teddy: 2, bm_alb: 1, ka_minotaur: 0, ka_cycking: 3, ka_dragon: 5, ka_lich: 2, nb_candle: 4, nb_hydra: 0, nb_mold: 1, nb_abbot: 3, nb_digger: 2, nb_spider: 1, nb_golem: 5, nb_witch: 4, bm_asmodi: 1, bm_belial: 5, bm_astaroth: 3, bm_beelzebub: 4, bm_diabolus: 2, bm_samael: 0, bm_baal: 3, bm_leviathan: 0, bm_behemoth: 1, bm_mephisto: 5 };
 const midOf = (e) => MIDS[e.midK != null ? e.midK : midOwn(e)];
  
 function midGo(e, col) {
@@ -22736,7 +22899,8 @@ function prFire(x, y, h, w, i, C) {
 }
 const PR_F = ['#e8501f', '#ffb02a', '#fff6c0'],
   PR_FV = ['#7a3ac8', '#b87aff', '#f4e8ff'],
-  PR_FM = ['#4a68c0', '#9ab8ff', '#f4f8ff'];
+  PR_FM = ['#4a68c0', '#9ab8ff', '#f4f8ff'],
+  PR_FT = ['#1c8c8c', '#5ad8c8', '#e8fff8'];
 const PR_LIVE = {
   brazier: (x, y) => { for (const [i, h, w] of [[-6, 9, 3], [6, 8, 3], [0, 15, 5]]) prFire(x + i, y - 19, h, w, i + 9, PR_F); },
   brazier_violet: (x, y) => { for (const [i, h, w] of [[-6, 9, 3], [6, 8, 3], [0, 15, 5]]) prFire(x + i, y - 19, h, w, i + 9, PR_FV); },
@@ -23136,7 +23300,7 @@ function drawLight3(X, Y, s) {
   if (s.on && !(s.go > 0)) {
     g.fillStyle = 'rgba(0,0,0,.35)', g.fillRect(cx - 36, Y + 14, 74, 6);
     g.drawImage(CHAND_WRECK, cx - 38, Y - 10);
-    prFire(cx - 26, Y + 6, 4, 2, 3, PR_F), prFire(cx + 28, Y + 8, 5, 2, 6, PR_F);
+    prFire(cx - 26, Y + 6, 4, 2, 3, bioOf().k == 'tide' ? PR_FT : PR_F), prFire(cx + 28, Y + 8, 5, 2, 6, bioOf().k == 'tide' ? PR_FT : PR_F);
     return;
   }
   const h = s.go > 0 ? 40 * Math.min(1, s.go / 0.3) : 40,
@@ -23148,7 +23312,7 @@ function drawLight3(X, Y, s) {
   g.globalAlpha = P.y - s.c[1] * RT > -70 && P.y - s.c[1] * RT < 16 && Math.abs(P.x - s.c[0] * RT - 8) < 44 ? 0.5 : 0.95;
   if (!s.on) for (let k = 0; k < 90; k += 5) (g.fillStyle = '#0d0a14'), g.fillRect(cx - 2, y - 26 - k, 4, 5), (g.fillStyle = (k / 5) & 1 ? '#aab0c0' : '#747a8c'), g.fillRect(cx - 1, y - 25 - k, 2, 3);
   g.drawImage(CHAND_PIC, cx - 34 + w, y - 22);
-  [6, 19, 32, 45, 58].forEach((i, k) => prFire(cx - 33 + i + w, y - 17, 6, 2, k + 3, PR_F));
+  [6, 19, 32, 45, 58].forEach((i, k) => prFire(cx - 33 + i + w, y - 17, 6, 2, k + 3, bioOf().k == 'tide' ? PR_FT : PR_F));
   g.restore();
 }
 const WAY_PIC = PMK(26, 26, (d) => {
@@ -23241,11 +23405,11 @@ const torchPic = () =>
 function drawTorch3(X, Y, x, y) {
   const s = x * 7 + y * 3;
   g.drawImage(torchPic(), X + 1, Y - 2);
-  prFire(X + 8, Y + 2, 10, 4, s, bioOf().hid ? PR_FM : PR_F);
+  prFire(X + 8, Y + 2, 10, 4, s, bioOf().hid ? PR_FM : bioOf().k == 'tide' ? PR_FT : PR_F);
   for (let k = 0; k < 2; k++) {
     const q = (P.t * 0.55 + k * 0.5 + bedRnd(x, y, 9)) % 1;
     if (q > 0.7) continue;
-    g.fillStyle = bioOf().hid ? (q < 0.35 ? '#dfe8ff' : '#6a8ad8') : q < 0.35 ? '#ffd35a' : '#e8501f';
+    g.fillStyle = bioOf().k == 'tide' ? (q < 0.35 ? '#c8fff0' : '#3aa89c') : bioOf().hid ? (q < 0.35 ? '#dfe8ff' : '#6a8ad8') : q < 0.35 ? '#ffd35a' : '#e8501f';
     g.fillRect(X + 8 + Math.round(Math.sin(q * 9 + s) * 4), Y - 8 - Math.round(q * 22), 1, 1);
   }
 }
@@ -23476,7 +23640,7 @@ function lvPlates() {
       w = Math.max(n.length * 8 + (p ? p.length * 8 + 10 : 0), 8 * 9) + 40,
       a = Math.min(1, o.t * 6, (3.2 - o.t) * 3),
       x = 6 - Math.round((1 - Math.min(1, o.t * 6)) * 24),
-      y = touch ? lvOben() + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
+      y = touch ? lvOben() + i * 36 : H - 46 - (PRAC ? 56 : FEAT.tower && DG && CUR === DG.start ? 72 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
     g.save();
  
     const V = seeThru('lv' + i, x, y, w, 30);
@@ -27077,6 +27241,19 @@ for (const k in QUIET)
 function mixQ(c, t) {
   return '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
 }
+ 
+function tideHome(rm) {
+  if (FEAT.bio != 'tide' || FEAT.tower || (rm.type != 'altar' && rm.type != 'fountain')) return;
+  if (rm.type == 'fountain') {
+    rm.pal = 'korallenhof';
+    for (const k in rm.fpat) if (rm.fpat[k] == 'moss') rm.fpat[k] = 'sand';
+  }
+  for (const k in rm.props) {
+    const L = HOME_SET.tide[rm.props[k]], [x, y] = k.split(',').map(Number);
+ 
+    if (L) rm.props[k] = L[Math.floor(bedRnd(Math.abs(x - 15), y, 643) * L.length)];
+  }
+}
 function quietHome(rm) {
   if (FEAT.tower || (rm.type != 'shop' && rm.type != 'altar')) return;
   const k = (BIOMES[FEAT.bio] || BIOMES.crypt).k, Q = QUIET[k] && QUIET[k][rm.type];
@@ -28130,7 +28307,7 @@ function drawLights(ox, oy) {
     TS = [],
     CS = [];
   bossRoomTick();
-  const gut = bossGutter(), torch = bossTorch(bioOf().hid ? '130,160,255' : '255,140,60');
+  const gut = bossGutter(), torch = bossTorch(bioOf().hid ? '130,160,255' : bioOf().k == 'tide' ? '90,220,205' : '255,140,60');
   Ls.push([P.x + X0, P.y + Y0 - 4, ROOM.darkA > 0.65 ? 104 : 130]);
   for (const ci of VC)
     for (const T0 of CTOR[ci] || [])
@@ -28444,6 +28621,17 @@ function drawMinimap() {
 const GBT_W = 420, GBT_H = 54, GBT_PIC = {};
  
 const GBT_SKY = {
+  tide(r, h, c) {
+ 
+    for (let i = 0; i < 7; i++) for (let j = 0; j < GBT_H; j += 2) r(c[1], 20 + i * 64 + ((j / 2) | 0), j, 10, 1);
+    for (let i = 0; i < 12; i++) {
+      const x = 8 + i * 35 + ((h(i, 1) * 10) | 0), t = 14 + ((h(i, 2) * 20) | 0), y = GBT_H - t;
+      r(c[1], x, y, 9, t), r(c[2], x + 1, y, 1, t), r(c[2], x + 4, y, 1, t), r(c[0], x + 7, y, 2, t);
+      if (i % 3) r(c[2], x - 2, y - 3, 13, 3), r(c[3], x - 2, y - 3, 13, 1);
+    }
+    for (let i = 0; i < 16; i++) { const x = 150 + ((h(i, 5) * 120) | 0), y = 6 + ((h(i, 6) * 22) | 0); r(c[3], x, y, 4, 2), r(c[3], x + 5, y - 1, 1, 4); }
+    for (let i = 0; i < 14; i++) r(c[4], (h(i, 7) * GBT_W) | 0, (h(i, 8) * GBT_H) | 0, 1, 1);
+  },
   door(r, h, c) {
  
     for (let i = 0; i < 40; i++) r(h(i, 1) > 0.8 ? c[4] : c[2], (h(i, 2) * GBT_W) | 0, (h(i, 3) * 28) | 0, 1, 1);
@@ -34708,7 +34896,7 @@ function besWhere(b) {
     q = BIOMES[h];
   if (h == 'boss') {
     const f = b.k == 'bm_alb' ? 3 : BOSS_TIERS.findIndex((t) => t.some((i) => BOSSES[i].k == b.k));
-    return [b.m.ring == 'door' ? _('Boss behind the door', 'Boss hinter der Tür') : f < 0 ? _('Boss of the deep floors', 'Boss der tiefen Etagen') : _('Boss of floor ', 'Boss der Etage ') + (f + 1), '#ff9a4d'];
+    return [b.m.ring == 'door' ? _('Boss behind the door', 'Boss hinter der Tür') : b.k == 'bm_koenig' ? _('Boss of the Sunken City', 'Boss der Versunkenen Stadt') : f < 0 ? _('Boss of the deep floors', 'Boss der tiefen Etagen') : _('Boss of floor ', 'Boss der Etage ') + (f + 1), '#ff9a4d'];
   }
   if (q) return [tl(q.n), q.col];
   if (b.k == 'ch_mimic') return [_('Hides as a chest', 'Tarnt sich als Truhe'), '#d8d2ea'];
@@ -35607,7 +35795,14 @@ function wallArt(x, X, Y, k, r, pal) {
     O = '#0b0810',
     lit = pal.face[2],
     dk = bmdShade(pal.face[0], 0.55);
-  if (k == 'moonwin') {
+  if (k == 'fishrel') {
+ 
+    P(2, 5, 12, 8, O), P(3, 6, 10, 6, '#4a6a6c'), P(4, 7, 6, 4, '#7c9c94'), P(3, 8, 1, 2, '#7c9c94'), P(10, 8, 1, 2, '#7c9c94'), P(11, 7, 1, 4, '#7c9c94'), P(5, 8, 1, 1, O), P(7, 7, 1, 4, '#5c7c78'), P(4, 7, 5, 1, '#b0c8b4');
+  } else if (k == 'seaweed') {
+ 
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 6 + ((r + i * 3) % 7); j++) P(2 + i * 3 + ((j >> 1) % 2), 1 + j, 2, 1, j % 3 ? '#24502c' : '#5c9c50');
+    if (r % 2) P(6, 12, 3, 2, '#d0605a'), P(7, 11, 1, 1, '#ffc0a4');
+  } else if (k == 'moonwin') {
  
     P(2, 2, 12, 13, '#33283c'), P(3, 3, 10, 11, '#0e1430'), P(3, 9, 10, 5, '#1c2850'), P(r % 2 ? 9 : 4, 4, 3, 3, '#f4f6ff'), P(r % 2 ? 9 : 4, 4, 1, 1, '#c4d2f2'), P(r % 2 ? 5 : 11, 6, 1, 1, '#c4d2f2'), P(7, 3, 2, 11, '#7c6880'), P(3, 8, 10, 1, '#7c6880'), P(1, 14, 14, 1, '#a4909c');
     P(2, 2, 12, 1, '#a4909c');
@@ -36178,6 +36373,122 @@ const AIR = {
   lust: { n: 34, c: ['#ff8ad8', '#d05ac0', '#ffd0f0'], vx: -8, vy: 11, sw: 18, a: 0.65, w: 2 },
   gluttony: { n: 40, c: ['#c8f070', '#8ac83a', '#f0ffb0'], vx: 4, vy: -9, sw: 16, a: 0.65, tw: 1 },
 };
+ 
+Object.assign(BMD_PALS, {
+  korallenhof: { n: 'Korallenhof', base: 'spire', void: '#020a10', out: '#06161c', top: ['#2c5a5e', '#35686a', '#407676', '#569088'], rim: '#a8e0cc', face: ['#33605e', '#3a6a66', '#43756e'], faceHi: '#6aa89a', mortar: '#15302f', floor: ['#27504f', '#2b5654', '#305d5a', '#234947'], seam: '#192e36', water: ['#0c3444', '#145066', '#5ad0d0'], web: null, ws: 'block', wood: '#4a5248', carpet: ['#5c2430', '#8c3c40'] },
+  sunkenhall: { n: 'Versunkene Halle', base: 'spire', void: '#03080f', out: '#08121c', top: ['#4c5662', '#58636e', '#66727a', '#808c8e'], rim: '#dce8d8', face: ['#525e68', '#5b6870', '#66747a'], faceHi: '#93a4a2', mortar: '#1f2a34', floor: ['#3c4854', '#414e5a', '#475560', '#37424e'], seam: '#202c38', water: ['#0c3444', '#145066', '#5ad0d0'], web: null, checker: 1, ws: 'block', wood: '#4a4a48', carpet: ['#1c4a50', '#2c7070'] },
+  tiefe: { n: 'Tiefe Gassen', base: 'spire', void: '#01050a', out: '#050e18', top: ['#1e3a50', '#25455c', '#2e5168', '#3d667c'], rim: '#7cc0d0', face: ['#223f54', '#28485e', '#305268'], faceHi: '#4f8498', mortar: '#0c1c2a', floor: ['#1c3c4a', '#204250', '#254956', '#193643'], seam: '#101f2e', water: ['#082438', '#0e3a54', '#48b0c8'], web: null, dirt: 1, ws: 'block', wood: '#3c4a50', carpet: ['#4a2038', '#7c3450'] },
+});
+BIOMES.tide = { k: 'tide', n: ['The Sunken City', 'Die Versunkene Stadt'], ring: 'tide', th: ['korallenhof', 'sunkenhall', 'tiefe'], liq: ['water'], col: '#4fd8c8', rgb: '79,216,200', dark: 0.24, spring: 1, d: ['Currents and drowned things. A spring', 'Strömungen und Ertrunkene. Eine Quelle'] };
+SWIRL.tide = ['#021418', '#0a3c44', '#1c8c8c', '#4fd8c8', '#ffd0b8'];
+NIGHT.tide = '2,18,28';
+AIR.tide = { n: 40, c: ['#9af0e0', '#c8fff4', '#4fd8c8'], vx: 2, vy: -11, sw: 9, a: 0.55, w: 1 };
+LUFT.tide = { n: 20, vx: 2, vy: -8, sw: 5 };
+WALLART.tide = ['fishrel', 'seaweed', 'fishrel', 'niche', 'seaweed'];
+AIRS.tide = { f: 260, v: 0.05, s: ['bubble', 'drip', 'moan', 'bubble'] };
+TI_OF.tide = ['bug:eis', 'toad'];
+MOSA.tide = ['........', '......bb', '....bb.b', '...b...b', '..b..aab', '..b.aaab', '.b..aaab', '.b.aaccb', '.b.aaccb', '.b..aaab', '..b.aaab', '..b..aab', '...b...b', '....bb.b', '......bb', '........'];
+TOY_OF.tide = ['bell', 'ball'];
+TOY_COL.tide = ['#124048', '#2c8c8c', '#62c4b4', '#d8fff4'];
+ENV_OF.tide = 'belt';
+ENV_COL.tide = '#4fd8c8';
+TRK_SKIN.tide = [['#0e3440', '#1a5a64', '#2c8c8c', '#62c4b4', '#c8f4e4'], PR_GOLD, 0, (r) => { r('#e8786a', 5, 3, 3, 2), r('#ffb498', 5, 3, 1, 1), r('#e8786a', 20, 16, 4, 2), r('#ffb498', 21, 15, 1, 1), r('#f6f2ec', 13, 12, 2, 2); }];
+QUIET.tide = { ...QUIET.crypt, cloth: ['#0e3440', '#1a5a64', '#62c4b4'], shop: { ...QUIET.crypt.shop, p: 'sunkenhall', w: ['shelf', 'seaurn', 'coral', 'netsack'], c: ['seaurn', 'netsack'], l: 'jellylamp' }, altar: { ...QUIET.crypt.altar, p: 'tiefe' } };
+const TD_ST = {};
+for (const m of ['', '_gold', '_marble', '_bronze', '_obsidian', '_jade', '_crimson']) for (const [a, b] of [['', 'seahead'], ['_knight', 'seapillar'], ['_demon', 'coral'], ['_broken', 'seahead']]) TD_ST['statue' + a + m] = [b];
+HOME_SET.tide = {
+  ...TD_ST, banner: ['kelp'], banner_blue: ['kelp'], banner_green: ['kelp'], banner_purple: ['kelp'], bookpile: ['seaurn'], helmet: ['bigshell'], shield: ['bigshell'], throne: ['seahead'], glutton: ['seahead'], sword: ['anchor'], axe: ['anchor'],
+  tombstone: ['seapillar', 'anchor', 'wreck'], coffin: ['wreck'], sunflower: ['coral', 'kelp'], mushrooms: ['coral', 'jellylamp'], cactus: ['coral'], rocks: ['coral', 'bigshell'], rock: ['bigshell', 'coral'], stalagmite: ['seapillar', 'coral'],
+  crystal: ['jellylamp'], redcrystal: ['coral'], cauldron: ['bigshell'], candles: ['jellylamp'], candelabra: ['jellylamp'], brazier: ['jellylamp'], brazier_violet: ['jellylamp'], violetfire: ['jellylamp'], cauldron_violet: ['jellylamp'], lantern: ['jellylamp'], anvil: ['anchor'], rack: ['anchor'], cart: ['wreck'], gems: ['bigshell'], rubble: ['seahead'],
+  butcherblock: ['wreck'], meathooks: ['kelp'], table_feast: ['wreck'], bed: ['wreck'], table: ['wreck'],
+  barrel: ['seaurn', 'netsack'], barrels: ['netsack'], crate: ['netsack'], crates: ['netsack', 'seaurn'], urn: ['seaurn'], pot: ['seaurn'], pots: ['seaurn', 'netsack'], sacks: ['netsack'], jar: ['seaurn'], skulls: ['seaurn'], bones: ['netsack', 'bones'],
+};
+ISLE_KIT.tide = [['seapillar', 'coral', 'carpet'], ['wreck', 'netsack', 'planks'], ['seahead', 'jellylamp', 'marble']];
+MIX_SET.tide = [['coral', 'seapillar', 'seahead', 'anchor', 'bigshell', 'kelp'], ['seaurn', 'netsack']];
+Object.assign(BREAK, { seaurn: 1, netsack: 1 });
+Object.assign(PROP_LIGHT, { jellylamp: [60, '110,230,220'] });
+const TD_K = ['#6e2430', '#a03c44', '#d0605a', '#ee8c78', '#ffc0a4'],
+  TD_S = ['#22343c', '#3a5258', '#567274', '#7c9890', '#b0c8b4'],
+  TD_G = ['#16321f', '#24502c', '#3a7440', '#5c9c50', '#94c46c'],
+  TD_M = ['#5c4a54', '#8c7480', '#bca4a4', '#e0ccc0', '#fff4e4'],
+  TD_W = ['#241c1c', '#3e3430', '#5c4e42', '#7a6a54', '#a09070'],
+  TD_E = ['#1c242c', '#34424a', '#52646a', '#788c8c', '#a8bcb4'],
+  TD_J = ['#1a4c60', '#2c8494', '#5cc8c8', '#a8f4e8', '#ffffff'],
+ 
+  tdBew = (d, L) => { for (const [x, y] of L) d.r('#e0ccc0', x, y, 2, 2), d.r('#5c4a54', x, y + 1, 1, 1); };
+Object.assign(PR_ART, {
+ 
+  coral: [34, 32, (d, v) => {
+    const A = (x, y, x1, y1, w) => { const n = Math.max(Math.abs(x1 - x), Math.abs(y1 - y)); for (let i = 0; i <= n; i++) d.V(Math.round(x + ((x1 - x) * i) / n - w / 2), Math.round(y + ((y1 - y) * i) / n), w, 2, C, 0.3); }, C = v == 1 ? ['#4a1c50', '#743480', '#a458ac', '#cc88d0', '#f0c0f0'] : v == 2 ? ['#6a4418', '#9c6c24', '#cc983c', '#ecc468', '#fff0b0'] : TD_K;
+    d.B(17, 29, 11, 3, TD_S), A(17, 30, 17, 14, 5), A(17, 22, 7, 13, 4), A(7, 13, 5, 5, 3), A(17, 18, 26, 10, 4), A(26, 10, 28, 3, 3), A(17, 14, 14, 3, 3), A(11, 17, 2, 16, 3), A(22, 14, 31, 16, 3), A(16, 9, 21, 4, 3);
+    for (const [x, y] of [[4, 4], [27, 2], [13, 2], [1, 15], [30, 15], [20, 3]]) d.r(C[4], x, y, 3, 2);
+    for (const [x, y] of [[16, 25], [18, 19], [9, 14], [24, 12], [15, 12]]) d.r(C[1], x, y, 1, 1), d.r(C[4], x + 2, y - 1, 1, 1);
+  }, 3],
+ 
+  kelp: [24, 40, (d) => {
+    d.B(12, 38, 9, 2.4, TD_S);
+    for (const [x, h, s] of [[4, 24, 0], [10, 36, 2], [16, 30, 4], [20, 18, 1]]) for (let j = 0; j < h; j++) { const X = Math.round(x + Math.sin((j + s * 3) / 5) * 2); d.V(X, 37 - j, 3, 1, TD_G, j / h - 0.4); if (j % 6 == 3) d.r(TD_G[3], X + (j % 12 == 3 ? 3 : -2), 36 - j, 2, 2), d.r(TD_G[1], X + (j % 12 == 3 ? 3 : -2), 38 - j, 2, 1); }
+  }],
+ 
+  anchor: [32, 36, (d) => {
+    d.B(16, 33, 14, 3, TD_S, -0.4), d.V(14, 7, 4, 25, TD_E), d.V(7, 10, 18, 3, TD_E, 0.5);
+    for (const [x, y, w] of [[12, 1, 8], [11, 2, 3], [18, 2, 3], [11, 4, 3], [18, 4, 3], [12, 6, 8]]) d.V(x, y, w, 2, TD_E, 0.4);
+    for (let i = 0; i < 12; i++) { const y = Math.round(31 - ((12 - i) / 12) ** 2 * 0 - ((12 - i) ** 2) / 13); d.V(3 + i, 20 + Math.round(i ** 0.8 * 1.6), 3, 5, TD_E, 0.2), d.V(26 - i, 20 + Math.round(i ** 0.8 * 1.6), 3, 5, TD_E, -0.4); }
+    d.V(1, 18, 6, 4, TD_E, 0.8), d.V(25, 18, 6, 4, TD_E, 0), tdBew(d, [[14, 14], [8, 25], [22, 27], [16, 20]]);
+    for (let j = 0; j < 9; j++) d.r(j % 2 ? TD_G[3] : TD_G[1], 22 + (j >> 2), 12 + j, 1, 2);
+  }],
+  bigshell: [32, 24, (d) => {
+    d.B(16, 21, 14, 3, TD_S, -0.4), d.B(16, 14, 14, 11, TD_M, 0.2);
+    for (const x of [6, 11, 16, 21, 26]) for (let j = 0; j < 13; j++) d.r(TD_M[1], Math.round(16 + ((x - 16) * (j + 4)) / 16), 20 - 13 + (13 - j) - 6 + j * 0 + 4, 1, 1);
+    for (let i = 0; i < 5; i++) for (let j = 4; j < 20; j++) { const x = Math.round(16 + (i - 2) * 2.6 * ((20 - j) / 9)); d.r(j < 7 ? TD_M[3] : TD_M[1], x, j, 1, 1); }
+    d.V(11, 19, 10, 4, TD_M, 0.5), d.r(TD_K[3], 5, 12, 3, 2), d.r(TD_K[4], 5, 12, 1, 1), d.r(TD_G[2], 23, 8, 4, 2);
+  }],
+ 
+  wreck: [44, 34, (d) => {
+    d.B(22, 31, 21, 3, TD_S, -0.5);
+    for (let j = 0; j < 6; j++) { const x0 = 3 + j, w = 37 - j * 3; d.V(x0, 11 + j * 3, w, 3, TD_W, (j % 2 ? -0.3 : 0.5)), d.r(TD_W[0], x0, 13 + j * 3, w, 1); }
+    d.V(38, 3, 3, 12, TD_W, 0.4), d.V(1, 9, 38, 3, TD_W, 1), d.V(12, 0, 3, 11, TD_W), d.r(TD_W[0], 17, 17, 7, 6), d.r('#0a1418', 18, 18, 5, 4), d.r('#9af0e0', 19, 19, 1, 1), d.r('#9af0e0', 21, 19, 1, 1);
+    d.r(TD_W[0], 28, 14, 1, 9), d.r(TD_W[0], 9, 14, 1, 5), tdBew(d, [[6, 14], [26, 24], [32, 12], [14, 25]]);
+    for (const [x, h] of [[4, 6], [15, 5], [30, 8], [35, 5]]) for (let j = 0; j < h; j++) d.r(j % 3 ? TD_G[2] : TD_G[3], x + ((j >> 1) % 2), 12 + j, 2, 1);
+  }],
+ 
+  seapillar: [26, 42, (d, v) => {
+    d.V(3, 36, 20, 6, TD_S, 0.2), d.V(6, v ? 12 : 6, 14, v ? 25 : 31, TD_S, 0.3);
+    for (const x of [9, 13, 17]) d.r(TD_S[1], x, v ? 14 : 8, 1, v ? 22 : 28), d.r(TD_S[4], x - 1, v ? 14 : 8, 1, v ? 21 : 27);
+    if (v) for (const [x, y, w] of [[6, 10, 5], [7, 8, 3], [15, 11, 5]]) d.V(x, y, w, 3, TD_S, 0.6);
+    else d.V(2, 1, 22, 5, TD_S, 0.7), d.V(4, 6, 18, 2, TD_S, -0.4), d.r(TD_S[4], 5, 2, 3, 2), d.r(TD_S[4], 18, 2, 3, 2);
+    for (let j = 0; j < 17; j++) d.r(j % 4 ? TD_G[2] : TD_G[3], 6 + Math.round(Math.sin(j / 3) * 2 + j * 0.6), 34 - j, 2, 1);
+    d.r(TD_K[2], 16, 32, 5, 4), d.r(TD_K[4], 17, 31, 1, 2), d.r(TD_K[3], 19, 30, 1, 3), tdBew(d, [[8, 24], [15, 16]]);
+  }, 2],
+ 
+  seahead: [34, 32, (d) => {
+    d.B(17, 30, 16, 2.6, TD_S, -0.5), d.B(17, 16, 13, 14, TD_S, 0.4), d.V(7, 18, 20, 11, TD_S, 0.1);
+    d.V(5, 5, 24, 4, TD_S, 0.9), d.r(TD_S[0], 5, 9, 24, 1);
+    for (const x of [7, 12, 17, 22]) d.V(x, 1, 4, 5, TD_S, 0.6);
+    d.r(TD_S[0], 9, 14, 6, 4), d.r(TD_S[0], 20, 14, 6, 4), d.r(TD_S[2], 10, 16, 4, 2), d.r(TD_S[2], 21, 16, 4, 2), d.V(16, 15, 3, 8, TD_S, 1), d.r(TD_S[0], 16, 23, 4, 1), d.r(TD_S[0], 12, 26, 11, 1), d.r(TD_S[4], 13, 27, 8, 1);
+    for (let j = 0; j < 12; j++) d.r(j % 3 ? TD_G[2] : TD_G[3], 27 - (j >> 2), 6 + j, 2, 1);
+    d.r(TD_S[0], 10, 9, 1, 5), d.r(TD_S[0], 9, 11, 1, 2), d.r(TD_K[3], 5, 24, 4, 3), d.r(TD_K[4], 6, 23, 1, 2), d.r(TD_K[1], 8, 25, 1, 2);
+  }],
+  seaurn: [20, 24, (d) => {
+    const A = ['#4a2418', '#74402a', '#a0623e', '#c88c5c', '#ecc08c'];
+    d.B(10, 14, 9, 9, A, 0.1), d.V(6, 2, 8, 6, A, 0.2), d.V(4, 1, 12, 2, A, 0.8), d.V(6, 21, 8, 3, A, -0.4), d.r(A[0], 2, 12, 16, 1), d.r(A[4], 2, 14, 14, 1);
+    for (let i = 0; i < 5; i++) d.r(A[0], 3 + i * 3, 16 + (i % 2), 2, 1);
+    d.V(1, 5, 2, 6, A), d.V(17, 5, 2, 6, A, -0.5), tdBew(d, [[12, 8], [5, 18]]), d.r(TD_G[2], 13, 17, 2, 5);
+  }],
+ 
+  netsack: [28, 26, (d) => {
+    d.B(14, 16, 13, 10, TD_G, -0.4), d.V(10, 2, 8, 6, TD_G, 0.2);
+    for (let y = 7; y < 26; y++) for (let x = 1; x < 27; x++) if (((x + y) % 5 == 0 || (x - y + 40) % 5 == 0) && ((x - 14) / 12.4) ** 2 + ((y - 16) / 9.4) ** 2 < 1) d.r(TD_W[4], x, y, 1, 1);
+    d.r(TD_W[3], 9, 6, 10, 2), d.r(TD_K[3], 7, 14, 4, 3), d.r('#ffffff', 8, 14, 1, 1), d.r('#90a8b8', 15, 18, 6, 3), d.r('#dce8e8', 15, 18, 6, 1), d.r('#0d0a14', 16, 19, 1, 1);
+  }],
+ 
+  jellylamp: [22, 38, (d) => {
+    d.V(5, 34, 12, 4, TD_S, 0.3), d.V(9, 20, 4, 15, TD_S, 0.4), d.V(4, 19, 14, 2, TD_S, 0.7);
+    d.B(11, 10, 9.6, 9.6, ['#0e3440', '#164a58', '#1e5c6a', '#246c78', '#2c7c86'], 0), d.B(11, 8, 6, 4.6, TD_J, 0.8);
+    for (const x of [6, 9, 12, 15]) for (let j = 0; j < 6; j++) d.r(TD_J[j < 3 ? 3 : 2], x + ((j + x) % 3 == 0 ? 1 : 0), 12 + j, 1, 1);
+    d.r('#ffffff', 5, 4, 2, 3), d.r('#ffffff', 8, 6, 3, 2), d.V(7, 0, 8, 2, TD_S, 0.7);
+  }, 1],
+});
  
  
 Object.assign(BMD_PALS, {
@@ -36858,7 +37169,7 @@ for (const k in HZ) if (!HZ[k].s && (HZ[k].o || 1) < 3) HZ[k].o = HZ[k].hh > 35 
 function hzData(k) {
   let d = HZ_D.get(k);
   if (d) return d;
-  if (HZ[k].im ? !HTT_OK : !HZ_OK) return null;
+  if (HZ[k].im == 2 ? !TDB_OK : HZ[k].im ? !HTT_OK : !HZ_OK) return null;
   const T = HZ[k];
   d = { L: [], hw: 0, top: 0 };
   for (const [n, sx, sy, w, h, x, y, gx, gy] of T.L) {
@@ -36866,7 +37177,7 @@ function hzData(k) {
     c.width = w;
     c.height = h;
     const g2 = c.getContext('2d', { willReadFrequently: true });
-    g2.drawImage(T.im ? HTT_IMG : HZ_IMG, sx, sy, w, h, 0, 0, w, h);
+    g2.drawImage(T.im == 2 ? TDB_IMG : T.im ? HTT_IMG : HZ_IMG, sx, sy, w, h, 0, 0, w, h);
     const a = new Uint32Array(g2.getImageData(0, 0, w, h).data.buffer);
     for (let i = 0; i < a.length; i++) a[i] = a[i] >>> 24 > 127 ? (a[i] | 0xff000000) >>> 0 : 0;
     d.L.push({ n, w, h, x, y, a, gx, gy, pair: x + w === -x && !/^(leib|waffe|hand|hand2|deko)$/.test(n) });
@@ -37224,6 +37535,16 @@ function tedFrame(k, s, f, pad) {
   return c;
 }
  
+ 
+const TDB_IMG = new Image();
+let TDB_OK = false;
+TDB_IMG.onload = () => (TDB_OK = true);
+TDB_IMG.src = 'data:image/png;base64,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';
+const TDB = {"bm_koenig":{"L":[["leib",0,0,44,68,-21,-68],["waffe",45,0,20,71,-30,-72,-20,-23],["hand",66,0,17,14,-24,-32]],"h":-38,"b":-5,"n":1,"a":[[-7,-54],[-6,-54],[6,-54],[7,-54]],"d":[[-7,-53],[-6,-53],[6,-53],[7,-53]],"f":"#dcc070","w":46,"bw":46,"hh":70,"u":44,"o":3,"s":1,"im":2},"bm_taucher":{"L":[["leib",84,0,16,30,-7,-30],["deko",101,0,7,10,3,-37],["waffe",109,0,5,30,-12,-32,-9,-13],["hand",115,0,7,6,-11,-17]],"h":-18,"b":-5,"n":0,"a":[[-3,-25],[-2,-25]],"d":[[-4,-24],[-3,-24],[-2,-23],[0,-23]],"f":"#1a5a64","w":18,"bw":18,"hh":32,"u":16,"o":1,"s":1,"im":2},"bm_krebs":{"L":[["leib",123,0,25,31,-12,-30],["hand",149,0,12,13,-15,-20]],"h":-13,"b":-3,"n":1,"a":[],"d":[],"f":"#2a1c24","w":27,"bw":27,"hh":33,"u":24,"o":1,"s":1,"im":2},"bm_laterne":{"L":[["leib",162,0,23,27,-10,-27],["waffe",186,0,16,11,-14,-34]],"h":-13,"b":-4,"n":1,"a":[[-9,-14],[-6,-14],[-3,-14],[0,-14],[3,-14]],"d":[[-9,-13],[-8,-13],[-6,-13],[-3,-13],[-2,-13],[0,-13],[3,-13],[4,-13]],"f":"#20385c","w":25,"bw":25,"hh":29,"u":25,"o":1,"s":1,"im":2},"bm_matrose":{"L":[["leib",203,0,16,30,-7,-30],["waffe",220,0,15,33,-16,-32,-9,-13],["hand",236,0,7,6,-11,-17]],"h":-18,"b":-5,"n":0,"a":[[-5,-24],[-4,-24],[-3,-24],[-1,-24],[0,-24],[1,-24],[-5,-23],[-4,-23],[-3,-23],[-1,-23],[0,-23],[1,-23]],"d":[[-5,-22],[-4,-22],[-3,-22],[-1,-22],[0,-22],[1,-22]],"f":"#7ca4a8","w":18,"bw":18,"hh":32,"u":16,"o":1,"s":1,"im":2},"bm_muschel":{"L":[["leib",244,0,25,30,-12,-30]],"h":-18,"b":-5,"n":0,"a":[[-7,-15],[-6,-15],[6,-15],[7,-15]],"d":[[-7,-14],[-6,-14],[6,-14],[7,-14]],"f":"#5c1c3c","w":27,"bw":27,"hh":32,"u":25,"o":1,"s":1,"im":2},"bm_seepferd":{"L":[["schwanz",270,0,10,13,-3,-12],["leib",281,0,21,28,-11,-33],["waffe",303,0,5,36,-11,-38,-8,-14],["hand",309,0,7,4,-9,-16]],"h":-21,"b":-10,"n":0,"a":[],"d":[],"f":"#2a1c24","w":23,"bw":23,"hh":30,"u":17,"o":1,"s":1,"im":2}};
+for (const k in TDB) HZ[k] = TDB[k];
+MX_T.bm_krebs = MX_T.bm_muschel = 'blob';
+MX_T.bm_seepferd = 'robe';
+MX_T.bm_koenig = 'heavy';
 MX_T.bm_alb = 'heavy';
 HZ.bm_alb = { L: [], h: -40, b: -10, n: 1, a: [], f: '#4a1022', w: 50, hh: 72, u: 48, o: 3, im: 1 };
 const ALB_EYE = { kam: '5a0c16 120a10 f8ece4 2c0810', qt: 'fff3b8 ffe9a0 ffffff', juno: 'fff6e0 fffaf0', lux: '2a2416 ffffff a08c2e', brutus: 'fbf6e8 ffc433' },
@@ -41595,7 +41916,7 @@ const BFACE = {};
  
 const BFOFF = {
   ka_minotaur: [5, 7], ka_cycking: [3, 5], ka_dragon: [1, 12], ka_lich: [7, 10], nb_mold: [0, 6], nb_abbot: [0, 3], nb_digger: [2, 12], nb_spider: [0, 12], nb_golem: [1, 10], nb_witch: [6, 6],
-  bm_asmodi: [3, 13], bm_astaroth: [7, 8], bm_belial: [5, 5], bm_diabolus: [2, 18], bm_samael: [0, 5], bm_baal: [3, 12], bm_beelzebub: [2, 5], bm_behemoth: [-6, 36], bm_mephisto: [2, 17], bm_leviathan: [1, 8], bm_teddy: [0, 3], bm_alb: [1, 12],
+  bm_asmodi: [3, 13], bm_astaroth: [7, 8], bm_belial: [5, 5], bm_diabolus: [2, 18], bm_samael: [0, 5], bm_baal: [3, 12], bm_beelzebub: [2, 5], bm_behemoth: [-6, 36], bm_mephisto: [2, 17], bm_leviathan: [1, 8], bm_teddy: [0, 3], bm_koenig: [2, 12], bm_alb: [1, 12],
   foreman: [4, 3], seraph: [0, 6], magma: [1, 8], doorman: [4, 9], gargoyle: [0, 6], hierophant: [6, 4], suet: [5, 6], gristle: [4, 6], taster: [3, 5], bm_rufer: [3, 4], bm_portraet: [5, 2], bm_gneis: [5, 3],
   bm_leitbulle: [0, 14], bm_wanst: [5, 6], bm_neidhart: [5, 4], bm_sargwaechter: [6, 5], bm_graefin: [4, 3], bm_maschine: [0, 14], bm_schwester: [4, 5], bm_tuersteher: [5, 5], bm_nimrod: [4, 3], bm_einnehmer: [2, 5],
 };
@@ -44999,6 +45320,15 @@ Object.assign(BKP_C, { a: '#a88a76', A: '#eedcc4', e: '#6070a0', E: '#c4d2f2' })
  
 BKP.bm_teddy = ['................', '...AAAA.........', '..AaaaaA........', '.AaiiiiaA.......', '.AaiiiiaA..EEE..', '.AaiiiiaA.EeeeE.', '.aaiiiiaa.EkekE.', '.aaaiiaaa.EeeeE.', '..aaaaaa..EkekE.', '..zaazaaz..EEE..', '.zzzzzzzz.......'];
 SD.v_bm_teddy = [['s', 92, 58, 0.4, 0.3], ['n', 300, 120, 0.3, 0.22, 0.02, 0.01, 0.2, 'lowpass'], ['w', 330, 294, 0.5, 0.05, 0.25, 0.06, 0.4]];
+ 
+BOSS_HALL.bm_koenig = { f: 'marble', a: 'sand', p: ['seahead', 'jellylamp', 'coral', 'seapillar'] };
+BOSS_TITLE.bm_koenig = ['Lord of the Drowned Streets', 'Herr der ertrunkenen Straßen'];
+BOSS_TIP.bm_koenig = ['Between the prongs of the trident it is safe. When he calls the current, dash against it.', 'Zwischen den Zacken des Dreizacks ist es sicher. Ruft er die Strömung, rolle gegen sie an.'];
+BOSS_SAY.bm_koenig = [['You breathe. How rude.', 'Du atmest. Wie unhöflich.'], ['Everything sinks in the end.', 'Am Ende sinkt alles.']];
+KBD.bm_koenig = ['#62e0cc', '.....#.....|#...###...#|##..###..##|##..###..##|.#...#...#.|.##..#..##.|..#######..|.....#.....|....###....|.....#.....|.....#.....'];
+ 
+BKP.bm_koenig = ['................', '..o....O....R...', '..o...oO...R.R..', '.oOo..oO...RrR..', '.oOo.oOOo..Rr...', '.oOOooOOoo.rRr..', '.oOOoOOOoorrRr..', '.oOWOOoWOorRWr..', '.qooooooooxrrx..', '..qqqqqqqqxxx...', '................'];
+SD.v_bm_koenig = [['s', 70, 44, 0.6, 0.32], ['n', 220, 90, 0.5, 0.26, 0.02, 0.01, 0.3, 'lowpass'], ['w', 220, 165, 0.6, 0.05, 0.2, 0.08, 0.5]];
  
  
 BOSS_HALL.bm_alb = BOSS_HALL.ka_lich;
