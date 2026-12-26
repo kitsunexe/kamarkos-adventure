@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 26.2</title>
+<title>Kamarkos' Adventures 26.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3500,13 +3500,20 @@ function updateSpawns(dt) {
   }
 }
  
+ 
+const wordNear = (n, x, v) => Math.abs(n.x - x) < Math.max(24, (n.v.length + v.length) * 4 + 4);
 function num(x, y, v, col, big) {
   if (!opt.num) return;
   if (typeof v == 'string') {
  
-    for (const n of NUM) if (n.a && n.v === v && Math.abs(n.x - x) < 50 && Math.abs(n.y - y) < 50) return void ((n.t = Math.max(n.t, 0.45)), (n.y = Math.max(n.y, y - 12)));
-    for (let i = 0; i < 4; i++) {
-      const o = NUM.find((n) => n.a && typeof n.v == 'string' && Math.abs(n.x - x) < 60 && Math.abs(n.y - y) < (n.b || big ? 14 : 9));
+    for (const n of NUM) if (n.a && n.v === v && Math.abs(n.x - x) < 50 && Math.abs(n.y - y) < 50) {
+ 
+      const to = Math.max(n.y, y - 12);
+      if (!NUM.some((o) => o.a && o !== n && typeof o.v == 'string' && wordNear(o, n.x, v) && o.y > n.y - 10 && o.y < to + 10)) n.y = to;
+      return void (n.t = Math.max(n.t, 0.45));
+    }
+    for (let i = 0; i < 6; i++) {
+      const o = NUM.find((n) => n.a && typeof n.v == 'string' && wordNear(n, x, v) && Math.abs(n.y - y) < (n.b || big ? 14 : 9));
       if (!o) break;
       y = o.y - (o.b || big ? 15 : 10);
     }
@@ -34315,6 +34322,7 @@ function fitDraw(im, x, y, w, h, sil) {
   const k = Math.max(1, Math.floor(Math.min(w / im.width, h / im.height)));
   g.drawImage(sil ? silOf(im) : im, Math.round(x + (w - im.width * k) / 2), Math.round(y + h - im.height * k), im.width * k, im.height * k);
 }
+const HDOWN = { bm_behemoth: 27, bm_diabolus: 10, bm_mephisto: 9, bm_leitbulle: 10, bm_maschine: 8, nb_spider: 6, magma: 4, bm_baal: 4, ka_dragon: 3, bm_asmodi: 3 };
  
 function headDraw(im, k, x, y, w, sil) {
   if (!im) return;
@@ -34330,7 +34338,7 @@ function headDraw(im, k, x, y, w, sil) {
     cw = Math.min(w, im.width),
     ch = Math.min(w, im.height),
  
-    my = z ? Math.round((z.h - z.hh) / 2) + (k == 'bm_behemoth' ? 15 : 0) : -im.height + ch / 2,
+    my = z ? Math.round((z.h - z.hh) / 2) + (HDOWN[k] || 0) : -im.height + ch / 2,
     sx = Math.max(0, Math.min(im.width - cw, Math.round(im.width / 2 + mx - cw / 2))),
     sy = Math.max(0, Math.min(im.height - ch, Math.round(im.height + my - ch / 2)));
   g.drawImage(sil ? silOf(im) : im, sx, sy, cw, ch, Math.round(x + (w - cw) / 2), y + w - ch, cw, ch);
@@ -40908,6 +40916,8 @@ const BFACE = {};
 const BFOFF = {
   ka_minotaur: [5, 7], ka_cycking: [3, 5], ka_dragon: [1, 12], ka_lich: [7, 10], nb_mold: [0, 6], nb_abbot: [0, 3], nb_digger: [2, 12], nb_spider: [0, 12], nb_golem: [1, 10], nb_witch: [6, 6],
   bm_asmodi: [3, 13], bm_astaroth: [7, 8], bm_belial: [5, 5], bm_diabolus: [2, 18], bm_samael: [0, 5], bm_baal: [3, 12], bm_beelzebub: [2, 5], bm_behemoth: [-6, 36], bm_mephisto: [2, 17], bm_leviathan: [1, 8], bm_teddy: [0, 3], bm_alb: [1, 12],
+  foreman: [4, 3], seraph: [0, 6], magma: [1, 8], doorman: [4, 9], gargoyle: [0, 6], hierophant: [6, 4], suet: [5, 6], gristle: [4, 6], taster: [3, 5], bm_rufer: [3, 4], bm_portraet: [5, 2], bm_gneis: [5, 3],
+  bm_leitbulle: [0, 14], bm_wanst: [5, 6], bm_neidhart: [5, 4], bm_sargwaechter: [6, 5], bm_graefin: [4, 3], bm_maschine: [0, 14], bm_schwester: [4, 5], bm_tuersteher: [5, 5], bm_nimrod: [4, 3], bm_einnehmer: [2, 5],
 };
  
 function bossFace(k) {
