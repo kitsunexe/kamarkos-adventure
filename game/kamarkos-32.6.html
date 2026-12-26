@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 32.4</title>
+<title>Kamarkos' Adventures 32.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -30111,7 +30111,7 @@ MIDS.push({ n: ['CRAWLING SNAKES', 'KRIECHENDE SCHLANGEN'], f: midSnake }, { n: 
  
 const MID_2 = {
   ka_minotaur: 7, ka_cycking: 8, ka_dragon: 6, ka_lich: 7, nb_candle: 8, nb_hydra: 6, nb_mold: 8, nb_abbot: 7, nb_digger: 6, nb_spider: 7, nb_golem: 8, nb_witch: 6,
-  bm_asmodi: 6, bm_belial: 7, bm_astaroth: 8, bm_beelzebub: 6, bm_diabolus: 8, bm_samael: 7, bm_baal: 7, bm_leviathan: 8, bm_behemoth: 6, bm_mephisto: 8, bm_teddy: 7, bm_alb: 8,
+  bm_asmodi: 6, bm_belial: 7, bm_astaroth: 8, bm_beelzebub: 6, bm_diabolus: 8, bm_samael: 7, bm_baal: 7, bm_leviathan: 8, bm_behemoth: 6, bm_mephisto: 8, bm_teddy: 7, bm_alb: 8, bm_koenig: 6,
 };
 const midOwn = (e) => (MID_OF[e.k] != null ? MID_OF[e.k] : (e.bi | 0) % 6);
 function midPick(e) {
@@ -37048,7 +37048,7 @@ function printDraw(ox, oy, dt) {
  
 const IMPS = [];
  
-const IMPK = { blade: 'cut', axe: 'cut', luvil: 'cut', wolf: 'cut', fire: 'glut', cinder: 'glut', ruby: 'glut', roll: 'glut', phoenix: 'glut', chain: 'zack', orbit: 'zack', turret: 'zack', thunder: 'zack', blaster: 'split', scatter: 'split', pipe: 'split', hive: 'split', bow: 'split', frost: 'dorn', nova: 'dorn', lash: 'dorn', bloom: 'dorn', thorns: 'dorn', smash: 'wucht', charge: 'wucht', golem: 'wucht', quake: 'wucht' };
+const IMPK = { blade: 'cut', axe: 'cut', luvil: 'cut', wolf: 'cut', fire: 'glut', cinder: 'glut', ruby: 'glut', roll: 'glut', phoenix: 'glut', chain: 'zack', orbit: 'zack', turret: 'zack', thunder: 'zack', eye: 'zack', herbs: 'dorn', blaster: 'split', scatter: 'split', pipe: 'split', hive: 'split', bow: 'split', frost: 'dorn', nova: 'dorn', lash: 'dorn', bloom: 'dorn', thorns: 'dorn', smash: 'wucht', charge: 'wucht', golem: 'wucht', quake: 'wucht' };
 const IMP_C = { glut: ['#fff6c0', '#ffb02a', '#e8501f'], zack: ['#ffffff', '#d4b0ff', '#8a4ae0'], dorn: ['#d8ffb0', '#5ad84a', '#1f7a2c'], wucht: ['#fff6e0', '#c8bca8', '#7a7064'] };
 const IMPM = new Map();
 function impArt(src, z) {
@@ -38173,19 +38173,20 @@ const MX_FX = {
   raben: { c: ['#5a4a88', '#2c2440', '#8a7ac0'], n: 2.5, a: [-1, 1, 0.1, 0.7], vx: 5, vy: 12, l: 1.1, s: 2, al: 0.85, w: 22 },
   laub: { c: ['#58a83c', '#8ad85a', '#ff8ab0'], n: 2, a: [-0.2, 0.8, 0, 0.3], vx: 6, vy: 14, l: 1, w: 18 },
   gischt: { c: ['#a0ffd8', '#e8fff4', '#4ac89a'], n: 7, a: [-1, 1, 0.85, 1], vx: 10, vy: -20, g: 90, l: 0.5 },
+  meer: { c: ['#a8f4e8', '#ffffff', '#5cc8c8'], n: 3.2, a: [-0.7, 0.7, -0.1, 0.4], vx: 3, vy: -17, l: 1, al: 0.85, w: 9, s: 2 },
   tinte: { c: ['#ffb03a', '#ff5a2a'], n: 2, a: [-0.2, 0.2, 0.2, 0.5], vx: 3, vy: -18, l: 0.6 },
 };
 const MX_WHO = {
-  glut: 'wr_ghoul,wr_beetle,wr_imp,wr_ram,wk_golem,wc_salamander,kam_acolyte,kam_zealot,kam_caller,hound,magma,brute,luvil_ember,ka_dragon,bm_stamper,bm_molten,bm_djinn,bm_schmiedeherz,bm_rufer,bm_diabolus,bm_asmodi,ka_bomb,hierophant',
+  glut: 'bm_hand,wr_ghoul,wr_beetle,wr_imp,wr_ram,wk_golem,wc_salamander,kam_acolyte,kam_zealot,kam_caller,hound,magma,brute,luvil_ember,ka_dragon,bm_stamper,bm_molten,bm_djinn,bm_schmiedeherz,bm_rufer,bm_diabolus,bm_asmodi,ka_bomb,hierophant',
   flamme: 'nb_candle',
   rauch: 'wc_fume,gl_tar,tarrex,bm_blasebalg,gf_pot',
-  dampf: 'bm_boiler,bm_maschine,bm_husk',
+  dampf: 'bm_wanst,bm_boiler,bm_maschine,bm_husk',
   tropf: 'ka_slime,old_Slime,old_Quicksilver Slime,luvil_venom,nb_hydra,gd_gulper,ls_eel,bm_mummy,bm_ertrunken,bm_scorpion',
-  blut: 'bm_leech,bm_brute,bm_thrall,luvil_blood,bm_twin,bm_sommelier,old_Blister Slime,suet,gristle',
+  blut: 'taster,bm_schwester,bm_leech,bm_brute,bm_thrall,luvil_blood,bm_twin,bm_sommelier,old_Blister Slime,suet,gristle',
   gold: 'pr_sentry,pr_scarab,foreman,bm_goblin,bm_coinling,bm_coinlet,bm_idol,bm_gilded,bm_muenzgolem,bm_neidhart,bm_lamassu,bm_lamassupaar,bm_einnehmer,ch_mimic,bm_belial,peacock',
   glanz: 'pk_mirror,pr_wisp,nb_witch,bm_widow,bm_astaroth,seraph,ka_cycking,bm_portraet,pr_mannequin',
-  geist: 'ka_ghost,bm_pilgrim,bm_iou,bm_murk,siren,bm_ketten,bm_traeumer',
-  schatten: 'ka_lich,bm_necro,bm_shade,bm_lidless,bm_puddle,bm_sack,luvil_void,luvil_hex,bm_doorwatcher,bm_moth,nb_digger',
+  geist: 'bm_sargwaechter,bm_herold,ka_ghost,bm_pilgrim,bm_iou,bm_murk,siren,bm_ketten,bm_traeumer',
+  schatten: 'doorman,ka_lich,bm_necro,bm_shade,bm_lidless,bm_puddle,bm_sack,luvil_void,luvil_hex,bm_doorwatcher,bm_moth,nb_digger',
   funke: 'bm_halfbot,bm_riveter,bm_scrap,bm_unfinished,bm_drone,bm_sweepy,bm_crawler,bm_claw,bm_muellberg,bm_vorarbeiter,bm_scratcher,bm_subwoofer,bm_prototyp',
   strom: 'nb_golem,bm_baal,bm_sentinel,bm_tuersteher',
   frost: 'bm_cryo,bm_shambler,bm_behemoth,bm_worker',
@@ -38193,10 +38194,11 @@ const MX_WHO = {
   duft: 'lp_perfume,lu_moth,lu_reveller,luvil_tease,bm_muse,bm_badeoberin,slimeking,lu_jelly',
   staub: 'bm_tablet,pr_boar,grubqueen,bm_gneis,bm_leitbulle,bm_shamir,bm_schamirmutter,bm_debtor,ka_minotaur,wr_worm',
   fliegen: 'gl_fly,bm_fliegenkoenigin,bm_beelzebub,glut_toad,mothermaw',
-  federn: 'gl_vulture,gargoyle,bm_samael',
+  federn: 'bm_nimrod,gl_vulture,gargoyle,bm_samael',
   raben: 'bm_raven,bm_mephisto',
   laub: 'bm_behemoth,glut_hog',
-  gischt: 'bm_leviathan',
+  gischt: 'bm_graefin,bm_leviathan,bm_koenig',
+  meer: 'bm_koenig,bm_taucher,bm_krebs,bm_laterne,bm_matrose,bm_muschel,bm_seepferd',
   tinte: 'bm_mephisto',
 };
 const MX_E = {};
@@ -41566,7 +41568,7 @@ const SHOT_OF = {
   zettel: 'bm_iou bm_einnehmer bm_billboard bm_stamper',
   stern: 'ka_lich bm_astaroth bm_djinn bm_moth kam_caller pr_wisp bm_lichttrinker',
   kristall: 'nb_witch nb_abbot bm_cryo bm_shamir bm_schamirmutter bm_baal',
-  blase: 'bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
+  blase: 'bm_koenig bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
   spore: 'nb_mold gl_fly gg_grub bm_pilgrim wc_fume',
   netz: 'nb_spider bm_mummy',
   blitz: 'nb_golem bm_halfbot bm_drone bm_support',
@@ -44033,6 +44035,7 @@ const KEEP = {
   bm_behemoth: { n: ['A flower that never wilts', 'Eine Blume, die nie welkt'], c: { y: '#ffd35a', Y: '#fff0b0', o: '#8a5a20', g: '#3a8a3a', G: '#7dc85a', p: '#a85a3a' }, a: ['..y.y.y..', '..yYoYy..', '.yyoooyy.', '..yYoYy..', '..y.g.y..', '..GGg....', '....gGG..', '..ppppp..', '...ppp...'] },
   bm_mephisto: { n: ['A book whose last page is empty', 'Ein Buch mit leerer letzter Seite'], c: { r: '#8a1a2a', R: '#c83a4a', P: '#ecdcb0', p: '#b89a64', G: '#ffd35a' }, a: ['.........', '.RRRRRRr.', '.RrGGGrrP', '.Rrrrrrrp', '.RrGGGrrP', '.RrrrrrrP', '.RRRRRRrp', '.PPPPPPPp', '.rrrrrrr.'] },
 };
+KEEP.bm_koenig = { n: ['A pearl that sounds like the sea', 'Eine Perle, die nach Meer klingt'], c: { m: '#8c7480', M: '#bca4a4', L: '#e0ccc0', w: '#ffffff', p: '#a8f4e8', P: '#5cc8c8', k: '#2c1c28' }, a: ['..LMLML..', '.LMLMLMm.', 'LMLMLMLMm', 'kkkkkkkkk', 'kkkwppkkk', 'mkkppPkkm', 'LMmpPPmMm', '.LMLMLMm.', '..mmmmm..'] };
  
 const KEEP2 = {
   ka_minotaur: { n: ['A blunt axe head', 'Eine stumpfe Axtklinge'], c: { s: '#8e94a8', S: '#d4dae8', d: '#4c5064', b: '#8a5a34' }, a: ['..S......', '.SSs...b.', 'SSssd.bb.', 'Ssssdbb..', 'Sssssb...', 'Ssssbdd..', 'SSsb.dd..', '.Sbb.....', '..b......'] },
@@ -44073,7 +44076,7 @@ function campShelf(up) {
   if (!ks.some(has)) return;
   const X = 32,
     Y = up ? 185 : 214,
-    gap = up ? 23 : 28,
+    gap = up ? 23 : 25,
     q = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(X + a, Y + b, w, h));
   q('#07050e', -4, -1, 284, 8);
   q('#7a5a34', -2, 0, 280, 4);
