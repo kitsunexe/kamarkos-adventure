@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.1</title>
+<title>Kamarkos' Adventures 27.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3451,7 +3451,7 @@ function spawnEnemy(type, elite, boss) {
   e.fz = 0;
   e.hc = 0;
   e.nv = 0;
-  e.bn = e.bt = e.bd = 0; 
+  e.bn = e.bt = e.bd = e.bz = 0; 
   e.fzp = 0; 
   e.nvs = -1; 
   e.boss = !!boss;
@@ -4664,6 +4664,7 @@ function updCinder(dt) {
         hitE(e, c.d, 'cinder', ((e.x - x) / d) * 90, ((e.y - y) / d) * 90);
         if (c.evo) {
           e.bn = 2.4;
+          e.bz = CHAR == 'juno' ? 1 : CHAR == 'lux' ? 2 : 0;
           e.bd = Math.max(1, c.d * 0.2);
         }
       }
@@ -4744,6 +4745,7 @@ function updateWeapons(dt) {
             if (tk('novaSlow')) e.sl = Math.max(e.sl, 1);
             if (w.evo) {
               e.bn = 2.4;
+              e.bz = CHAR == 'lux' ? 2 : 0;
               e.bd = 2 + w.lv * 0.6;
             }
           }
@@ -5213,6 +5215,7 @@ function update(dt) {
           if (p.ex) evoBurst(e.x, e.y + e.foot, p.d * 0.35, p.src, hc(), e);
           if (p.src == 'ruby') {
             e.bn = 2.4;
+            e.bz = 0;
             e.bd = Math.max(1, p.d * 0.35);
           }
           if (p.src == 'fire' && tk('fireBurn') && R() < tk('fireBurn')) ignite(e, Math.max(1, p.d * 0.3));
@@ -33264,7 +33267,7 @@ const W5U = {
       if (b.e && b.w <= 0 && d < b.e.r + 5) {
         hitE(b.e, o.d, 'hive', b.vx * 0.15, b.vy * 0.15);
         (b.w = 0.65), spark(b.x, b.y, '#ffe08a', 1);
-        if (o.evo && b.e.a) (b.e.bn = 2), (b.e.bd = Math.max(1, o.d * 0.4));
+        if (o.evo && b.e.a) (b.e.bn = 2), (b.e.bz = 3), (b.e.bd = Math.max(1, o.d * 0.4));
         if (R() < 0.5) b.e = null;
       }
     }
@@ -33299,7 +33302,7 @@ const W5U = {
       }
     const [tx, ty] = tileOf(o.x + Math.sign(o.vx) * 7, o.y);
     if (!o.wall && !tileSolid(tx, ty, 'w') && o.t < 1.7) return true;
-    w5Hit(o.x, o.y, o.r, o.b, 'roll', 150, o.evo && ((e) => ((e.bn = 2.4), (e.bd = Math.max(1, o.b * 0.12)))));
+    w5Hit(o.x, o.y, o.r, o.b, 'roll', 150, o.evo && ((e) => ((e.bn = 2.4), (e.bz = 0), (e.bd = Math.max(1, o.b * 0.12)))));
     ringFx(o.x, o.y - 4, o.r, HK.brutus[0]), sfx.burst(), spark(o.x, o.y - 6, '#ffb347', 12), spark(o.x, o.y - 6, '#b87a40', 10);
     return false;
   },
@@ -33733,6 +33736,7 @@ function tkDmg(e, src) {
 const tkHaste = (id) => (P.encT > time ? 0.7 : 1) * (1 - tk('wc_' + id)) * (P.dsT > 0 ? 1 - tk('dashHaste') : 1) * (P.over > 0 ? 0.7 : 1) * (P.fzT > 0 ? 1 - KAMF.kill * (P.fzN || 0) : 1);
 function ignite(e, d) {
   e.bn = 2.4;
+  e.bz = 0;
   e.bd = Math.max(e.bd || 0, d);
 }
  
@@ -37620,6 +37624,45 @@ function mxDrawFall(ox, oy, dt) {
  
 const HELD_ICE = new Map(),
   HELD_ROOT = new Map();
+ 
+const ZUST_D = ['#1c0a08', '#1c0a08', '#1c0a08'];
+function zustDraw(e, x, by, w, h) {
+  if (!e.a || e.dy || e.sum > 0 || e.under) return;
+  const X = Math.round(x), Y = Math.round(by) - (e.fly ? 3 : 0), H = Math.round(h), hw = Math.max(7, Math.round(e.w * 0.6)), big = e.boss || e.mini, t = P.t + (e.ph || 0) * 0.13;
+  if (e.bn > 0) {
+    const n = (big ? 5 : 3) - (e.bn < 0.6 ? 1 : 0), z = e.bz | 0;
+    for (let i = 0; i < n; i++) {
+      const u = [-0.85, 0.8, 0.05, 0.95, -0.95][i], v = [0.3, 0.52, 0.12, 0.16, 0.66][i], a = X + Math.round(u * hw), b = Y - Math.round(v * H);
+      if (!z) {
+        const f = (big ? 12 : 8) + (i & 1) * 2, l = big ? 4 : 3;
+        prFire(a, b + 5, f + 2, l + 1, i * 5 + 1, ZUST_D), prFire(a, b + 4, f, l, i * 5 + 1, PR_F);
+      }
+      else if (z == 1 || z == 3) {
+ 
+        const q = (t * 1.3 + i * 0.37) % 1, B = z == 1, c = B ? b + Math.round(q * q * v * H) : b - Math.round(q * (H * 0.5 + 8)), k = B ? 3 : q > 0.6 ? 4 : 3;
+        if (B) (g.fillStyle = '#1c0608'), g.fillRect(a - 2, b - 2, 6, 5), (g.fillStyle = '#d41c30'), g.fillRect(a - 1, b - 1, 4, 3);
+        (g.fillStyle = B ? '#1c0608' : '#1a2006'), g.fillRect(a - 1, c - 1, k + 2, k + 2 + (B ? 1 : 0));
+        (g.fillStyle = B ? '#d41c30' : '#9ac820'), g.fillRect(a, c, k, k + (B ? 1 : 0));
+        (g.fillStyle = B ? '#ff8a8a' : '#f0ff9a'), g.fillRect(a, c, 1, 1);
+      } else {
+ 
+        const s = u < 0 ? -1 : 1, k = ((t * 8 + i) | 0) % 5 ? 0 : 1;
+        for (let j = 0; j < 4; j++) (g.fillStyle = '#0a1410'), g.fillRect(a + s * j * 2 - 1, b - j - 1 - k, 4, 4);
+        for (let j = 0; j < 4; j++) (g.fillStyle = ['#1f7a2c', '#5ad84a', '#5ad84a', '#d8ffb0'][j]), g.fillRect(a + s * j * 2, b - j - k, 2, 2);
+      }
+    }
+  }
+ 
+  if (e.sl > 0.35 && !(e.fz > 0) && CHAR != 'lux' && !e.fly) {
+    const m = big ? 5 : 3, W_ = hw * 2;
+    for (let i = 0; i < m; i++) {
+      const a = X - hw + Math.round(((i + 0.5) * W_) / m) - 2, j = (i * 7 + ((t * 5) | 0)) % 3 ? 0 : 1;
+      (g.fillStyle = '#120e14'), g.fillRect(a - 1, Y - 4 - j, 7, 5 + j);
+      (g.fillStyle = '#6a5a4a'), g.fillRect(a, Y - 3 - j, 5, 3 + j);
+      (g.fillStyle = '#a8927a'), g.fillRect(a, Y - 3 - j, 3, 1);
+    }
+  }
+}
 function heldDraw(e, im, x, by, w, h) {
   const X = Math.round(x),
     Y = Math.round(by) - (e.fly ? 3 : 0),
@@ -37980,6 +38023,7 @@ function drawEnemy(e, ox, oy) {
   midStars(e, x, by);
   wutFront(e, x, by + fl - (e.hop || 0), w, h);
   if (e.bm || e.arm > 0) bmDrawOver(e, x, by);
+  if (e.bn > 0 || e.sl > 0.35) zustDraw(e, x, by, w, h);
   if (e.fz > 0) heldDraw(e, im, x, by, w, h);
   if (e.mini && !e.dy) {
  
@@ -40590,6 +40634,31 @@ function heroXray(ox, oy) {
   else g.drawImage(o, -30, -36);
   g.restore();
 }
+ 
+function heldZust(ox, oy) {
+  if (st != 'play' || P.cloak > 0 || P.dash > 0 || !(P.stB > 0 || P.stP > 0 || P.stW > 0 || P.slT > 0.05)) return;
+  const X = Math.round(P.x - ox + W / 2), Y = Math.round(P.y - oy + H / 2) + 11 - ultLift(), t = P.t, w = CHAR == 'brutus' ? 13 : CHAR == 'qt' ? 9 : 10;
+  if (P.stB > 0) for (const [u, v, h] of [[-0.9, 8, 8], [0.95, 13, 9], [0.1, 3, 7]]) {
+    const a = X + Math.round(u * w), b = Y - v;
+    prFire(a, b + 2, h + 2, 4, u * 9 + 11, ZUST_D), prFire(a, b + 1, h, 3, u * 9 + 11, PR_F);
+  }
+  const blase = (c, up) => {
+    for (let i = 0; i < 4; i++) {
+      const q = (t * 0.9 + i * 0.27) % 1, k = q > 0.65 ? 4 : 3, a = X + Math.round([-0.95, 0.7, -0.3, 1.05][i] * w), b = Y - (up ? 5 + Math.round(q * 24) : 28 - Math.round(q * 22));
+      g.globalAlpha = q > 0.85 ? 0.5 : 1;
+      (g.fillStyle = '#0d0a14'), g.fillRect(a - 1, b - 1, k + 2, k + 2);
+      (g.fillStyle = c[0]), g.fillRect(a, b, k, k), (g.fillStyle = c[1]), g.fillRect(a, b, 1, 1);
+    }
+    g.globalAlpha = 1;
+  };
+  if (P.stP > 0) blase(['#4fc83c', '#dcffb0'], true);
+  if (P.stW > 0) blase(['#8a5ad8', '#e4d0ff'], false);
+  if (P.slT > 0.05 || P.stP > 0) for (let i = 0; i < 3; i++) {
+    const a = X - w + 1 + Math.round(((i + 0.5) * (w * 2 - 2)) / 3) - 2, j = P.mv && (i + ((t * 6) | 0)) % 3 == 0 ? 1 : 0;
+    (g.fillStyle = '#120e14'), g.fillRect(a - 1, Y - 3 - j, 7, 5 + j);
+    (g.fillStyle = '#6a5a4a'), g.fillRect(a, Y - 2 - j, 5, 3 + j), (g.fillStyle = '#a8927a'), g.fillRect(a, Y - 2 - j, 3, 1);
+  }
+}
 function drawHero(ox, oy) {
   if (st == 'over') return; 
   if (sogHero(ox, oy)) return;
@@ -40600,10 +40669,6 @@ function drawHero(ox, oy) {
     lunge = P.swT > 0 ? Math.min(1, P.swT / 0.26) * 2 : 0;
   g.save();
   g.translate((P.x - ox + W / 2 + Math.cos(P.swA || 0) * lunge) | 0, ((P.y - oy + H / 2 + Math.sin(P.swA || 0) * lunge) | 0) - ultLift());
-  if (P.stB > 0 || P.stP > 0 || P.stW > 0) {
-    g.fillStyle = P.stB > 0 ? 'rgba(255,120,40,.35)' : P.stP > 0 ? 'rgba(120,255,120,.3)' : 'rgba(180,140,255,.35)';
-    g.fillRect(-7, 8, 14, 3);
-  }
   if (fl < 0) g.scale(-1, 1);
   if (P.dash > 0) g.globalAlpha = CHG.on ? 1 : 0.6;
   else if (P.inv > 0) g.globalAlpha = 0.72 + 0.2 * Math.cos(P.t * 9);
@@ -40624,6 +40689,7 @@ function drawHero(ox, oy) {
     g.globalAlpha = 1;
   }
   g.restore();
+  heldZust(ox, oy);
   nearDraw(ox, oy);
   bwZeichne(ox, oy, false);
   if (bwSolo()) bwNotenK(Math.round(P.x - ox + W / 2), Math.round(P.y - oy + H / 2) - 20);
