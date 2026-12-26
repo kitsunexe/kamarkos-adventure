@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 28.5</title>
+<title>Kamarkos' Adventures 28.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9254,6 +9254,7 @@ function newFloor(fl, seed) {
   buildFlow();
   bossBanner = 0;
   floorBanner = 3.4;
+  bannWeg = bannZu = bannT = 0;
   fadeT = 0.6;
   starBanner = null;
   featFloorPost();
@@ -23384,8 +23385,11 @@ function lvPlates() {
       x = 6 - Math.round((1 - Math.min(1, o.t * 6)) * 24),
       y = touch ? 102 + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
     g.save();
-    g.globalAlpha = Math.max(0, a);
+ 
+    const V = seeThru('lv' + i, x, y, w, 30);
+    g.globalAlpha = Math.max(0, a) * V.bg;
     box(x, y, w, 30, hc(), 'rgba(13,10,26,.9)');
+    g.globalAlpha = Math.max(0, a) * V.tx;
     icon(wIcon(o.id), x + 6, y + 3 - (o.t < 0.25 ? 2 : 0), 2);
     T(n, x + 34, y + 13, 8, '#fff6c8');
     if (p) T(p, x + w - 8, y + 13, 8, hc(2), 'right');
@@ -24657,12 +24661,17 @@ function atkTags(ox, oy, top) {
       x = Math.round(Math.max(W2 / 2 + 4, Math.min(W - W2 / 2 - 4, e.x - ox + W / 2))),
       yh = e.y + e.foot + 3 - e.h - (e.mini ? 11 : 4) - (e.hop || 0) - oy + H / 2,
  
-      un = (q.un = q.un === undefined ? yh < top + 4 : q.un),
+ 
+      px = P.x - ox + W / 2, py = P.y - oy + H / 2,
+      heldDrin = (b) => Math.abs(px - x) < w / 2 + 9 && py + 9 > b - 15 && py - 26 < b,
+      un = (q.un = q.un === undefined ? yh < top + 4 || (heldDrin(yh) && !heldDrin(e.y + e.foot + 24 - oy + H / 2)) : q.un),
       y0 = Math.round(un ? e.y + e.foot + 24 - oy + H / 2 : Math.max(top + 14, yh));
  
     while (q.up === undefined || (q.up < 51 && D.some(([a, b, c]) => Math.abs(a - x) < (b + w) / 2 + 3 && Math.abs(c - (un ? y0 + q.up : y0 - q.up)) < 17))) q.up = q.up === undefined ? 0 : q.up + 17;
     const y = un ? y0 + q.up : y0 - q.up, X = x - W2 / 2, Y = y - 14;
     D.push([x, w, y]);
+    const blass = g.globalAlpha;
+    if (heldDrin(y)) g.globalAlpha = blass * 0.45;
     g.fillStyle = '#0d0a1a';
     g.fillRect(X - 1, Y, W2 + 2, 13), g.fillRect(X, Y - 1, W2, 15);
     const C = q.say ? ['#e4d8bc', '#f4ead0', '#fff8e4', '#2a2030'] : ['#2a1018', '#3c1822', q.col, '#ffe9c8'];
@@ -24681,6 +24690,7 @@ function atkTags(ox, oy, top) {
       g.fillStyle = q.say ? C[0] : q.col, g.fillRect(x - 2, Y + 13, 5, 1), g.fillRect(x - 1, Y + 14, 3, 1);
     }
     if (k >= 1) q.say ? plainT(q.s, x, Y + 10, C[3]) : T(q.s, x, Y + 10, 8, q.t < 0.22 ? '#ffffff' : C[3], 'center');
+    g.globalAlpha = blass;
   }
 }
  
@@ -41370,6 +41380,15 @@ function draw() {
   if (fadeT > 0) sogIn();
   if (ARR.t < 0.5 && fadeT < 0.4) ARR.t += FDT;
 }
+ 
+let bannWeg = 0, bannZu = 0, bannT = 0;
+function bannPlatz() {
+  bannT += FDT;
+  const Z = ZOOM(), X = (P.x - CAM.x) * Z + W / 2, Y = (P.y - CAM.y) * Z + H / 2;
+  if (!bannZu && Y + 12 * Z > 82 && Y - 30 * Z < 152 && Math.abs(X - W / 2) < 200) (bannZu = 1), bannT < 0.3 && (bannWeg = 1);
+  if (bannZu) bannWeg = Math.min(1, bannWeg + FDT * 5);
+  return Math.round(bannWeg * 124);
+}
 function drawBanner() {
   if (st != 'play') return;
   let a, t1, t2, c1;
@@ -41385,6 +41404,7 @@ function drawBanner() {
     c1 = '#8a6ad0';
   } else return;
   g.save();
+  if (bossBanner <= 0) g.translate(0, bannPlatz());
   if (c1 == '#8a6ad0') gbtDraw(Math.min(1, a * 2), Math.min(1, 1 - Math.pow(1 - Math.min(1, Math.max(0, 3.4 - floorBanner - 0.45) * 2.2), 3)), t1, t2);
   else {
     g.globalAlpha = a * 0.85;
