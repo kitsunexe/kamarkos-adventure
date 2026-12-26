@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.3</title>
+<title>Kamarkos' Adventures 27.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3559,6 +3559,7 @@ function hitNum(e, d, crit) {
 }
 function hitE(e, d, src, kx, ky, elem) {
   if (e.dy || e.sum > 0 || e.under) return;
+  e.lsrc = src;
   if (e.slp) {
     if (src != 'smash' && sleepFar(e)) return;
     d = sleepHit(e, d);
@@ -3601,7 +3602,7 @@ function hitE(e, d, src, kx, ky, elem) {
   hitNum(e, d, crit);
   if (e.shk) shkHit(e, d);
   spark(e.x, e.y, crit ? '#ffa030' : '#fff', crit ? 5 : 2);
-  impact(e.x, e.y, crit);
+  impact(e.x, e.y, crit, src, e.bz);
   if (crit || e.boss) {
  
     if (hsCd <= 0) {
@@ -36385,12 +36386,70 @@ function printDraw(ox, oy, dt) {
 }
  
 const IMPS = [];
-function impact(x, y, crit) {
+ 
+const IMPK = { blade: 'cut', axe: 'cut', luvil: 'cut', wolf: 'cut', fire: 'glut', cinder: 'glut', ruby: 'glut', roll: 'glut', phoenix: 'glut', chain: 'zack', orbit: 'zack', turret: 'zack', thunder: 'zack', blaster: 'split', scatter: 'split', pipe: 'split', hive: 'split', bow: 'split', frost: 'dorn', nova: 'dorn', lash: 'dorn', bloom: 'dorn', thorns: 'dorn', smash: 'wucht', charge: 'wucht', golem: 'wucht', quake: 'wucht' };
+const IMP_C = { glut: ['#fff6c0', '#ffb02a', '#e8501f'], zack: ['#ffffff', '#d4b0ff', '#8a4ae0'], dorn: ['#d8ffb0', '#5ad84a', '#1f7a2c'], wucht: ['#fff6e0', '#c8bca8', '#7a7064'] };
+const IMPM = new Map();
+function impArt(src, z) {
+ 
+  if (src == 'ruby' && z) return z == 2 ? 'dorn' : 0;
+  if (CHAR != 'lux' && (src == 'nova' || src == 'frost')) return 'wucht';
+  if (CHAR != 'qt' && src == 'orbit') return CHAR == 'lux' ? 'dorn' : 'glut';
+  if (src == 'cinder' && CHAR == 'lux') return 'dorn';
+  if (src == 'cinder' && CHAR == 'juno') return 'split';
+  if (src == 'bow' && CHAR == 'brutus') return 'cut';
+  return IMPK[src] || 0;
+}
+ 
+function impPic(art, s, v, G) {
+  const key = art + s + v + G + CHAR;
+  let o = IMPM.get(key);
+  if (o) return o;
+  if (IMPM.size > 160) IMPM.clear();
+  const H_ = HK[CHAR] || HK.kam, C = IMP_C[art] || ['#ffffff', H_[2], H_[0]], N = G ? 21 : 15, M = N >> 1, R_ = G ? 9 : 6;
+  o = ulGross(mk(N, N, (c, r) => {
+    const p = (x, y, q) => r(C[q], Math.round(M + x), Math.round(M + y), 1, 1);
+    if (art == 'cut') {
+ 
+      const w = [0.6, -0.5, 1.05, -0.95][v], a = [-R_, -R_ * 0.5, R_ * 0.3][s], b = [R_ * 0.4, R_, R_][s];
+      for (let i = a; i <= b; i += 0.5) {
+        const y = (i * i) / (R_ * 3.4) - 1, x = i * Math.cos(w) - y * Math.sin(w), z = i * Math.sin(w) + y * Math.cos(w), k = (i - a) / (b - a);
+        if (k > 0.25 && s < 2) p(x, z + 1, 2);
+        p(x, z, k > 0.45 && s < 2 ? 0 : 1);
+      }
+    } else if (art == 'glut' || art == 'wucht') {
+      const R0 = [R_ * 0.45, R_ * 0.75, R_][s], I0 = [0, 0, R_ * 0.72][s];
+      for (let j = -M; j <= M; j++) for (let i = -M; i <= M; i++) {
+        const d = Math.hypot(i, j * 1.1) + h01(i + v * 9, j, 95) * 2.2;
+        if (d < R0 + 1 && d >= I0 && (s < 2 || h01(i, j + v * 7, 96) > 0.5)) p(i, j, d < R0 * 0.55 ? 0 : d < R0 * 0.85 ? 1 : 2);
+      }
+    } else {
+ 
+      const n = art == 'split' ? 5 : art == 'dorn' ? 6 : 4;
+      for (let k = 0; k < n; k++) {
+        const a = ((k + v * 0.27) / n) * PI2, L = R_ * (0.7 + 0.35 * h01(k, v, 97)), f = [0, 0.3, 0.68][s] * L, t = [0.55, 0.95, 1.05][s] * L;
+        for (let i = f; i <= t; i++) {
+          const j = art == 'zack' ? (Math.round(i) % 3) - 1 : 0, x = Math.cos(a) * i - Math.sin(a) * j, y = Math.sin(a) * i + Math.cos(a) * j;
+          p(x, y, i > t - 1.2 ? 0 : i > t - 3 ? 1 : 2);
+        }
+      }
+      if (!s) p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), p(-1, 0, 1), p(0, -1, 1);
+    }
+  }));
+  IMPM.set(key, o);
+  return o;
+}
+function impact(x, y, crit, src, z) {
   if (IMPS.length > 18) IMPS.shift();
-  IMPS.push({ x: x + (R() - 0.5) * 8, y: y + (R() - 0.5) * 8, t: 0, c: crit });
+  IMPS.push({ x: x + (R() - 0.5) * 8, y: y + (R() - 0.5) * 8, t: 0, c: crit, a: impArt(src, z), v: (R() * 4) | 0 });
 }
 function drawImps(ox, oy) {
   for (const q of IMPS) {
+    if (q.a) {
+      const im = impPic(q.a, Math.min(2, (q.t / 0.14) * 3 | 0), q.v, q.c ? 1 : 0);
+      g.drawImage(im, Math.round(q.x - ox + W / 2) - (im.width >> 1), Math.round(q.y - oy + H / 2) - (im.height >> 1));
+      if (!q.c) continue;
+    }
     const k = q.t / 0.14,
       n = Math.round((q.c ? 11 : 6) * (0.4 + 0.6 * k)),
       m = Math.round(n * k),
@@ -37549,14 +37608,107 @@ function mxDrawFx(ox, oy, dt) {
 const MXK = [],
   MXDIS = new WeakMap();
 const mxEnd = { blob: 'melt', robe: 'rise', wing: 'fall', hover: 'fall', mach: 'break', heavy: 'break', human: 'topple', quad: 'topple', bug: 'flip', snake: 'melt' };
+ 
+const FART = { fire: 'ash', ruby: 'ash', roll: 'ash', phoenix: 'ash', fuse: 'ash', boom: 'ash', bomb: 'ash', eye: 'ash', blade: 'cut', axe: 'cut', luvil: 'cut', chain: 'zap', thunder: 'zap', frost: 'erd', nova: 'erd', bloom: 'erd', lash: 'erd', thorns: 'erd' };
+function fartOf(e) {
+  if (e.boss || !e.a) return 0;
+  if (e.fz > 0 && CHAR != 'lux') return 'eis';
+  const s = e.lsrc;
+  if (s == 'ruby' && e.bz) return e.bz == 2 ? 'erd' : 0;
+  if (s == 'cinder') return { lux: 'erd', juno: 0 }[CHAR] ?? 'ash';
+  if (s == 'nova' && CHAR != 'lux') return 0;
+  return FART[s] || (e.bn > 0 && !e.bz ? 'ash' : 0);
+}
+const FARTM = new WeakMap(), FART_N = 6;
+ 
+function fartPic(im, art, s) {
+  let M = FARTM.get(im);
+  if (!M) FARTM.set(im, (M = {}));
+  if (M[art + s]) return M[art + s];
+  const c = document.createElement('canvas'), w = (c.width = im.width), h = (c.height = im.height), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0);
+  const D = x.getImageData(0, 0, w, h), d = D.data, q = (s + 1) / FART_N;
+  let top = h;
+  for (let i = 3; i < d.length && top == h; i += 4) if (d[i] > 40) top = ((i / 4) / w) | 0;
+  const set = (o, a, b, e_) => ((d[o] = a), (d[o + 1] = b), (d[o + 2] = e_));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const o = (j * w + i) * 4;
+    if (!d[o + 3]) continue;
+    const a = i >> 1, b = j >> 1, n = h01(a, b, 91), v = (h - j) / Math.max(1, h - top), L = (d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11) / 255;
+    if (art == 'ash') {
+ 
+      const f = q * 1.5 - 0.25 + n * 0.16 - 1 + v;
+      if (f > 0.34) d[o + 3] = 0;
+      else if (f > 0.22) set(o, 58, 44, 42);
+      else if (f > 0.1) set(o, 232, 80, 31);
+      else if (f > 0) set(o, 255, 208, 90);
+      else set(o, d[o] * (1 - q * 0.55), d[o + 1] * (1 - q * 0.7), d[o + 2] * (1 - q * 0.7));
+    } else if (art == 'zap') {
+      if (s == 0) set(o, 240, 226, 255);
+      else if (s == 1) L > 0.42 ? set(o, 233, 210, 255) : set(o, 40, 18, 70);
+      else if (n < (q - 0.35) * 1.5 + (1 - v) * 0.1) d[o + 3] = 0;
+      else L > 0.55 && s < 4 ? set(o, 168, 108, 236) : set(o, 30, 22, 38);
+    } else if (art == 'eis') {
+      const k = 0.35 + 0.65 * L;
+      set(o, 70 + 150 * k * k, 130 + 120 * k * k, 190 + 65 * k);
+    }
+  }
+  x.putImageData(D, 0, 0);
+  return (M[art + s] = c);
+}
+ 
+function fartDraw(q, k) {
+  const s = Math.min(FART_N - 1, (k * FART_N) | 0), z = q.sc, I = q.im, w = I.width * z, h = I.height * z, L = Math.round(-w / 2);
+  if (q.art == 'ash' || q.art == 'zap') {
+    if (q.art == 'zap' && k < 0.4) g.translate(((k * 40) | 0) & 1 ? 1 : -1, 0);
+    return g.drawImage(fartPic(I, q.art, s), L, -h, w, h);
+  }
+  if (q.art == 'erd') {
+ 
+    const n = Math.round(h * Math.min(1, k * k * 1.25)), r = Math.max(1, I.height - Math.round(n / z)), hw = Math.max(7, Math.round(q.w * 0.5)), u = Math.sin(Math.min(1, k * 1.15) * Math.PI);
+    if (n < h) g.drawImage(I, 0, 0, I.width, r, L + (((k * 24) | 0) & 1), -r * z, w, r * z);
+    (g.fillStyle = '#120c0a'), g.fillRect(-hw - 2, -3, hw * 2 + 4, 5), (g.fillStyle = '#5a4030'), g.fillRect(-hw, -2, hw * 2, 3), (g.fillStyle = '#7a5a40'), g.fillRect(-hw + 2, -2, hw, 1);
+    for (const v of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const y = Math.round(i * 3 * u), a = v * (hw - Math.round(i * i * 0.18 * u)) - 1;
+      if (y < i * 1.2) break;
+      (g.fillStyle = '#120c0a'), g.fillRect(a - 1, -y - 4, 5, 5), (g.fillStyle = i > 4 ? '#5ad84a' : '#8a5e3a'), g.fillRect(a, -y - 3, 3, 3);
+    }
+    return;
+  }
+  g.globalAlpha *= k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
+  if (q.art == 'eis') {
+ 
+    const P_ = fartPic(I, 'eis', 0), a = I.width >> 1, b = I.height >> 2, u = Math.max(0, k - 0.12);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) {
+      const v = i ? 1 : -1, X = v * u * (10 + 7 * h01(i, j, 92)), Y = Math.min(b * z * (3 - j), u * u * 70 * (0.6 + 0.6 * h01(j, i, 93))) - Math.sin(u * 3) * 4;
+      g.drawImage(P_, i * a, j * b, a, b, L + i * a * z + Math.round(X), -h + j * b * z + Math.round(Y), a * z, b * z);
+    }
+    return;
+  }
+ 
+  const u = Math.max(0, k - 0.1), X = Math.round(u * 17), Y = Math.round(u * 9 + u * u * 14), C = Math.round(-q.h * 0.5), t = Math.max(10, Math.round(w / 2));
+  for (const up of [1, 0]) {
+    g.save();
+    g.beginPath();
+    for (let i = -t; i < t; i += 2) {
+      const y = C + Math.round(i * 0.5) + (up ? Y : 0), x = i + (up ? X : 0);
+      up ? g.rect(x, y - h * 1.5, 2, h * 1.5) : g.rect(x, y, 2, h * 1.5);
+    }
+    g.clip();
+    g.drawImage(I, L + (up ? X : 0), -h + (up ? Y : 0), w, h);
+    g.restore();
+  }
+  const l = Math.round(Math.max(q.w, q.h) * 0.35) * 2;
+  if (k < 0.3) for (let i = -l; i < l; i += 2) (g.fillStyle = Math.abs(i) < l * 0.6 ? '#ffffff' : '#ffd0a0'), g.fillRect(i, C + Math.round(i * 0.5) - 1, 2, 2);
+}
 function mxFall(e) {
   if (e.boss) for (const q of MXK) q.t = 0;
   if (MXK.length > 18 && !e.boss) MXK.shift();
   const im = bvImg(e, mxFrame(e.k, e.elite, 'hurt', 0, 0));
   if (!im) return;
   if (e.boss) hs = Math.max(hs, 10);
-  const T = e.boss ? FIN_T : e.mini ? 0.75 : 0.4;
-  MXK.push({ e, o: e.boss ? { ...e, fin: 1 } : null, dg: DG, im, x: e.x, y: e.y + e.foot + 3, w: e.w, h: e.h, sc: e.sc, fx: e.fx, T, t: T, boss: e.boss, mini: e.mini, B: mxEnd[mxBody(e.k)], d: Math.sign(e.x - P.x) || 1, hop: (e.hop || 0) + (e.fly ? 3 : 0), c: (MONK[e.k] && MONK[e.k].col) || '#ffe9c0', n: 0 });
+  const art = fartOf(e), T = e.boss ? FIN_T : (e.mini ? 0.75 : 0.4) * (art ? 1.3 : 1);
+  MXK.push({ e, art, o: e.boss ? { ...e, fin: 1 } : null, dg: DG, im, x: e.x, y: e.y + e.foot + 3, w: e.w, h: e.h, sc: e.sc, fx: e.fx, T, t: T, boss: e.boss, mini: e.mini, B: mxEnd[mxBody(e.k)], d: Math.sign(e.x - P.x) || 1, hop: (e.hop || 0) + (e.fly ? 3 : 0), c: (MONK[e.k] && MONK[e.k].col) || '#ffe9c0', n: 0 });
 }
  
 function mxDissolve(im, s) {
@@ -37585,6 +37737,14 @@ function mxDrawFall(ox, oy, dt) {
       continue;
     }
     if (x < -90 || x > W + 90 || y < -90 || y > H + 90) continue;
+    if (q.art) {
+      g.save();
+      g.translate(x, y - Math.round(q.hop * (1 - ez)));
+      if (q.fx > 0) g.scale(-1, 1);
+      fartDraw(q, k);
+      g.restore();
+      continue;
+    }
     let sx = 1,
       sy = 1,
       dx = 0,
