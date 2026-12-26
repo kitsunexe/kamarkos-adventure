@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.5</title>
+<title>Kamarkos' Adventures 29.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3073,6 +3073,11 @@ function healGo(v, dy, c, word) {
   P.hp = Math.min(P.max, P.hp + v);
   num(P.x, P.y - dy, healTxt(v) + (word ? v > 1 ? _(' hearts', ' Herzen') : _(' heart', ' Herz') : ''), c);
 }
+ 
+const essVoll = (p) => (p.t == 'chick' || p.t == 'herb') && P.hp >= P.max;
+function essZeig() {
+  IFX.push({ k: 'herz', x: P.x - 17, y: P.y - 6, t: 0, m: 0.8 });
+}
 function perkKill(e) {
   const v = pl('regen');
   if (v && R() < 0.03 * v) healGo(0.5, 20, '#ff9aa8');
@@ -3739,7 +3744,7 @@ function killE(e) {
     r = R();
   if (e.mimCoin) for (const o of [-8, 0, 8]) drop(e.x + o, e.y, 'coin');
   if (e.boss || e.elite || e.mini) {
-    if (e.boss && !albDue(e)) drop((DG.bossRoom.x0 + 15.5) * RT, (DG.bossRoom.y0 + 11) * RT, 'chest');
+    if (e.boss && !albDue(e)) drop((DG.bossRoom.x0 + 15.5) * RT, (DG.bossRoom.y0 + 11) * RT, 'chest'), truFall(1.75);
     else if (!e.boss && e.elite && R() < 0.2) drop(e.x, e.y, 'chest');
     if (e.boss) {
       bossAlive = false;
@@ -3786,6 +3791,20 @@ function landAt(x, y) {
   }
   return bd > 160 ? [x, y] : [((best % RW) + 0.5) * RT, (((best / RW) | 0) + 0.5) * RT];
 }
+ 
+const TRU_F = 0.34;
+function truFall(w) {
+  let n = 0;
+  for (const p of PK) if (p.a && p.t == 'chest' && p.born === time && !p.tfal) p.tfal = w + TRU_F + 0.13 * n++;
+}
+function truUpd(p, dt) {
+  if ((p.tfal -= dt) > 0) return;
+  p.tfal = 0;
+  p.born = time - 0.36; 
+  snd('tru_auf', p.x, p.y);
+  shake = Math.max(shake, 2.5 * opt.shake);
+  for (let i = 0; i < 10; i++) spark(p.x + (i - 4.5) * 3, p.y + 10, i & 1 ? '#cbb9a0' : '#8a7a68', 1);
+}
 const lootHop = (t) => (t < 0 || t >= 0.52 ? 0 : t < 0.36 ? Math.sin((t / 0.36) * Math.PI) * 15 : Math.sin(((t - 0.36) / 0.16) * Math.PI) * 4);
 function drop(x, y, t) {
   [x, y] = landAt(x, y);
@@ -3802,7 +3821,7 @@ function drop(x, y, t) {
       p.t = t;
       p.rare = false;
       p.mimic = false;
-      p.v = p.age = 0;
+      p.v = p.age = p.tfal = 0;
       p.born = time;
       return;
     }
@@ -5385,24 +5404,29 @@ function update(dt) {
     p.x += (dx / d) * m;
     p.y += (dy / d) * m;
   }
+  for (const p of PK) if (p.a && p.tfal > 0) truUpd(p, dt);
   for (const p of PK)
-    if (p.a && (p.x - P.x) ** 2 + (p.y - P.y) ** 2 < 14 * 14) {
+    if (p.a && !(p.tfal > 0) && !essVoll(p) && (p.x - P.x) ** 2 + (p.y - P.y) ** 2 < 14 * 14) {
       p.a = 0;
       if (p.t == 'chick') sfx.eat();
       if (p.t == 'herb') junoEat();
       if (p.t == 'roast') sfx.eat(), brutEat();
-      if (p.t == 'chick') P.hp = Math.min(P.max, P.hp + healAmt(1 + tk('food')));
+      if (p.t == 'chick') healGo(1 + tk('food'), 20, '#ff9aa8'), essZeig();
       else if (p.t == 'coin') {
         const c = coinGain();
         gold += c;
         wish('gold', c);
       }
-      else if (p.t == 'mag') P.magT = 3;
+      else if (p.t == 'mag') (P.magT = 3), ringFx(P.x, P.y, 60, '#ffd35a'), sfx.gem();
       else if (p.t == 'bomb') {
         for (const e of E)
           if (e.a && !e.dy && e.sum <= 0) hitE(e, e.boss ? 60 : 50, 'bomb');
         breakNear(P.x, P.y, 600);
         shake = 8 * opt.shake;
+ 
+        for (let i = 0; i < 14; i++) IFX.push({ k: 'ball', x: P.x, y: P.y - 4, a: (i * PI2) / 14, r: 62 + (i % 3) * 6, s: i % 3, q: 4 + (i % 3), c: -1, t: 0.06, m: 0.55 });
+        ringFx(P.x, P.y, 120, '#ffb347');
+        sfx.boom(P.x, P.y);
       } else if (p.t == 'chest') {
         if (p.mimic) {
           const m = spawnMon({ k: 'ch_mimic' }, p.x, p.y);
@@ -15229,6 +15253,7 @@ function endFight(rm) {
     const p = PK.filter((o) => o.a && o.t == 'chest' && o.born === time).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
     if (p && rm.type == 'elite') p.rare = true;
     if (p) chestTrio(rm, p);
+    truFall(0.25);
   }
 }
  
@@ -15496,6 +15521,7 @@ const RIFT = { at: null, t: 0, out: false, i: -1, k: 0 },
 Object.assign(SD, Object.fromEntries([0, 1, 2, 3].map((n) => ['rift_' + n, [['s', 260 + n * 90, 300 + n * 100, 0.16, 0.06, 0, 0.02, 0.1]]])));
 const riftDist = (p) => (p ? Math.hypot(P.x - p[0], P.y + 6 - p[1]) : 1e9);
 const riftOn = () => RIFT.t >= RIFT_OPEN && RIFT.out;
+SD.tru_auf = [['s', 150, 45, 0.18, 0.5, 0, 0.002, 0.16], ['s', 420, 160, 0.05, 0.14, 0, 0.001, 0.05]];
 SD.rift_auf = [['s', 90, 220, 0.5, 0.12, 0, 0.1, 0.3], ['s', 140, 420, 0.3, 0.05, 0.25, 0.05, 0.2]];
  
 const riftAuf = () => (RIFT.at === ROOM.portal ? Math.min(1, (RIFT.t - 1.5) / (RIFT_OPEN - 1.6)) : -1);
@@ -32600,6 +32626,7 @@ function junoEat() {
   const v = healAmt(tk('herbAid') && P.hp <= 2 ? 1 : 0.5);
   P.hp = Math.min(P.max, P.hp + v);
   num(P.x, P.y - 20, v >= 1 ? '+1' : v >= 0.5 ? '+½' : '+¼', HK.juno[2]);
+  essZeig();
   sfx.eat();
 }
 function junoGround(ox, oy) {
@@ -41229,10 +41256,11 @@ function draw() {
     g.drawImage(GEM[GV[i] >= 10 ? 2 : GV[i] >= 3 ? 1 : 0], (x - 5) | 0, (y - 5 - lootHop(GT[i]) + (GT[i] < 0.52 ? 0 : Math.sin(P.t * 4 + i) * 1.5)) | 0);
   }
   for (const p of PK)
-    if (p.a) {
+    if (p.a && !(p.tfal > TRU_F)) {
       const im = lootPic(p),
+        fq = p.tfal > 0 ? p.tfal / TRU_F : 0,
         x = p.x - ox + W / 2,
-        hop = lootHop(time - p.born),
+        hop = p.tfal > 0 ? Math.round((1 - (1 - fq) * (1 - fq)) * 150) : lootHop(time - p.born),
         y = p.y - oy + H / 2 + (p.v ? 0 : Math.sin(P.t * 3 + p.x) * 1.5);
       if (p.t == 'chest' && p.rare) {
         g.save();
@@ -41242,7 +41270,8 @@ function draw() {
         g.restore();
       }
       g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect((x - im.width / 2) | 0, (y + im.height / 2) | 0, im.width, 2);
+      const sw = Math.round(im.width * (1 - 0.6 * fq));
+      g.fillRect((x - sw / 2) | 0, (y + im.height / 2) | 0, sw, 2);
       if (p.t == 'chest' && p.mimic) mimDraw(p, im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
       else g.drawImage(im, (x - im.width / 2) | 0, (y - im.height / 2 - hop) | 0);
     }
