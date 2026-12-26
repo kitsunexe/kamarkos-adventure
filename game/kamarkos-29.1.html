@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 28.9</title>
+<title>Kamarkos' Adventures 29.1</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9275,6 +9275,13 @@ function camFor(rm) {
   return [rx + (lx > hx ? (lx + hx) / 2 : Math.max(lx, Math.min(hx, P.x - rx))), ry + (ly > hy ? (ly + hy) / 2 : Math.max(ly, Math.min(hy, P.y - ry)))];
 }
  
+function bossLuft(ty) {
+  const e = FIGHT && E.find((e) => e.a && e.boss && !e.dy && !e.under);
+  if (!e) return 0;
+  const Z = ZOOM(), top = (e.y + e.foot + 3 - e.h - ty) * Z + H / 2, me = (P.y + 24 - ty) * Z + H / 2;
+  return Math.max(0, Math.min(66 - top, H - 44 - me, 56)) / Z;
+}
+ 
 function enterCell(rm) {
   if (rm.visited) rm.known = true;
   if (!rm.visited) wish('room');
@@ -15458,7 +15465,7 @@ function updateRoom(dt) {
   const [tx, ty] = camFor(z),
     k = Math.min(1, dt * (zT < 0.6 ? 7 : 5));
   CAM.x += (tx - CAM.x) * k;
-  CAM.y += (ty - CAM.y) * k;
+  CAM.y += (ty - bossLuft(ty) - CAM.y) * k;
  
   const hcx = Math.floor(htx / RW0),
     hcy = Math.floor(hty / RH);
@@ -20021,16 +20028,26 @@ function midHint() {
   const e = E.find((e) => e.a && e.boss && !e.dy && (e.mid > 0 || e.diz > 0));
   if (!e || st != 'play') return;
   const s = e.diz > 0 ? _('DAZED: STRIKE NOW!', 'BENOMMEN: JETZT ZUSCHLAGEN!') : (P.sm || 0) >= 1 ? _('YOUR ULTIMATE BREAKS THE SHIELD', 'DEINE ULTIMATE BRICHT DEN SCHUTZ') : _('SHIELDED: DODGE THE FLOOR', 'GESCHÜTZT: WEICH DEM BODEN AUS');
-  const wort = (sv.midN | 0) < 3, by = wort ? 78 : 66;
-  if (wort) (g.fillStyle = 'rgba(13,10,26,.8)'), g.fillRect(W / 2 - s.length * 4 - 8, 64, s.length * 8 + 16, 14), T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
+  const wort = (sv.midN | 0) < 3, by = wort ? 78 : 66, tw = wort ? s.length * 8 + 16 : 90;
+ 
+  const sf = seeThru('mid', W / 2 - tw / 2, wort ? 64 : 66, tw, wort ? 18 : 4), hid = bbarBehind(e, tw, wort ? 64 : 66, wort ? 82 : 70, W / 2);
+  e.midV = e.midV === undefined ? 1 : e.midV + ((hid ? 0 : 1) - e.midV) * Math.min(1, FDT * 8);
+  g.save();
+  g.globalAlpha *= Math.min(sf.bg, 0.15 + 0.85 * e.midV);
+  if (wort) (g.fillStyle = 'rgba(13,10,26,.8)'), g.fillRect(W / 2 - tw / 2, 64, tw, 14);
+  g.restore();
+  g.save();
+  g.globalAlpha *= Math.min(sf.tx, 0.55 + 0.45 * e.midV);
+  if (wort) T(s, W / 2, 74, 8, e.diz > 0 ? '#7dff8a' : '#ffe14d', 'center');
  
   if (!(e.midM >= (e.diz > 0 ? e.diz : e.mid)) || e.midW != e.diz > 0) (e.midM = e.diz > 0 ? e.diz : e.mid), (e.midW = e.diz > 0), e.diz > 0 && (sv.midN = (sv.midN | 0) + 1);
-  const bw = wort ? s.length * 8 + 16 : 90,
+  const bw = tw,
     f = Math.max(0, Math.min(1, (e.diz > 0 ? e.diz : e.mid) / e.midM));
   g.fillStyle = '#0d0a1a';
   g.fillRect(W / 2 - bw / 2, by, bw, 4);
   g.fillStyle = e.diz > 0 ? '#34d399' : '#c98a2a';
   g.fillRect(Math.round(W / 2 - (bw * f) / 2) + 1, by + 1, Math.max(0, Math.round(bw * f) - 2), 2);
+  g.restore();
 }
  
  
@@ -24664,7 +24681,7 @@ function atkTags(ox, oy, top) {
  
       px = P.x - ox + W / 2, py = P.y - oy + H / 2,
       heldDrin = (b) => Math.abs(px - x) < w / 2 + 9 && py + 9 > b - 15 && py - 26 < b,
-      un = (q.un = q.un === undefined ? yh < top + 4 || (heldDrin(yh) && !heldDrin(e.y + e.foot + 24 - oy + H / 2)) : q.un),
+      un = (q.un = q.un === undefined ? yh < top + 4 || (heldDrin(yh) && !heldDrin(e.y + e.foot + 24 - oy + H / 2)) : q.un || yh < top - 2),
       y0 = Math.round(un ? e.y + e.foot + 24 - oy + H / 2 : Math.max(top + 14, yh));
  
     while (q.up === undefined || (q.up < 51 && D.some(([a, b, c]) => Math.abs(a - x) < (b + w) / 2 + 3 && Math.abs(c - (un ? y0 + q.up : y0 - q.up)) < 17))) q.up = q.up === undefined ? 0 : q.up + 17;
@@ -27736,6 +27753,22 @@ function drawRoom(ox, oy) {
   if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
   if (ROOM.portal2) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
   
+}
+ 
+function headsOver(ox, oy) {
+  if (!CUR || !FIGHT) return;
+  const top = Math.min(...CUR.cells.map((c) => c[1])) * RPH, F = FDT;
+  for (const e of E) {
+    if (!e.a || e.dy || e.under || e.sum > 0 || !(e.boss || e.mini) || e.y < top || e.y + e.foot + 3 - e.h >= top) continue;
+    g.save();
+    g.beginPath();
+    g.rect(0, -H, W, Math.round(-oy + H / 2) + top + H);
+    g.clip();
+    FDT = 0;
+    drawEnemy(e, ox, oy);
+    FDT = F;
+    g.restore();
+  }
 }
  
 function drawFocus(ox, oy) {
@@ -41338,6 +41371,7 @@ function draw() {
   drawLuft(ox, oy);
   drawImps(ox, oy);
   drawFocus(ox, oy);
+  headsOver(ox, oy);
   kfShine(ox, oy);
   drawShopTip();
   g.globalCompositeOperation = 'lighter';
@@ -41458,11 +41492,11 @@ function bossFace(k) {
   return (BFACE[key] = mk(S, S, (y) => y.drawImage(im, Math.round(cx - S / 2) + o[0], top + 1 + o[1], S, S, 0, 0, S, S)));
 }
  
-function bbarBehind(e, n) {
+function bbarBehind(e, n, top = 48, bot = 62, mx = W / 2 + 14) {
   const Z = ZOOM(), T_ = HZ[e.k];
   const hit = (x, y, up, w) => {
     const X = (x - CAM.x) * Z + W / 2, Y = (y - CAM.y) * Z + H / 2;
-    return Y - up * Z < 62 && Y + 14 * Z > 48 && Math.abs(X - W / 2 - 14) < n / 2 + w * Z;
+    return Y - up * Z < bot && Y + 14 * Z > top && Math.abs(X - mx) < n / 2 + w * Z;
   };
   return hit(e.x, e.y, T_ ? T_.hh * 0.75 : 30, 14) || hit(P.x, P.y, 18, 9);
 }
