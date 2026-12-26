@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 26.8</title>
+<title>Kamarkos' Adventures 27.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -22526,6 +22526,7 @@ function lzSmoke(ox, oy) {
   g.globalAlpha = 1;
 }
  
+const FLA_PIC = new Map();
 function prFire(x, y, h, w, i, C) {
   if (LZF != 1) {
     if (LZF < 0.2) return;
@@ -22534,12 +22535,17 @@ function prFire(x, y, h, w, i, C) {
   const f = ((P.t * 9 + i * 2.7) | 0) % 4,
     H = h + [0, 2, 1, 3][f],
     s = [0, 1, 0, -1][f];
-  g.fillStyle = C[0];
-  g.fillRect(x - w, y - (H >> 1), w * 2, H >> 1), g.fillRect(x - w + 1, y - H + 2, w * 2 - 2, H >> 1), g.fillRect(x - 1 + s, y - H, 2, 4);
-  g.fillStyle = C[1];
-  g.fillRect(x - w + 1, y - (H >> 1) + 1, w * 2 - 2, (H >> 1) - 1), g.fillRect(x - 1 + s, y - H + 3, 2, H - 4);
-  g.fillStyle = C[2];
-  g.fillRect(x - Math.max(1, w - 2), y - (H >> 2) - 1, Math.max(2, w * 2 - 4), H >> 2);
+  let M = FLA_PIC.get(C);
+  if (!M) FLA_PIC.set(C, (M = {}));
+  const k = h * 256 + w * 8 + f, m = Math.max(w, 2) + 1;
+ 
+  const im = M[k] || (M[k] = mk(m * 2, H + 5, (c, r) => {
+    const b = H + 5;
+    r(C[0], m - w, b - (H >> 1), w * 2, H >> 1), r(C[0], m - w + 1, b - H + 2, w * 2 - 2, H >> 1), r(C[0], m - 1 + s, b - H, 2, 4);
+    r(C[1], m - w + 1, b - (H >> 1) + 1, w * 2 - 2, (H >> 1) - 1), r(C[1], m - 1 + s, b - H + 3, 2, H - 4);
+    r(C[2], m - Math.max(1, w - 2), b - (H >> 2) - 1, Math.max(2, w * 2 - 4), H >> 2);
+  }));
+  g.drawImage(im, x - m, y - im.height);
 }
 const PR_F = ['#e8501f', '#ffb02a', '#fff6c0'],
   PR_FV = ['#7a3ac8', '#b87aff', '#f4e8ff'],
@@ -28532,12 +28538,18 @@ function drawTele(ox, oy) {
  
  
 const TELE_C = ['#ff3a3a', '#ff9a8a'];
+ 
+function telFill(pts, m, c) {
+  g.beginPath();
+  for (const q of pts) if (c < 0 || q[3] == c) g.rect(q[0] - m, q[1] - m, q[2] + 2 * m, q[2] + 2 * m);
+  g.fill();
+}
 function telePts(pts, glow, p) {
   if (!glow) {
     g.fillStyle = '#1a060a';
-    for (const [x, y, s] of pts) g.fillRect(x - 1, y - 1, s + 2, s + 2);
+    telFill(pts, 1, -1);
   }
-  for (const [x, y, s, c] of pts) (g.fillStyle = p > 0.75 ? (c ? '#fff6e8' : '#ffd0a8') : TELE_C[c]), g.fillRect(x, y, s, s); 
+  for (const c of [0, 1]) (g.fillStyle = p > 0.75 ? (c ? '#fff6e8' : '#ffd0a8') : TELE_C[c]), telFill(pts, 0, c); 
 }
 function teleShape(e, ox, oy, glow) {
   const A = e.atk,
@@ -33645,7 +33657,32 @@ const LAY_PIC = {
     }),
   ),
 };
+ 
+const FETT_PIC = [
+  ['......oooo......', '..ooooFFFFoo....', '.oFFFFffffFFoo..', 'oFfWWfffffffFFo.', 'oFfWfffffrrffFFo', 'oFffffffrrrfffFo', '.oFfrrffffffWfFo', 'ooFffrfffffffFo.', 'oFFfffffffFFFo..', '.oFFFFFfFFoooFFo', '..ooooFFFo..oFo.', '......ooo....o..'],
+  ['...ooooo........', '.ooFFFFFooooo...', 'oFFffffffFFFFoo.', 'oFfWWffrrffffFFo', '.oFWfffrrrfffffF', '.oFfffffrffffWfo', 'oFffrffffffffFFo', 'oFffrrfffffFFFo.', '.oFFffffffFooo..', '..ooFFFffFo.oFo.', '.oFoooFFFFo..o..', '..o...oooo......'],
+].map((R) => [0, 1].map((small) => mk(16, 12, (c, r) => R.forEach((l, j) => [...l].forEach((q, i) => {
+  if (q == '.' || (small && Math.hypot((i - 7.5) / 1.2, j - 5.5) > 4)) return;
+  r({ o: '#1c0c08', F: '#7a5a1c', f: '#c8a03c', r: '#e4c868', W: '#fff6d0' }[small && Math.hypot((i - 7.5) / 1.2, j - 5.5) > 3 ? 'o' : q], i, j, 1, 1);
+})))));
+function fettDraw(c, x, y) {
+  const v = (c.tx * 7 + c.ty * 3) & 1;
+  g.globalAlpha = Math.min(1, c.t);
+  g.drawImage(FETT_PIC[v][c.arm > 0 ? 1 : 0], x, y + 3);
+  if (c.arm > 0) return true;
+ 
+  const q = (P.t * 1.6 + v * 0.5 + c.tx * 0.3) % 1, b = ((P.t * 1.6 + v * 0.5 + c.tx * 0.3) | 0) % 3, bx = x + [4, 10, 8][b], by = y + [10, 7, 11][b];
+  if (q < 0.7) {
+    g.fillStyle = '#7a5a1c', g.fillRect(bx - 1, by - 1, 3, 3);
+    g.fillStyle = q < 0.55 ? '#f0dc90' : '#fff6d0', g.fillRect(bx, by - (q > 0.3 ? 1 : 0), 1, q > 0.3 ? 2 : 1);
+  }
+ 
+  if (c.evo) prFire(x + 7, y + 9, 9, 3, c.tx * 3 + c.ty, PR_F), prFire(x + 11 - v * 7, y + 12, 3, 2, c.tx + c.ty * 5, PR_F);
+  else prFire(x + 8, y + 9, 4, 2, c.tx * 3 + c.ty, PR_F);
+  return true;
+}
 function arsGround(c, x, y) {
+  if (CHAR == 'brutus') return fettDraw(c, x, y);
   if (CHAR != 'juno' && CHAR != 'lux') return false;
   const im = LAY_PIC[CHAR][c.arm > 0 ? 1 : 0];
   g.globalAlpha = Math.min(1, c.t);
