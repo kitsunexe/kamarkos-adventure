@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.1</title>
+<title>Kamarkos' Adventures 29.3</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -9276,10 +9276,10 @@ function camFor(rm) {
 }
  
 function bossLuft(ty) {
-  const e = FIGHT && E.find((e) => e.a && e.boss && !e.dy && !e.under);
+  const e = FIGHT && E.find((e) => e.a && (e.boss || e.mini) && !e.dy && !e.under);
   if (!e) return 0;
-  const Z = ZOOM(), top = (e.y + e.foot + 3 - e.h - ty) * Z + H / 2, me = (P.y + 24 - ty) * Z + H / 2;
-  return Math.max(0, Math.min(66 - top, H - 44 - me, 56)) / Z;
+  const Z = ZOOM(), free = e.boss ? 66 : 40, top = (e.y + e.foot + 3 - e.h - ty) * Z + H / 2, me = (P.y + 24 - ty) * Z + H / 2;
+  return Math.max(0, Math.min(free - top, H - 44 - me, 56)) / Z;
 }
  
 function enterCell(rm) {
@@ -24687,6 +24687,7 @@ function atkTags(ox, oy, top) {
     while (q.up === undefined || (q.up < 51 && D.some(([a, b, c]) => Math.abs(a - x) < (b + w) / 2 + 3 && Math.abs(c - (un ? y0 + q.up : y0 - q.up)) < 17))) q.up = q.up === undefined ? 0 : q.up + 17;
     const y = un ? y0 + q.up : y0 - q.up, X = x - W2 / 2, Y = y - 14;
     D.push([x, w, y]);
+    q.over = un ? null : Y;
     const blass = g.globalAlpha;
     if (heldDrin(y)) g.globalAlpha = blass * 0.45;
     g.fillStyle = '#0d0a1a';
@@ -28122,13 +28123,17 @@ function drawLights(ox, oy) {
   if (BRL.k > 1) bossSparks(X0, Y0);
 }
  
-function drawWaves(ox, oy) {
+function drawWaves(ox, oy, over) {
   for (const w of WAVES) {
     if (w.r < 0) continue;
     const [tx, ty] = tileOf(w.x, w.y),
       k = Math.round(w.r / RT),
       km = Math.max(1, Math.round(w.max / RT)),
-      a = Math.max(0.25, 1 - k / (km + 1));
+      a = Math.max(w.hit ? 0.25 : 0.8, 1 - k / (km + 1)); 
+    if (over) {
+      if (!w.hit) tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.2, 0.7);
+      continue;
+    }
     tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.38 * a, 0.95 * a);
     if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a);
   }
@@ -41365,6 +41370,7 @@ function draw() {
   finOver(ox, oy);
   if (ROOM && !finOn() && !(DG && DG.winT > 0)) drawRouteLabels(W / 2 - ox, H / 2 - oy), drawRiftHold(W / 2 - ox, H / 2 - oy);
   teleAll(ox, oy, 1);
+  drawWaves(ox, oy, 1); 
   heroXray(ox, oy);
   drawRims(ox, oy);
   drawAir(bioOf().k, ox, oy);
@@ -41594,7 +41600,8 @@ function drawHitBy() {
     g.restore();
   }
   if (!e.boss) {
-    const x = Math.round(sx(e.x)), y = Math.round(sy(e.y - (e.hh || e.h || 24) / 2) - (e.elite || e.mini ? 20 : 9) - (HITBY.t > 0.6 ? (HITBY.t - 0.6) * 20 : 0));
+    const x = Math.round(sx(e.x)), y1 = Math.round(sy(e.y - (e.hh || e.h || 24) / 2) - (e.elite || e.mini ? 20 : 9) - (HITBY.t > 0.6 ? (HITBY.t - 0.6) * 20 : 0)),
+      sg = ATAG.find((q) => q.e === e && q.over != null), y = sg ? Math.min(y1, Math.round((sg.over - 2 - H / 2) * Z_ + H / 2) - 7) : y1; 
     if (y > 12) for (const [c, d] of [['#0d0a1a', 1], ['#ff4d4d', 0]]) {
       g.fillStyle = c;
       for (let i = -d; i < 4 + d; i++) g.fillRect(x - (4 - i) - d + 1, y + i, Math.max(1, (4 - i) * 2 - 1 + 2 * d), 1);
