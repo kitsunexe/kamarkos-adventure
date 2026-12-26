@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 33.3</title>
+<title>Kamarkos' Adventures 33.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2947,6 +2947,20 @@ Object.entries(ICON_SRC).forEach(([k, a]) => {
 });
  
 const icS = (s) => Math.max(1, Math.round((s || 1) * K)) / K;
+ 
+const ICMID = new Map();
+function iconMid(k, x, y, w, h, s) {
+  const im = ICONS[k] || ICONS.dice;
+  let b = ICMID.get(im);
+  if (!b) {
+    const d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data;
+    let x0 = im.width, y0 = im.height, x1 = -1, y1 = -1;
+    for (let j = 0; j < im.height; j++) for (let i = 0; i < im.width; i++) if (d[(j * im.width + i) * 4 + 3] > 40) (x0 = Math.min(x0, i)), (x1 = Math.max(x1, i)), (y0 = Math.min(y0, j)), (y1 = Math.max(y1, j));
+    ICMID.set(im, (b = x1 < 0 ? [0, 0, im.width, im.height] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]));
+  }
+  const q = icS((s * Math.min(13, im.width)) / im.width);
+  g.drawImage(im, Math.round(x + w / 2 - (b[0] + b[2] / 2) * q), Math.round(y + h / 2 - (b[1] + b[3] / 2) * q), im.width * q, im.height * q);
+}
 function icon(k, x, y, s) {
  
   const im = ICONS[k] || ICONS.dice, w = Math.min(13, im.width), h = Math.min(13, im.height), S = s || 1, q = icS((S * w) / im.width);
@@ -24682,6 +24696,7 @@ function slamWall(e, hit, v) {
   if (e.slW > 0 && e.slW > time) return;
   e.slW = time + 0.7;
   slamDust(x, y, wx ? sx : 0, wy ? sy : 0, v);
+  if (P.it.fist && GEARFX.fist.length < 6) GEARFX.fist.push({ x, y: y - 6, t: 0 });
   slamProp(e, wx ? sx : 0, wy ? sy : 0);
   hitE(e, slamD(v) * (e.mini ? 0.5 : 1) * (P.it.fist ? 2 : 1), 'gust', 0, 0);
   if (e.a && !e.dy) e.sl = Math.max(e.sl || 0, 0.5);
@@ -26282,10 +26297,10 @@ const ULTM = { h: '', t0: 0 };
 function ultMenu() {
   if (ULTM.h != CHAR) (ULTM.h = CHAR), (ULTM.t0 = P.t);
   const u = (P.t - ULTM.t0) % 13, on = u > 7;
-  box(33, 288, 26, 26, on ? hc(2) : '#5a4a8a', on ? mixC(hc(1), '#0d0a1a', 0.4) : 'rgba(13,10,26,.8)');
+  box(31, 288, 30, 30, on ? hc(2) : '#5a4a8a', on ? mixC(hc(1), '#0d0a1a', 0.4) : 'rgba(13,10,26,.8)');
   const im = ufSym(CHAR, 22);
-  g.drawImage(im, 46 - (im.width >> 1), 301 - (im.height >> 1));
-  BTN.push({ x: 28, y: 286, w: 36, h: 30, fn: () => (ULTM.t0 = P.t - (on ? 0 : 7.01)) });
+  g.drawImage(im, 46 - (im.width >> 1), 303 - (im.height >> 1));
+  BTN.push({ x: 28, y: 286, w: 36, h: 34, fn: () => (ULTM.t0 = P.t - (on ? 0 : 7.01)) });
   return on;
 }
 function ultPause(x, y) {
@@ -29107,15 +29122,57 @@ const pbSolid = (x, y) => {
  
 const stopT = () => !!(P.it && P.it.watch && P.wsT > time),
   foeT = (dt) => (stopT() ? dt * 0.02 : dt);
+ 
+const GEARFX = { wind: [], fist: [], x: 0, y: 0, n: 0 };
+const WIND_PIC = [['wwwwwww....', '......ww...'], ['..wwwwwwww.', 'WWWWW......'], ['WWWWWWW....', '...wwwwww..']].map((m) => ulGross(mk(11, 2, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => z != '.' && r(z == 'w' ? '#d8fbff' : '#8fd0e8', i, j, 1, 1))))));
+let FIST_PIC = null;
+const fistPic = () => FIST_PIC || (FIST_PIC = [
+  ['.....w.....', '.ww..w..ww.', '..wwwwwww..', '...wRRRw...', 'wwwwRRRwwww', '...wRRRw...', '..wwwwwww..', '.ww..w..ww.', '.....w.....'],
+  ['ww.......ww', 'w....s....w', '...........', '...........', '.s...R...s.', '...........', '...........', 'w....s....w', 'ww.......ww'],
+].map((m, n) => ulGross(((c) => (n ? c : ol(c)))(mk(11, 9, (x, r) => m.forEach((q, j) => [...q].forEach((z, i) => z != '.' && r(z == 'w' ? '#eef2f8' : z == 's' ? '#8a94a8' : '#b03038', i, j, 1, 1))))))));
+function windDraw(ox, oy) {
+  const L = GEARFX.wind, dx = P.x - GEARFX.x, dy = P.y - GEARFX.y, d = Math.hypot(dx, dy);
+  if (P.it && P.it.boots && P.dsT > 0 && !(P.dash > 0) && d > 5 && d < 40) {
+    const a = Math.abs(dx) >= Math.abs(dy), k = GEARFX.n++;
+    L.push({ x: P.x - (a ? Math.sign(dx) * 16 : ((k % 3) - 1) * 9), y: P.y + (a ? 8 - (k % 3) * 8 : -Math.sign(dy) * 12), a, s: a ? Math.sign(dx) : Math.sign(dy), k: k % 3, t: 0 });
+  }
+  if (d > 5) (GEARFX.x = P.x), (GEARFX.y = P.y);
+  for (let i = L.length - 1; i >= 0; i--) {
+    const q = L[i], u = (q.t += FDT) / 0.3, im = WIND_PIC[q.k];
+    if (u >= 1) {
+      L.splice(i, 1);
+      continue;
+    }
+    g.save();
+    g.globalAlpha = (u < 0.5 ? 0.85 : 0.45) * fxA();
+    g.translate(Math.round(q.x - ox + W / 2), Math.round(q.y - oy + H / 2));
+    if (!q.a) g.rotate(Math.PI / 2);
+    if (q.s < 0) g.scale(-1, 1);
+    g.drawImage(im, -im.width / 2, -im.height / 2);
+    g.restore();
+  }
+}
+function fistDraw(ox, oy) {
+  const L = GEARFX.fist;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const q = L[i], u = (q.t += FDT) / 0.34, im = fistPic()[u < 0.55 ? 0 : 1];
+    if (u >= 1) {
+      L.splice(i, 1);
+      continue;
+    }
+    g.drawImage(im, Math.round(q.x - ox + W / 2 - im.width / 2), Math.round(q.y - oy + H / 2 - im.height / 2));
+  }
+}
+let STOP_PIC = null;
 function stopDraw(ox, oy) {
   if (!stopT()) return;
-  const u = P.wsT - time, im = ICONS.i_watch;
+  const u = P.wsT - time, im = STOP_PIC || (STOP_PIC = ulGross(ICONS.i_watch));
   g.save();
   g.globalAlpha = Math.min(1, u * 5) * 0.22;
   g.fillStyle = '#5a7ab0';
   g.fillRect(0, 0, W, H);
   g.globalAlpha = Math.min(1, u * 5);
-  g.drawImage(im, Math.round(P.x - ox + W / 2 - im.width / 2), Math.round(P.y - oy + H / 2) - 44);
+  g.drawImage(im, Math.round(P.x - ox + W / 2 - im.width / 2), Math.round(P.y - oy + H / 2) - 58);
   g.restore();
 }
 function updPB(dt) {
@@ -41677,6 +41734,7 @@ function heldZust(ox, oy) {
   }
 }
 function drawHero(ox, oy) {
+  windDraw(ox, oy);
   if (st == 'over') return; 
   if (sogHero(ox, oy)) return;
   if (ultAway()) return;
@@ -42090,6 +42148,7 @@ function draw() {
   qtMarkDraw(ox, oy);
  
   const top_ = E.some((e) => e.a && e.boss) ? 96 : 0;
+  fistDraw(ox, oy);
   numDraw(ox, oy, top_);
   atkTags(ox, oy, top_);
   drawFoeShots(ox, oy); 
@@ -44152,8 +44211,8 @@ function drawTitle() {
   heroArrow(272, 180, 1);
  
   hc.wp.forEach((wk, j) => {
-    box(33, 232 + j * 28, 26, 26, '#5a4a8a', 'rgba(13,10,26,.8)');
-    icon(wIcon(wk, CHAR), 35, 234 + j * 28, 2);
+    box(31, 226 + j * 31, 30, 30, '#5a4a8a', 'rgba(13,10,26,.8)');
+    iconMid(wIcon(wk, CHAR), 31, 226 + j * 31, 30, 30, 2);
   });
   golemOn(CHAR) ? golemPic(GOLEMS[CHAR].k, 'idle', (P.t * 4) | 0, 282, 292, 1, false) : gqPic(CHAR, gqFrame(CHAR, P.t), 282, 292, 1);
   const hp = Math.min(10, hc.hp - (pactOn() ? PACT.hp | 0 : 0));
