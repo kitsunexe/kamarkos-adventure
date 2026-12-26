@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 26.3</title>
+<title>Kamarkos' Adventures 26.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3500,13 +3500,20 @@ function updateSpawns(dt) {
   }
 }
  
+ 
+const wordNear = (n, x, v) => Math.abs(n.x - x) < Math.max(24, (n.v.length + v.length) * 4 + 4);
 function num(x, y, v, col, big) {
   if (!opt.num) return;
   if (typeof v == 'string') {
  
-    for (const n of NUM) if (n.a && n.v === v && Math.abs(n.x - x) < 50 && Math.abs(n.y - y) < 50) return void ((n.t = Math.max(n.t, 0.45)), (n.y = Math.max(n.y, y - 12)));
-    for (let i = 0; i < 4; i++) {
-      const o = NUM.find((n) => n.a && typeof n.v == 'string' && Math.abs(n.x - x) < 60 && Math.abs(n.y - y) < (n.b || big ? 14 : 9));
+    for (const n of NUM) if (n.a && n.v === v && Math.abs(n.x - x) < 50 && Math.abs(n.y - y) < 50) {
+ 
+      const to = Math.max(n.y, y - 12);
+      if (!NUM.some((o) => o.a && o !== n && typeof o.v == 'string' && wordNear(o, n.x, v) && o.y > n.y - 10 && o.y < to + 10)) n.y = to;
+      return void (n.t = Math.max(n.t, 0.45));
+    }
+    for (let i = 0; i < 6; i++) {
+      const o = NUM.find((n) => n.a && typeof n.v == 'string' && wordNear(n, x, v) && Math.abs(n.y - y) < (n.b || big ? 14 : 9));
       if (!o) break;
       y = o.y - (o.b || big ? 15 : 10);
     }
@@ -27492,7 +27499,6 @@ function drawRoom(ox, oy) {
       if (Math.sin(P.t * 9) > 0.6) spark(z.spring[0] + (R() - 0.5) * 14, z.spring[1] - 14, '#9ad8ff', 1);
     }
     if (z.deal) {
-      if (!z.deal.some((q) => q.taken)) T(_('ONE GIFT FOR ONE HEART', 'EIN GESCHENK FÜR EIN HERZ'), X0 + (z.x0 + 15.5) * RT, Y0 + (z.y0 + (z.mt && z.mt[1] - z.y0 > 9 ? 4.4 : 12.9)) * RT, 8, '#ff9aa8', 'center');
       const nearG = z.deal.filter((q) => !q.taken && Math.hypot(P.x - q.x, P.y - q.y) < 62).sort((a, b) => Math.hypot(P.x - a.x, P.y - a.y) - Math.hypot(P.x - b.x, P.y - b.y))[0];
       for (const s2 of z.deal) {
         const x = X0 + s2.x,
@@ -27510,7 +27516,11 @@ function drawRoom(ox, oy) {
         g.restore();
         icon(I.ic, x - 11, y - 24 + b, 2);
         if (s2 === nearG) shopTip = { gift: I, x, y };
-        else if (!nearG) T(I.n.length > 14 ? I.n.slice(0, 13) + '.' : I.n, x, y - 30 + b, 8, '#fff', 'center');
+        else if (!nearG) {
+ 
+          const k = I.n.length > 14 ? I.n.lastIndexOf(' ', 14) : -1, L = k > 0 ? [I.n.slice(0, k), I.n.slice(k + 1)] : [I.n];
+          L.forEach((q, i) => T(q, x, y - 30 - (L.length - 1 - i) * 10 + b, 8, '#fff', 'center'));
+        }
         g.fillStyle = '#ff4d6d';
         g.fillRect(Math.round(x) - 18, Math.round(y) + 21, 38, 14);
         g.fillStyle = '#0d0a14';
@@ -27532,10 +27542,11 @@ function drawRoom(ox, oy) {
         const im = s2.k == 'act' ? actIcon(s2.ak) : s2.k == 'heal' || s2.k == 'heart' ? LOOT.heart : s2.k == 'level' ? trkLook(0) : s2.k == 'swap' ? null : LOOT[s2.k] || PKS[s2.k],
           near = s2 === tipOf,
           b = Math.round(Math.sin(P.t * 3 + s2.x) * 1.5);
-        if (im) g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height - 2 + b));
-        else icon('dice', Math.round(x - 6), Math.round(y - 14 + b), 1);
+ 
+        const pic = im || ICONS.dice, z2 = im && pic.width < 14 ? 2 : 1;
+        g.drawImage(pic, Math.round(x - (pic.width * z2) / 2), Math.round(y - pic.height * z2 - 1 + b), pic.width * z2, pic.height * z2);
         if (s2.k == 'heart') T('+', x + 7, y - 6 + b, 8, '#fff');
-        if (near) shopTip = { s: s2, x, y };
+        if (near) shopTip = { s: s2, x, y: z2 > 1 ? y - 5 : y };
         pricePlate(spr(s2) + 'G', Math.round(x), Math.round(y) + 26, gold >= spr(s2) ? '#ffe14d' : '#8d99ae');
       }
     }
