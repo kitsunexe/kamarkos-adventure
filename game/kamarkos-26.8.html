@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 26.6</title>
+<title>Kamarkos' Adventures 26.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3329,7 +3329,7 @@ function growWeapon() {
   if (!w) {
  
     for (const q of P.wp) P.bonus[q.id] = (P.bonus[q.id] || 0) + 0.04 + RB[r] / 4;
-    num(P.x, P.y - 24, _('ALL WEAPONS +', 'ALLE WAFFEN +') + Math.round(4 + RB[r] * 25) + '%', hc(2));
+    num(P.x, P.y - 24, _('ALL WEAPONS +', 'ALLE WAFFEN +') + pcT(Math.round(4 + RB[r] * 25)), hc(2));
     return;
   }
   if ((w.pt = (w.pt || 0) + 1) >= wpCost(w)) (w.pt = 0), w.lv++;
@@ -19944,6 +19944,59 @@ const MP_PAT = {
     glob: { n: ['SPLASH', 'SPRITZER'], mk: 0, f: mpGlob },
   },
   MP_OF = { human: 'lane', heavy: 'ring', mach: 'ring', quad: 'claw', snake: 'claw', bug: 'claw', wing: 'dive', hover: 'dive', robe: 'seal', blob: 'glob' };
+ 
+const MP_NAME = {
+  foreman: ["HAMMER BLOW", "HAMMERSCHLAG"],
+  seraph: ["FEATHERFALL", "FEDERSCHAUER"],
+  hound: ["EMBER LEAP", "GLUTSPRUNG"],
+  brute: ["ASHQUAKE", "ASCHEBEBEN"],
+  magma: ["FIRE TRAIL", "FEUERSPUR"],
+  doorman: ["THROWN OUT", "RAUSWURF"],
+  siren: ["REFLECTION", "SPIEGELBILD"],
+  gargoyle: ["STONE FLIGHT", "STEINFLUG"],
+  peacock: ["FULL FAN", "RAD SCHLAGEN"],
+  hierophant: ["HEARTH PRAYER", "HERDGEBET"],
+  slimeking: ["BOTTLE CAPS", "KRONKORKEN"],
+  mothermaw: ["MOTHER'S BITE", "MUTTERBISS"],
+  grubqueen: ["KNIFE CLAWS", "MESSERKLAUEN"],
+  tarrex: ["TAR TRAIL", "TEERSPUR"],
+  suet: ["ATTENTION!", "STRAMMSTEHEN"],
+  gristle: ["FILLET", "FILETIEREN"],
+  taster: ["SECOND HELPING", "NACHSCHLAG"],
+  bm_doorwatcher: ["EYES OPEN", "AUGEN AUF"],
+  bm_rufer: ["FLAME CALL", "FLAMMENRUF"],
+  bm_blasebalg: ["AIR BLAST", "LUFTSTOSS"],
+  bm_ertrunken: ["COLD TIDE", "KALTE FLUT"],
+  bm_ketten: ["CHAIN PULL", "KETTENZUG"],
+  bm_schmiedeherz: ["HEARTBEAT", "HERZSCHLAG"],
+  bm_portraet: ["CROOKED FRAMES", "SCHIEFE RAHMEN"],
+  bm_gneis: ["TUNNEL STRIKE", "STOLLENSCHLAG"],
+  bm_muse: ["THORN VERSE", "DORNENVERS"],
+  bm_badeoberin: ["SOAPSUDS", "SEIFENLAUGE"],
+  bm_leitbulle: ["HORN THRUST", "HORNSTOSS"],
+  bm_fliegenkoenigin: ["NOSEDIVE", "STURZFLUG"],
+  bm_wanst: ["DRUMSTICK", "KEULENHIEB"],
+  bm_muenzgolem: ["SMALL CHANGE", "KLEINGELD"],
+  bm_einnehmer: ["FINAL NOTICE", "MAHNUNG"],
+  bm_schamirmutter: ["STONE EATER", "STEINFRASS"],
+  bm_nimrod: ["THE HUNT", "HETZJAGD"],
+  bm_lamassupaar: ["GATE GUARD", "TORWACHE"],
+  bm_hand: ["PALM LINES", "HANDLINIEN"],
+  bm_neidhart: ["SPITE", "MISSGUNST"],
+  bm_lichttrinker: ["DARKNESS", "DUNKELHEIT"],
+  bm_sargwaechter: ["GRAVE ROWS", "GRABREIHEN"],
+  bm_sommelier: ["VINTAGE", "JAHRGANG"],
+  bm_herold: ["FANFARE", "FANFARE"],
+  bm_graefin: ["WALTZ STEP", "WALZERSCHRITT"],
+  bm_maschine: ["IDLE RUN", "LEERLAUF"],
+  bm_traeumer: ["RESTLESS", "UNRUHE"],
+  bm_vorarbeiter: ["TIME CLOCK", "STECHUHR"],
+  bm_schwester: ["SURGERY", "OPERATION"],
+  bm_muellberg: ["GARBAGE DAY", "MÜLLABFUHR"],
+  bm_tuersteher: ["BANNED", "HAUSVERBOT"],
+  bm_prototyp: ["TEST SERIES", "TESTREIHE"],
+  bm_subwoofer: ["BASS", "BASS"],
+};
 const mpPat = (e) => MP_PAT[MP_OF[mxBody(e.k)] || 'lane'];
  
 const mpHero = (z) => [Math.floor(P.x / RT) - z.x0, Math.floor((P.y + 7) / RT) - z.y0];
@@ -20026,7 +20079,7 @@ function miniAct(e, dt) {
   e.mbT = 10 - Math.min(2, DG.fl * 0.5);
   e.mbS = 1.3;
   e.kx = e.ky = 0;
-  atkTag(e, tl(p.n));
+  atkTag(e, tl(MP_NAME[e.k] || p.n));
   p.f(
     (t, f) =>
       later(t, () => {
@@ -29743,6 +29796,8 @@ const SHORT_N = {
   'Your Nightmare': ['Nightmare'],
 };
  
+const pcT = (n) => n + _('%', ' %');
+ 
 function ohneArt(s) {
   const m = /^(The|Der|Die|Das) (.+)$/.exec(s);
   if (!m) return s;
@@ -30343,7 +30398,7 @@ function drawPact() {
   const h = heat();
   icon('skull', 46, 300, 2);
   T(_('HEAT ', 'HITZE ') + h, 74, 314, 16, h ? '#ff4d4d' : '#c9bfe0');
-  T('+' + h * 10 + '% MP', 74, 328, 8, '#4de3ff');
+  T('+' + pcT(h * 10) + ' MP', 74, 328, 8, '#4de3ff');
   if (sv.st.heat) T(_('Best win: heat ', 'Bester Sieg: Hitze ') + sv.st.heat, 230, 328, 8, '#ffe14d');
   btn(W - 18 - 150, 300, 150, 30, pactBack, _('DONE', 'FERTIG'), '#ffe14d', 'back');
   footer(_('Up/Down: choose   Left/Right: less/more   Esc: back', 'Hoch/Runter: wählen   Links/Rechts: weniger/mehr   Esc: zurück'));
@@ -43184,7 +43239,7 @@ const optAll = () => [
   { l: _('Damage numbers', 'Schadenszahlen'), v: opt.num ? _('ON', 'AN') : _('OFF', 'AUS'), f: () => (opt.num ^= 1), ic: 'dmg' },
   { l: _('Screenshake', 'Bildwackeln'), v: opt.shake >= 1 ? _('FULL', 'VOLL') : opt.shake > 0 ? _('HALF', 'HALB') : _('OFF', 'AUS'), f: () => (opt.shake = opt.shake >= 1 ? 0 : opt.shake + 0.5), ic: 'shake' },
   { l: _('Flashes & glare', 'Blitze & Blenden'), v: opt.calm ? _('CALM', 'RUHIG') : _('FULL', 'VOLL'), f: () => (opt.calm ^= 1), ic: 'zap' },
-  { l: _('Your effects', 'Eigene Effekte'), v: Math.round(fxA() * 100) + '%', f: () => (opt.fxa = fxA() > 0.3 ? fxA() - 0.25 : 1), ic: 'area' },
+  { l: _('Your effects', 'Eigene Effekte'), v: pcT(Math.round(fxA() * 100)), f: () => (opt.fxa = fxA() > 0.3 ? fxA() - 0.25 : 1), ic: 'area' },
   { l: _('Rim of their shots', 'Rand der Schüsse'), v: _(...(SRIMS[opt.rim | 0] || SRIMS[0]).slice(1)), f: () => (opt.rim = ((opt.rim | 0) + 1) % SRIMS.length), ic: 'crit' },
   { l: _('Picture', 'Bild'), v: opt.q == 1 ? _('SHARP', 'SCHARF') : opt.q == 2 ? _('FAST', 'SPARSAM') : 'AUTO', f: () => ((opt.q = ((opt.q | 0) + 1) % 3), (SMO.lv = SMO.off = SMO.was = 0), fit()), ic: 'zoom' },
   { l: _('Rumble', 'Vibration'), v: opt.vib === 0 ? _('OFF', 'AUS') : _('ON', 'AN'), f: () => ((opt.vib = opt.vib === 0 ? 1 : 0), buzz(0.2, 0.7)), ic: 'phone' },
@@ -43202,7 +43257,7 @@ const optAll = () => [
   },
   {
     l: 'Zoom',
-    v: Math.round((opt.zoom || 1) * 100) + '%',
+    v: pcT(Math.round((opt.zoom || 1) * 100)),
     f: () => {
       const Zs = [1, 1.25, 1.5, 1.75, 2];
       opt.zoom = Zs[(Zs.indexOf(opt.zoom || 1) + 1) % Zs.length];
@@ -43515,7 +43570,7 @@ function drawOpts() {
     if (q.k) {
       const v = opt[q.k],
         tx = x + (two ? 92 : 180),
-        tw = w - (two ? 150 : 240),
+        tw = w - (two ? 158 : 240),
         ty = y + 9 + m;
       pbar(tx, ty, tw, 6, v, '#ff9a4d');
       const kx = tx + Math.round(tw * v);
@@ -43523,7 +43578,7 @@ function drawOpts() {
       g.fillRect(kx - 4, ty - 4, 8, 14);
       g.fillStyle = '#fff';
       g.fillRect(kx - 3, ty - 3, 6, 12);
-      T(Math.round(v * 100) + '%', x + w - 16, y + 16 + m, 8, '#ffe14d', 'right');
+      T(pcT(Math.round(v * 100)), x + w - 16, y + 16 + m, 8, '#ffe14d', 'right');
       BTN.push({ x: tx - 6, y, w: tw + 12, h: hh, sl: { x: tx, w: tw, k: q.k }, hv: () => (osel = i) });
       BTN.push({ x, y, w, h: hh, dm: 1, fn: () => {}, hv: () => (osel = i) });
     } else {
@@ -44259,7 +44314,7 @@ function endBoard(X, hx) {
   box(X + 240, 106, 112, 38, endPop(5) || '#4de3ff', 'rgba(13,30,46,.92)');
   icon('mp', X + 246, 116, 1.4);
   T('+' + Math.round(gain * k), X + 266, 127, 16, endPop(5) || '#4de3ff');
-  T(FEAT.endHeat ? _('Heat +', 'Hitze +') + FEAT.endHeat * 10 + '%' : 'MP', X + 266, 139, 8, FEAT.endHeat ? '#ff7a5a' : '#8d99ae');
+  T(FEAT.endHeat ? _('Heat +', 'Hitze +') + pcT(FEAT.endHeat * 10) : 'MP', X + 266, 139, 8, FEAT.endHeat ? '#ff7a5a' : '#8d99ae');
  
   box(X, 150, 352, 134, '#5a4a8a', 'rgba(13,10,26,.86)');
   T(_('WEAPONS', 'WAFFEN'), X + 10, 165, 8, '#ffe14d');
@@ -44270,7 +44325,7 @@ function endBoard(X, hx) {
       const x = X + 10 + (i > 2 ? 172 : 0), y = 170 + (i % 3) * 13;
       icon(wIcon(w.id), x, y, 1);
       T(shortN(tl(wName(w.id)), 14), x + 16, y + 9, 8, wCol(w.id));
-      T(Math.round(((sumW[w.id] || 0) / Math.max(1, P.wp.reduce((a, q) => a + (sumW[q.id] || 0), 0))) * 100) + '%', x + 160, y + 9, 8, '#c9bfe0', 'right');
+      T(Math.round(((sumW[w.id] || 0) / Math.max(1, P.wp.reduce((a, q) => a + (sumW[q.id] || 0), 0))) * 100) + _('%', ' %'), x + 160, y + 9, 8, '#c9bfe0', 'right');
       return;
     }
     const y = 170 + i * 13;
@@ -45788,7 +45843,7 @@ addEventListener('keydown', (e) => {
       const Zs = [1, 1.25, 1.5, 1.75, 2],
         i = Math.max(0, Zs.indexOf(opt.zoom || 1));
       opt.zoom = Zs[Math.max(0, Math.min(Zs.length - 1, i + (k == '-' ? -1 : 1)))];
-      num(P.x, P.y - 30, 'Zoom ' + Math.round(opt.zoom * 100) + '%', '#fff');
+      num(P.x, P.y - 30, 'Zoom ' + pcT(Math.round(opt.zoom * 100)), '#fff');
       save();
     }
   } else if (st == 'pause') {
