@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.2</title>
+<title>Kamarkos' Adventures 29.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -28048,6 +28048,9 @@ function drawLights(ox, oy) {
   golemLight(Ls, CS, X0, Y0);
  
   for (const h of BMH) if (h.kind == 'fire' && (h.tx + h.ty) % 2 == 0) Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 40 * Math.min(1, h.t * 2)]), CS.push(['255,110,40', X0 + h.tx * RT + 8, Y0 + h.ty * RT + 6, 44, 0.3 * Math.min(1, h.t * 2) * (1 + 0.2 * Math.sin(P.t * 9 + h.tx))]);
+  for (const f of FTILE) if ((f.tx + f.ty) % 2 == 0) Ls.push([X0 + f.tx * RT + 8, Y0 + f.ty * RT + 8, 40]), CS.push(['255,110,40', X0 + f.tx * RT + 8, Y0 + f.ty * RT + 6, 34, 0.3]);
+ 
+  for (const h of BMH) if (h.kind != 'fire' && h.kind != 'ice') Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 26 * Math.min(1, h.t * 2)]);
   tiLight(CS, X0, Y0);
   swLights(Ls, X0, Y0);
   if (ROOM.portal2) Ls.push([X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], 90]);
@@ -28123,13 +28126,17 @@ function drawLights(ox, oy) {
   if (BRL.k > 1) bossSparks(X0, Y0);
 }
  
-function drawWaves(ox, oy) {
+function drawWaves(ox, oy, over) {
   for (const w of WAVES) {
     if (w.r < 0) continue;
     const [tx, ty] = tileOf(w.x, w.y),
       k = Math.round(w.r / RT),
       km = Math.max(1, Math.round(w.max / RT)),
-      a = Math.max(0.25, 1 - k / (km + 1));
+      a = Math.max(w.hit ? 0.25 : 0.8, 1 - k / (km + 1)); 
+    if (over) {
+      if (!w.hit) tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.2, 0.7);
+      continue;
+    }
     tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.38 * a, 0.95 * a);
     if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a);
   }
@@ -31626,21 +31633,10 @@ function drawFire(ox, oy) {
     const x = Math.round(f.tx * RT - ox + W / 2),
       y = Math.round(f.ty * RT - oy + H / 2);
     if (x < -RT || y < -RT || x > W || y > H) continue;
-    const a = Math.min(1, f.t / 0.5),
-      ph = f.tx * 3 + f.ty * 7;
-    g.save();
-    g.globalAlpha = a * 0.85;
-    g.fillStyle = 'rgba(120,20,8,.55)';
-    g.fillRect(x + 1, y + 1, RT - 2, RT - 2);
-    for (let i = 0; i < 4; i++) {
-      const fx = x + 2 + i * 3 + ((ph + i) % 2),
-        h = 4 + Math.round(3 + 3 * Math.sin(P.t * 11 + ph + i * 1.7));
-      g.fillStyle = '#d9431a';
-      g.fillRect(fx, y + RT - 2 - h, 3, h);
-      g.fillStyle = '#ffb347';
-      g.fillRect(fx + 1, y + RT - 1 - h + 2, 1, h - 3);
-    }
-    g.restore();
+ 
+    g.globalAlpha = Math.min(1, 0.45 + f.t * 2);
+    g.drawImage(groundPic('#e8501c', (((P.t * 9) | 0) + f.tx * 7 + f.ty * 13) % 4, (f.tx * 7 + f.ty * 13) & 1, 'feuer'), x, y - 2);
+    g.globalAlpha = 1;
   }
 }
 
@@ -41366,6 +41362,7 @@ function draw() {
   finOver(ox, oy);
   if (ROOM && !finOn() && !(DG && DG.winT > 0)) drawRouteLabels(W / 2 - ox, H / 2 - oy), drawRiftHold(W / 2 - ox, H / 2 - oy);
   teleAll(ox, oy, 1);
+  drawWaves(ox, oy, 1); 
   heroXray(ox, oy);
   drawRims(ox, oy);
   drawAir(bioOf().k, ox, oy);
