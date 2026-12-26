@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.8</title>
+<title>Kamarkos' Adventures 30.0</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -15299,7 +15299,9 @@ function updateRoom(dt) {
   else if (zT > 0.6) S.type = z.type;
   S.cleared = !FIGHT;
   S.dark = z.dark;
-  S.darkA += ((z.dark || PACT.dark ? 0.8 : 0.5) - S.darkA) * Math.min(1, dt * 3);
+ 
+  const won = z.st == 2 && !FIGHT;
+  S.darkA += (((z.dark && !won) || PACT.dark ? 0.8 : 0.5) - S.darkA) * Math.min(1, dt * (z.dark && won ? 1.6 : 3));
  
   if (!FIGHT && ARENA[z.type] && z.st == 0) {
     const lx = P.x - Math.floor(htx / RW0) * RW0 * RT,
@@ -24102,10 +24104,17 @@ function numDraw(ox, oy, top) {
   }
  
   if (Math.abs(P.t - BBAR.at) < 0.2) {
-    const Z = ZOOM();
-    for (const a of L) {
-      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2;
-      if (Y > 28 && Y - a.z * Z < 63 && Math.abs(X - W / 2 - 14) < 90 + (a.w * Z) / 2) a.n.up = a.y - ((65 + a.z * Z - H / 2) / Z + H / 2);
+    const Z = ZOOM(), put = [];
+    for (const a of [...L].sort((a, b) => a.y - a.n.up - b.y + b.n.up)) {
+      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2, w = a.w * Z, z = a.z * Z;
+ 
+      const on = Y > 0 && Y - z < 63 && Math.abs(X - W / 2 - 14) < 112 + w / 2;
+ 
+      let y = on ? 65 + z : Y;
+      for (const b of put) if (Math.abs(X - b.X) < (w + b.w) / 2 && y > b.y - b.z && y - z < b.y) y = b.y + z + 2;
+      if (!on && y == Y) continue;
+      put.push({ X, w, z, y });
+      a.n.up = a.y - ((y - H / 2) / Z + H / 2);
     }
   }
  
