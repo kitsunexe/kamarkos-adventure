@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 28.0</title>
+<title>Kamarkos' Adventures 28.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -2945,13 +2945,17 @@ function icon(k, x, y, s) {
  
 {
   const SRC = {
+    ez_stern: [{ y: '#ffe27a', o: '#e89a2a', w: '#ffffff', b: '#9ab0d8' }, '.....y.....', '....yyy....', '.....o.....', '.y..bbb..y.', 'yyyb...byyy', '.ob..w..bo.', '..b.w.w.b..', '..b.w..b...', '..b..bb....', '...b.....b.', '....bbbbb..'],
+    ez_stoss: [{ w: '#ffffff', b: '#9ab0d8', c: '#5a6a98', h: '#f0c8a0', d: '#b07850' }, '...........', '.......b...', '.......bb..', 'c.ccbbbbwb.', '...bbbbbwwb', 'cc.bbbbbwww', '...bbbbbwwb', 'c.ccbbbbwb.', '.......bb..', '.......b...', '...........'],
+    ez_durch: [{ a: '#8a5a32', w: '#ffffff', b: '#c8d0e0', r: '#d84a4a', e: '#8a1a28', f: '#7aa4ff' }, '...........', '....rr.....', '...rrre....', '...rrre....', 'ff.rree..b.', '.faaaaaaaww', 'ff.rree..b.', '...rrre....', '...rrre....', '....ee.....', '...........'],
+    ez_lahm: [{ s: '#8a4a2a', S: '#d08a4a', b: '#a8c86a', B: '#6a8a40', k: '#0d0a1a' }, '...........', '...ssss..b.', '..sSSSSs.kb', '.sSsssSs.b.', '.sSsSsSsbb.', '.sSsSSsSbb.', '.sSssssSbb.', '..sSSSSsbb.', '.bbssssbbb.', 'bbbbbbbbbB.', '.BBBBBBBB..'],
     ez_wut: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#f0e6d2', v: '#b8a88e', k: '#0d0a1a' }, '..r.....r..', '.ro..r..or.', '.roo.oo.or.', '.royooyoor.', '.rwwwwwwwr.', '..wwwwwww..', '..wkkwkkw..', '..wkkwkkw..', '..vwwkwwv..', '...vwwwv...', '...w.w.w...'],
     ez_note: [{ y: '#ffe27a', o: '#e89a2a', r: '#d8242c' }, '...yyyyyyy.', '...yooooyy.', '...yyyyyyy.', '...y.....y.', '...y.....y.', '...y.....y.', '.yyy...yyy.', 'yooy..yooy.', 'yooy..yooy.', '.yy....yy..', '...........'],
     ez_finale: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#ffffff' }, 'r....r....r', '.o...o...o.', '..o..y..o..', '...yywyy...', '...ywwwy...', 'royywwwyyor', '...ywwwy...', '...yywyy...', '..o..y..o..', '.o...o...o.', 'r....r....r'],
     ez_tur: [{ a: '#5a5478', b: '#8f89b4', c: '#c9c4e6', p: '#c084fc', q: '#f0dcff' }, '...........', '.cc.....cc.', 'cbbpq.cbbpq', 'cbbbp.cbbbp', '.aa.....aa.', '.bb.....bb.', '.aa.....aa.', 'abba...abba', 'a..a...a..a', '...........', '...........'],
     ez_kette: [{ r: '#d8242c', o: '#ff8a2a', y: '#ffe27a', w: '#ffffff' }, '...r.......', '.roor......', '.oyyor.....', 'royywo.....', '.oywwyo.r..', '.royyywoor.', '..ro.wwyyo.', '....oywwyor', '....royyyo.', '.....rooor.', '.......r...'],
     ez_schal: [{ b: '#3a6ae0', c: '#7aa4ff', d: '#2444a0', w: '#ffffff' }, '...........', '..bbbbbbb..', '.bcccccccb.', '.bcwcwcwcb.', '.dbbbbbbbd.', '..dddbbdd..', '....bccb...', '....bwcb...', '....bccb...', '....bwcb...', '....d.d.d..'],
-    ez_ziel: [{ r: '#d84a4a', w: '#f0e6d2', b: '#7aa4ff', s: '#8a5a32' }, '........bb.', '..rrrr.bbb.', '.rwwwwsbb..', 'rwwrrswr...', 'rwrwswrwr..', 'rwrwrwrwr..', 'rwrwwwrwr..', 'rwwrrrwwr..', '.rwwwwwr...', '..rrrrr....', '...........'],
+    ez_ziel: [{ r: '#d84a4a', w: '#f0e6d2', b: '#7aa4ff', s: '#8a5a32' }, '........bb.', '..rrrr.bbb.', '.rwwwwsbb..', 'rwwwwwswr..', 'rwrrrsrwr..', 'rwrwswrwr..', 'rwrwwwrwr..', 'rwrrrrrwr..', '.rwwwwwr...', '..rrrrr....', '...........'],
     ez_wald: [{ g: '#2f9a4a', h: '#6ad66a', r: '#d8343c', p: '#ff8a7a', d: '#8a1a28' }, '.....h.....', '....hgh....', '.rr..g..rr.', 'rppr.g.rrrr', 'rprrrgrrrrr', 'rrrrgggrrrr', '.rrghrhgrr.', '..rrrgrrr..', '...drgrd...', '....dgd....', '.....d.....'],
     ez_dorn: [{ g: '#2f7a3a', h: '#6ab84a', r: '#e0344a', y: '#ffd24a', w: '#d8f0a0' }, '.....w.....', 'w...ghg...w', 'gg..ghg..gg', 'ghg.ghg.ghg', 'ghhggrgghhg', '.ghhrrrhhg.', '.ghhgrghhg.', '.gghhhhhgg.', '.yrygygyry.', '.gggggggggg'.slice(0, 11), '...........'],
     ez_hirsch: [{ w: '#ffffff', v: '#c2cce0', h: '#e6dcc0', k: '#0d0a1a', p: '#f0a0a0' }, 'h.h.....h.h', 'h.hh...hh.h', '.hh.....hh.', '..hh...hh..', '...hw.wh...', '.vvwwwwwvv.', '...wkwkw...', '...wwwww...', '....www....', '....vpv....', '.....v.....'],
@@ -2963,6 +2967,14 @@ function icon(k, x, y, s) {
     ICONS[k] = ol(mk(11, 11, (x, r) => rows.forEach((l, y) => [...l].forEach((c, i) => pal[c] && i < 11 && r(pal[c], i, y, 1, 1)))));
   }
 }
+ 
+const EZ_FX = {
+  wd_bow: '@bow', wd_cinder: '@cinder', wd_orbit: '@orbit', wd_chain: '@chain', bowMore: '@bow', orbitMore: '@orbit', eyeBurn: 'dmg',
+  chainStun: 'ez_stern', axeDaze: 'ez_stern', eyeHold: 'ez_stern', pipeSprout: 'ez_stern', ulSlow: 'ez_lahm', novaSlow: 'ez_lahm', vsCold: 'ez_lahm',
+  bladeKick: 'ez_stoss', scatKick: 'ez_stoss', novaKick: 'ez_stoss', axeKick: 'ez_stoss', eyeGuard: 'ez_stoss', firePierce: 'ez_durch', pipePierce: 'ez_durch',
+  frenzy: 'ez_wut', battleSong: 'ez_note', fireCres: 'ez_note', markMore: 'ez_ziel', turScat: 'ez_tur', batGem: 'akku', blanketRun: 'scarf',
+  herbTwin: 'herbs', roastMore: 'roast', roastHeal: 'roast', satArm: 'ez_mahl', eyeWide: 'eye', ulHerd: 'ez_hirsch',
+};
 const EZ = {
   kam: { smashFire: 'ez_wut', encore: 'ez_note', ulEnd: 'ez_finale' },
   qt: { turTwin: 'ez_tur', pk_boom: 'ez_kette' },
@@ -2977,6 +2989,10 @@ function ezBoth(a, b) {
 }
  
 function ezSign(k, n) {
+  if (!n.crown) {
+    const q = Object.keys(n.fx).map((f) => EZ_FX[f]).find((q) => q), w = q && (q[0] == '@' ? wIcon(q.slice(1), k) : q);
+    if (ICONS[w]) n.ic = w;
+  }
   if (!n.crown || n.ic != 'trophy') return;
   for (const f in EZ[k] || {}) if (n.fx[f]) return void (n.ic = EZ[k][f]);
   const w = Object.keys(n.fx).filter((f) => f.startsWith('wl_')).map((f) => wIcon(f.slice(3), k)).filter((q) => ICONS[q]);
@@ -4203,7 +4219,7 @@ const LUX_ROOT = [
  
 function luxSeed(e) {
   if (CHAR != 'lux' || e.boss || !(e.fz > 0 || e.sl > 0)) return;
-  if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
+  if (BLOOMS.length >= 3 + tk('blMore')) blGone(BLOOMS.shift());
   BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
   ownAdd('lux');
   sfx.bloom(e.x, e.y);
@@ -4316,6 +4332,10 @@ function luxLashOne(v, ox, oy) {
   }
 }
  
+function blGone(f) {
+  if (tk('blBurst')) evoBurst(f.x, f.y, 8 + 3 * powL(), 'bloom', HK.lux[2]);
+}
+ 
 function luxUpd(dt) {
   luxLash(dt);
  
@@ -4323,7 +4343,7 @@ function luxUpd(dt) {
     const e = E.find((q) => q.a && q.boss && !q.dy && Z.some((z) => z.a && inTiles(q.x, q.y + q.foot, z.x, z.y, Math.max(1, Math.floor(z.r / RT)))));
     if (e) {
       P.lxB = 2.1;
-      if (BLOOMS.length >= 3 + tk('blMore')) BLOOMS.shift();
+      if (BLOOMS.length >= 3 + tk('blMore')) blGone(BLOOMS.shift());
       BLOOMS.push({ x: e.x, y: e.y + e.foot, t: 6 + tk('blLong'), k: 0.5, p: 0 });
       ownAdd('lux');
       sfx.bloom(e.x, e.y);
@@ -4337,7 +4357,7 @@ function luxUpd(dt) {
     if (f.t <= 0) {
       BLOOMS.splice(i, 1);
       spark(f.x, f.y - 5, HK.lux[2], 4);
-      if (tk('blBurst')) evoBurst(f.x, f.y, 8 + 3 * powL(), 'bloom', HK.lux[2]);
+      blGone(f);
       continue;
     }
     if (f.k > 0) continue;
