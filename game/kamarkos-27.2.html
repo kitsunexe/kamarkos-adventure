@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.0</title>
+<title>Kamarkos' Adventures 27.2</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3451,7 +3451,7 @@ function spawnEnemy(type, elite, boss) {
   e.fz = 0;
   e.hc = 0;
   e.nv = 0;
-  e.bn = e.bt = e.bd = 0; 
+  e.bn = e.bt = e.bd = e.bz = 0; 
   e.fzp = 0; 
   e.nvs = -1; 
   e.boss = !!boss;
@@ -4656,7 +4656,7 @@ function updCinder(dt) {
     CINDER.splice(i, 1);
     ringFx(x, y, c.k * RT + 6, hc());
     spark(x, y, hc(2), 8);
-    sfx.burst();
+    faufAdd(x, y, c.evo);
     breakNear(x, y, c.k * RT);
     for (const e of E)
       if (e.a && !e.dy && !e.under && inTiles(e.x, e.y + e.foot, x, y, c.k)) {
@@ -4664,6 +4664,7 @@ function updCinder(dt) {
         hitE(e, c.d, 'cinder', ((e.x - x) / d) * 90, ((e.y - y) / d) * 90);
         if (c.evo) {
           e.bn = 2.4;
+          e.bz = CHAR == 'juno' ? 1 : CHAR == 'lux' ? 2 : 0;
           e.bd = Math.max(1, c.d * 0.2);
         }
       }
@@ -4744,6 +4745,7 @@ function updateWeapons(dt) {
             if (tk('novaSlow')) e.sl = Math.max(e.sl, 1);
             if (w.evo) {
               e.bn = 2.4;
+              e.bz = CHAR == 'lux' ? 2 : 0;
               e.bd = 2 + w.lv * 0.6;
             }
           }
@@ -5213,6 +5215,7 @@ function update(dt) {
           if (p.ex) evoBurst(e.x, e.y + e.foot, p.d * 0.35, p.src, hc(), e);
           if (p.src == 'ruby') {
             e.bn = 2.4;
+            e.bz = 0;
             e.bd = Math.max(1, p.d * 0.35);
           }
           if (p.src == 'fire' && tk('fireBurn') && R() < tk('fireBurn')) ignite(e, Math.max(1, p.d * 0.3));
@@ -33264,7 +33267,7 @@ const W5U = {
       if (b.e && b.w <= 0 && d < b.e.r + 5) {
         hitE(b.e, o.d, 'hive', b.vx * 0.15, b.vy * 0.15);
         (b.w = 0.65), spark(b.x, b.y, '#ffe08a', 1);
-        if (o.evo && b.e.a) (b.e.bn = 2), (b.e.bd = Math.max(1, o.d * 0.4));
+        if (o.evo && b.e.a) (b.e.bn = 2), (b.e.bz = 3), (b.e.bd = Math.max(1, o.d * 0.4));
         if (R() < 0.5) b.e = null;
       }
     }
@@ -33299,7 +33302,7 @@ const W5U = {
       }
     const [tx, ty] = tileOf(o.x + Math.sign(o.vx) * 7, o.y);
     if (!o.wall && !tileSolid(tx, ty, 'w') && o.t < 1.7) return true;
-    w5Hit(o.x, o.y, o.r, o.b, 'roll', 150, o.evo && ((e) => ((e.bn = 2.4), (e.bd = Math.max(1, o.b * 0.12)))));
+    w5Hit(o.x, o.y, o.r, o.b, 'roll', 150, o.evo && ((e) => ((e.bn = 2.4), (e.bz = 0), (e.bd = Math.max(1, o.b * 0.12)))));
     ringFx(o.x, o.y - 4, o.r, HK.brutus[0]), sfx.burst(), spark(o.x, o.y - 6, '#ffb347', 12), spark(o.x, o.y - 6, '#b87a40', 10);
     return false;
   },
@@ -33733,6 +33736,7 @@ function tkDmg(e, src) {
 const tkHaste = (id) => (P.encT > time ? 0.7 : 1) * (1 - tk('wc_' + id)) * (P.dsT > 0 ? 1 - tk('dashHaste') : 1) * (P.over > 0 ? 0.7 : 1) * (P.fzT > 0 ? 1 - KAMF.kill * (P.fzN || 0) : 1);
 function ignite(e, d) {
   e.bn = 2.4;
+  e.bz = 0;
   e.bd = Math.max(e.bd || 0, d);
 }
  
@@ -37620,6 +37624,45 @@ function mxDrawFall(ox, oy, dt) {
  
 const HELD_ICE = new Map(),
   HELD_ROOT = new Map();
+ 
+const ZUST_D = ['#1c0a08', '#1c0a08', '#1c0a08'];
+function zustDraw(e, x, by, w, h) {
+  if (!e.a || e.dy || e.sum > 0 || e.under) return;
+  const X = Math.round(x), Y = Math.round(by) - (e.fly ? 3 : 0), H = Math.round(h), hw = Math.max(7, Math.round(e.w * 0.6)), big = e.boss || e.mini, t = P.t + (e.ph || 0) * 0.13;
+  if (e.bn > 0) {
+    const n = (big ? 5 : 3) - (e.bn < 0.6 ? 1 : 0), z = e.bz | 0;
+    for (let i = 0; i < n; i++) {
+      const u = [-0.85, 0.8, 0.05, 0.95, -0.95][i], v = [0.3, 0.52, 0.12, 0.16, 0.66][i], a = X + Math.round(u * hw), b = Y - Math.round(v * H);
+      if (!z) {
+        const f = (big ? 12 : 8) + (i & 1) * 2, l = big ? 4 : 3;
+        prFire(a, b + 5, f + 2, l + 1, i * 5 + 1, ZUST_D), prFire(a, b + 4, f, l, i * 5 + 1, PR_F);
+      }
+      else if (z == 1 || z == 3) {
+ 
+        const q = (t * 1.3 + i * 0.37) % 1, B = z == 1, c = B ? b + Math.round(q * q * v * H) : b - Math.round(q * (H * 0.5 + 8)), k = B ? 3 : q > 0.6 ? 4 : 3;
+        if (B) (g.fillStyle = '#1c0608'), g.fillRect(a - 2, b - 2, 6, 5), (g.fillStyle = '#d41c30'), g.fillRect(a - 1, b - 1, 4, 3);
+        (g.fillStyle = B ? '#1c0608' : '#1a2006'), g.fillRect(a - 1, c - 1, k + 2, k + 2 + (B ? 1 : 0));
+        (g.fillStyle = B ? '#d41c30' : '#9ac820'), g.fillRect(a, c, k, k + (B ? 1 : 0));
+        (g.fillStyle = B ? '#ff8a8a' : '#f0ff9a'), g.fillRect(a, c, 1, 1);
+      } else {
+ 
+        const s = u < 0 ? -1 : 1, k = ((t * 8 + i) | 0) % 5 ? 0 : 1;
+        for (let j = 0; j < 4; j++) (g.fillStyle = '#0a1410'), g.fillRect(a + s * j * 2 - 1, b - j - 1 - k, 4, 4);
+        for (let j = 0; j < 4; j++) (g.fillStyle = ['#1f7a2c', '#5ad84a', '#5ad84a', '#d8ffb0'][j]), g.fillRect(a + s * j * 2, b - j - k, 2, 2);
+      }
+    }
+  }
+ 
+  if (e.sl > 0.35 && !(e.fz > 0) && CHAR != 'lux' && !e.fly) {
+    const m = big ? 5 : 3, W_ = hw * 2;
+    for (let i = 0; i < m; i++) {
+      const a = X - hw + Math.round(((i + 0.5) * W_) / m) - 2, j = (i * 7 + ((t * 5) | 0)) % 3 ? 0 : 1;
+      (g.fillStyle = '#120e14'), g.fillRect(a - 1, Y - 4 - j, 7, 5 + j);
+      (g.fillStyle = '#6a5a4a'), g.fillRect(a, Y - 3 - j, 5, 3 + j);
+      (g.fillStyle = '#a8927a'), g.fillRect(a, Y - 3 - j, 3, 1);
+    }
+  }
+}
 function heldDraw(e, im, x, by, w, h) {
   const X = Math.round(x),
     Y = Math.round(by) - (e.fly ? 3 : 0),
@@ -37980,6 +38023,7 @@ function drawEnemy(e, ox, oy) {
   midStars(e, x, by);
   wutFront(e, x, by + fl - (e.hop || 0), w, h);
   if (e.bm || e.arm > 0) bmDrawOver(e, x, by);
+  if (e.bn > 0 || e.sl > 0.35) zustDraw(e, x, by, w, h);
   if (e.fz > 0) heldDraw(e, im, x, by, w, h);
   if (e.mini && !e.dy) {
  
@@ -40888,6 +40932,7 @@ function draw() {
   mxDrawFx(ox, oy, st == 'play' ? FDT : 0);
   drawPB(ox, oy);
   plungeDraw(ox, oy);
+  if (FAUF.length) faufDraw(ox, oy);
   drawBows(ox, oy);
   junoAir(ox, oy);
   for (const w of P.wp)
@@ -45180,6 +45225,61 @@ Object.entries({
 }).forEach(([k, a]) => (ICONS[k] = ol(mk(11, 11, (x, r) => a.slice(1).forEach((l, y) => [...l].forEach((c, i) => a[0][c] && r(a[0][c], i, y, 1, 1)))))));
 const GQ_SIGN = { kill: 'skull', stay: 'clock', turret: 'gq_tur', marked: 'gq_mark', orbit: 'gq_turn', hide: 'gq_hide', ambush: 'gq_amb', cover: 'shld', root: 'root', bloom: 'bloom', garden: 'gq_two', eat: 'roast' };
 const GQ_SGL = new Map();
+ 
+const FAUF = [];
+function faufAdd(x, y, evo) {
+  if (FAUF.length > 20) FAUF.shift();
+  FAUF.push({ x, y, t: 0, h: CHAR, evo });
+  if (CHAR == 'juno') snd('fm_snap', x, y, 1, 0.7);
+  else sfx.burst();
+}
+const FAUF_C = { o: '#0d0a14', i: '#aab2c4', l: '#f2f6fc', d: '#5a6074', w: '#4a2e1a', g: '#1f7a2c', G: '#5ad84a', t: '#d8ffb0', r: '#ff5a7a' };
+const faufPic = (R) => mk(R[0].length, R.length, (c, r) => R.forEach((l, j) => [...l].forEach((q, i) => FAUF_C[q] && r(FAUF_C[q], i, j, 1, 1))));
+const FAUF_TRAP = [
+ 
+  faufPic(['.oo.................oo.', 'olio...............oilo', 'olllo.............ollio', '.oiio.............oiio.', '.olllo...........olllo.', '..odiio.........oiido..', '..olllioo.....ooilllo..', '...oddiiioowwooiiiddo..', '.oo..oodddowwodddoo..oo', 'oiiooooooooooooooooooio', '.oo.................oo.']),
+ 
+  faufPic(['.....o...o...o...o.....', '....olo.olo.olo.olo....', '....oloooloooloooloo...', '...oollllllllllllllloo.', '..olliiiiiiiiiiiiiiillo', '..oiiddoooooooooooddiio', '..oiidolo.olo.olo.odiio', '...oidoolooloooloo.oio.', '.oooiddlliillliilldiooo', 'oiiooiiiiiiwwwiiiiiooii', 'odddoooooodwwwdoooooodd', '.ooo.....ooooooo.....oo']),
+];
+ 
+const FAUF_DORN = [4, 7, 10].map((R, n) => ulGross(mk(23, 23, (c, r) => {
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + 0.2, L = i & 1 ? R - 2 : R;
+    for (let k = n * 3; k <= L; k++) r(k > L - 1 ? '#d8ffb0' : k > L - 3 ? '#5ad84a' : '#1f7a2c', Math.round(11 + Math.cos(a) * k), Math.round(11 + Math.sin(a) * k * 0.8), 1, 1);
+  }
+})));
+ 
+const FAUF_GLUT = [3, 6, 8, 10].map((R, n) => ulGross(mk(25, 25, (c, r) => {
+  for (let j = 0; j < 25; j++) for (let i = 0; i < 25; i++) {
+    const x = i - 12, y = (j - 12) * 1.15, w = Math.atan2(y, x), d = Math.hypot(x, y) * (0.82 + 0.3 * Math.abs(Math.sin(w * 2.5 + 0.6))), h = bedRnd(i >> (n > 1 ? 1 : 0), j >> (n > 1 ? 1 : 0), 61 + n);
+    if (d > R + h || h < [-1, 0, 0.45, 0.78][n]) continue;
+    r(d < R * [0.6, 0.4, 0, 0][n] ? '#fff6c0' : d < R * [0.8, 0.7, 0.55, 0][n] ? '#ffb02a' : h > 0.6 ? '#e8501f' : '#a83414', i, j, 1, 1);
+  }
+})));
+function faufDraw(ox, oy) {
+  for (let i = FAUF.length - 1; i >= 0; i--) {
+    const q = FAUF[i], x = Math.round(q.x - ox + W / 2), y = Math.round(q.y - oy + H / 2), t = q.t;
+    if (st == 'play') q.t += FDT;
+    const put = (im, X = x, Y = y) => g.drawImage(im, X - (im.width >> 1), Y - (im.height >> 1));
+    g.globalAlpha = 1;
+    if (q.h == 'juno') {
+      const im = FAUF_TRAP[t < 0.06 ? 0 : 1];
+      if (t > 0.35) g.globalAlpha = Math.max(0, 1 - (t - 0.35) / 0.15);
+      put(im, x + (t > 0.06 && t < 0.2 ? ((t * 40) & 1 ? 1 : -1) : 0), y - (t < 0.06 ? 0 : t < 0.2 ? 5 : 2));
+    } else if (q.h == 'lux') t < 0.28 && put(FAUF_DORN[Math.min(2, (t * 11) | 0)]);
+    else if (q.h == 'brutus') {
+      const k = Math.sin(Math.min(1, t / 0.45) * Math.PI);
+      if (k > 0.05) for (const [a, b, m, w] of [[-10, 3, 0.45, 2], [10, 3, 0.5, 2], [-4, 5, 0.9, 3], [4, 5, 1, 3], [0, 8, 0.55, 4]]) prFire(x + a, y + b, Math.round((q.evo ? 28 : 21) * m * k) + 3, w, a + 11, PR_F);
+ 
+      for (let n = 0; n < 6; n++) {
+        const u = t / 0.45, a = n * 1.05 + 0.4, X = Math.round(x + Math.cos(a) * 26 * u), Y = Math.round(y + Math.sin(a) * 14 * u - Math.sin(u * Math.PI) * 14);
+        (g.fillStyle = '#7a5a1c'), g.fillRect(X - 1, Y - 1, 3, 3), (g.fillStyle = '#f0dc90'), g.fillRect(X - 1, Y - 1, 2, 2);
+      }
+    } else t < 0.32 && put(FAUF_GLUT[Math.min(3, (t * 13) | 0)]);
+    if (t > 0.5) FAUF.splice(i, 1);
+  }
+  g.globalAlpha = 1;
+}
 function gqSign(x, y, t) {
   const w = gqStep(CHAR).w, im = w == 'smash' ? ufSym(CHAR, 15) : ICONS[GQ_SIGN[w]];
   if (!im) return;
