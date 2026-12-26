@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 30.2</title>
+<title>Kamarkos' Adventures 30.4</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -28881,17 +28881,18 @@ function drawStarBanner() {
     y = 26 - Math.round((1 - Math.min(1, (5 - b.t) * 4)) * 10);
   g.save();
   g.globalAlpha = Math.max(0, a);
-  box(W / 2 - 150, y, 300, 58, '#ffe14d', 'rgba(13,10,26,.92)');
-  T(_('FLOOR CLEARED', 'ETAGE GESCHAFFT'), W / 2 - 138, y + 24, 8, '#ffe14d');
+  const zt = _('Time ', 'Zeit ') + fmt(b.time) + ' / ' + fmt(b.par), hz = _('Hearts lost ', 'Herzen verloren ') + b.lost, hw = Math.max(138, Math.ceil(((zt.length + hz.length) * 8 + 24) / 2));
+  box(W / 2 - hw - 12, y, hw * 2 + 24, 58, '#ffe14d', 'rgba(13,10,26,.92)');
+  T(_('FLOOR CLEARED', 'ETAGE GESCHAFFT'), W / 2 - hw, y + 24, 8, '#ffe14d');
   for (let i = 0; i < 3; i++) {
  
     const on = i < b.s && 5 - b.t > 0.4 + i * 0.25;
     g.globalAlpha = Math.max(0, a) * (on ? 1 : 0.22);
-    icon('crit', W / 2 + 38 + i * 32, y + 8, 2);
+    icon('crit', W / 2 + hw - 100 + i * 32, y + 8, 2);
   }
   g.globalAlpha = Math.max(0, a);
-  T(_('Time ', 'Zeit ') + fmt(b.time) + ' / ' + fmt(b.par), W / 2 - 138, y + 47, 8, b.time <= b.par ? '#7dff8a' : '#8d99ae');
-  T(_('Hearts lost ', 'Herzen verloren ') + b.lost, W / 2 + 138, y + 47, 8, b.lost <= 2 ? '#7dff8a' : '#8d99ae', 'right');
+  T(zt, W / 2 - hw, y + 47, 8, b.time <= b.par ? '#7dff8a' : '#8d99ae');
+  T(hz, W / 2 + hw, y + 47, 8, b.lost <= 2 ? '#7dff8a' : '#8d99ae', 'right');
   g.restore();
 }
 
@@ -31782,7 +31783,7 @@ function drawEvoB() {
   if (b.t > 4) return void EVOB.list.shift();
   if (FIGHT) {
     if (b.t > 2.4) return void EVOB.list.shift();
-    const N = tl(eName(b.id)), Y = (touch ? (E.some((e) => e.a && e.boss) ? 104 : 60) : H - 40) + Math.round((touch ? -10 : 10) * Math.max(0, 1 - b.t * 6) ** 2);
+    const N = tl(eName(b.id)), Y = (touch ? (E.some((e) => e.a && e.boss) ? 104 : 60) : H - 40 - tipLift()) + Math.round((touch ? -10 : 10) * Math.max(0, 1 - b.t * 6) ** 2);
     g.save();
     g.globalAlpha = Math.min(1, b.t * 6, (2.4 - b.t) * 3);
     for (const [i, j] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) T(N, W / 2 + i, Y + j, 16, '#0d0a1a', 'center');
@@ -31878,6 +31879,7 @@ function firstDone(s) {
   if (!s.cage && CUR && CUR.cage && CUR.cage.free) tipDone('cage');
   if (!s.rift && DG.fl > 0) tipDone('rift');
   if (TIP.k == 'cage' && !cageOpen()) TIP.k = null;
+  if (!FIGHT && ['near', 'pool', 'smash', 'item', CUR === DG.bossRoom && 'dash'].includes(TIP.k)) TIP.k = null;
 }
  
 const MAP_WORD = { boss: ['BOSS', 'BOSS'], shop: ['SHOP', 'HÄNDLER'], mini: ['GUARD', 'WÄCHTER'], altar: ['ALTAR', 'ALTAR'], fountain: ['SPRING', 'QUELLE'], elite: ['ELITE', 'ELITE'], check: ['SHRINE', 'SCHREIN'], cage: ['CAGE', 'KÄFIG'] };
@@ -31915,6 +31917,8 @@ function updTips(dt) {
   else if (!s.quick && TIP.qn > 1 && TIP.qd === DG && !FIGHT && mapCan()) show('quick', 9);
   else firstTips(s, show);
 }
+ 
+const tipLift = () => (TIP.k && TIP.k != 'rift' && !PRAC ? lines(TIP_TX[TIP.k](), 56).length * 12 + 8 : 0);
 function drawTip() {
   if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
@@ -36147,9 +36151,9 @@ const AIR = {
  
  
 Object.assign(BMD_PALS, {
-  dielen: { n: 'Dielenzimmer (Mondlicht)', base: 'spire', void: '#04050c', out: '#0b0d1a', top: ['#3c4468', '#48527a', '#56618c', '#6c78a6'], rim: '#c8d4f4', face: ['#4a5480', '#525d8a', '#5a6694'], faceHi: '#8c9ac8', mortar: '#20263f', floor: ['#6a6c88', '#727492', '#7a7c9a', '#62647e'], seam: '#363850', water: ['#141c3c', '#22305a', '#8aa8e8'], web: null, dirt: 1, planks: 1, ws: 'block', fp: 'planks', kid: 1, wood: '#585a7c', carpet: ['#2e3560', '#46508a'] },
-  spielzimmer: { n: 'Spielzimmer (Kacheln)', base: 'spire', void: '#05040c', out: '#100c1c', top: ['#4a3f62', '#584c74', '#685a88', '#7e70a2'], rim: '#dccff4', face: ['#5a4c78', '#645584', '#6e5e90'], faceHi: '#a090c8', mortar: '#281f3a', floor: ['#7c7a98', '#8482a2', '#5e5c7a', '#666484'], seam: '#3c3a54', water: ['#1c1838', '#2e2856', '#a89ae8'], web: null, checker: 1, ws: 'block', kid: 1, wood: '#5c5876', carpet: ['#3c2c5c', '#5c4888'] },
-  nachtflur: { n: 'Nachtflur (dunkle Dielen)', base: 'spire', void: '#020309', out: '#080a14', top: ['#262c46', '#303754', '#3c4464', '#4e587c'], rim: '#9cb0e0', face: ['#2e3452', '#363d5e', '#3e466a'], faceHi: '#6474a4', mortar: '#121628', floor: ['#444862', '#4a4e6a', '#505472', '#3e425a'], seam: '#1e2236', water: ['#0c1430', '#182448', '#6a8ad8'], web: null, dirt: 1, planks: 1, ws: 'block', fp: 'planks', kid: 1, wood: '#585a7c', carpet: ['#2e3560', '#46508a'] },
+  dielen: { n: 'Dielenzimmer (Mondlicht)', base: 'spire', void: '#04050c', out: '#0b0d1a', top: ['#3c4468', '#48527a', '#56618c', '#6c78a6'], rim: '#c8d4f4', face: ['#4a5480', '#525d8a', '#5a6694'], faceHi: '#8c9ac8', mortar: '#20263f', floor: ['#46486a', '#494b6e', '#4d4f72', '#434564'], seam: '#2a2c46', water: ['#141c3c', '#22305a', '#8aa8e8'], web: null, dirt: 1, planks: 1, ws: 'block', fp: 'planks', kid: 1, wood: '#3e4060', carpet: ['#2e3560', '#46508a'] },
+  spielzimmer: { n: 'Spielzimmer (Kacheln)', base: 'spire', void: '#05040c', out: '#100c1c', top: ['#4a3f62', '#584c74', '#685a88', '#7e70a2'], rim: '#dccff4', face: ['#5a4c78', '#645584', '#6e5e90'], faceHi: '#a090c8', mortar: '#281f3a', floor: ['#565278', '#5a567c', '#464266', '#4a466a'], seam: '#2c2946', water: ['#1c1838', '#2e2856', '#a89ae8'], web: null, checker: 1, ws: 'block', kid: 1, wood: '#443f62', carpet: ['#3c2c5c', '#5c4888'] },
+  nachtflur: { n: 'Nachtflur (dunkle Dielen)', base: 'spire', void: '#020309', out: '#080a14', top: ['#262c46', '#303754', '#3c4464', '#4e587c'], rim: '#9cb0e0', face: ['#2e3452', '#363d5e', '#3e466a'], faceHi: '#6474a4', mortar: '#121628', floor: ['#363a58', '#393d5c', '#3d4160', '#333752'], seam: '#1c2036', water: ['#0c1430', '#182448', '#6a8ad8'], web: null, dirt: 1, planks: 1, ws: 'block', fp: 'planks', kid: 1, wood: '#3e4060', carpet: ['#2e3560', '#46508a'] },
 });
 BIOMES.door = { k: 'door', n: ['Behind the Door', 'Hinter der Tür'], ring: 'door', hid: 1, th: ['dielen', 'spielzimmer', 'nachtflur'], liq: null, col: '#b8c8f4', rgb: '184,200,244', dark: 0.35, d: ['Very quiet', 'Sehr still'] };
 SWIRL.door = ['#070a18', '#1e2848', '#5a6ea8', '#b8c8f4', '#ffffff'];
