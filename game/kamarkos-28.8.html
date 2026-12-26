@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 28.6</title>
+<title>Kamarkos' Adventures 28.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -3044,7 +3044,7 @@ const PD = {
   luck: { n: ['Luck', 'Glück'], ic: 'luck', max: 3, d: (L) => [`Stronger level-ups, +${4 * L}% coins`, `Stärkere Aufstiege, +${4 * L}% Münzen`] },
   thorns: { n: ['Thorn Mail', 'Dornenpanzer'], ic: 'thorns', max: 3, d: (L) => [`When hit: a burst of ${15 + 12 * L} dmg around you`, `Wirst du getroffen: ${15 + 12 * L} Schaden rundum`] },
   multi: { n: ['Twin Shot', 'Doppelschuss'], ic: 'multi', max: 2, d: (L) => [`+${L} fireball, ember and Ruby shot`, `+${L} Feuerball, Glutfunke, Rubyschuss`] },
-  phoenix: { n: ['Phoenix Feather', 'Phönixfeder'], ic: 'phoenix', max: 1, d: () => ['Once per run: rise again with 2 hearts', 'Einmal pro Run: steh mit 2 Herzen wieder auf'] },
+  phoenix: { n: ['Phoenix Feather', 'Phönixfeder'], ic: 'phoenix', max: 1, d: () => ['Once per run: rise again with 2 hearts', 'Einmal pro Lauf: steh mit 2 Herzen wieder auf'] },
   dashx: { n: ['Shadow Step', 'Schattenschritt'], ic: 'dashx', max: 3, d: (L) => [`Your dash cuts for ${20 + 15 * L}, ${10 * L}% sooner`, `Dein Dash schneidet ${20 + 15 * L}, ${10 * L}% früher`] },
   greed: { n: ['Greed', 'Goldgier'], ic: 'greed', max: 3, d: (L) => [`+${60 * L}% coins, shop ${10 * L}% cheaper`, `+${60 * L}% Münzen, Händler ${10 * L}% billiger`] },
   boom: { n: ['Blast Death', 'Sprengtod'], ic: 'boom', max: 3, d: (L) => [`${8 * L}% of kills explode for ${10 + 6 * L} dmg`, `${8 * L}% der Kills explodieren, ${10 + 6 * L} Schaden`] },
@@ -23385,8 +23385,11 @@ function lvPlates() {
       x = 6 - Math.round((1 - Math.min(1, o.t * 6)) * 24),
       y = touch ? 102 + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
     g.save();
-    g.globalAlpha = Math.max(0, a);
+ 
+    const V = seeThru('lv' + i, x, y, w, 30);
+    g.globalAlpha = Math.max(0, a) * V.bg;
     box(x, y, w, 30, hc(), 'rgba(13,10,26,.9)');
+    g.globalAlpha = Math.max(0, a) * V.tx;
     icon(wIcon(o.id), x + 6, y + 3 - (o.t < 0.25 ? 2 : 0), 2);
     T(n, x + 34, y + 13, 8, '#fff6c8');
     if (p) T(p, x + w - 8, y + 13, 8, hc(2), 'right');
@@ -29554,7 +29557,7 @@ const VOWS = [
   { k: 'dmg', n: ['Sharp Claws', 'Scharfe Krallen'], d: () => ['Every hit: half a heart more', 'Jeder Treffer: ein halbes Herz mehr'], max: 1, h: 2 },
   { k: 'spd', n: ['Swift Foes', 'Flinke Feinde'], d: (L) => [`Monsters move and strike ${15 * L}% faster`, `Monster sind ${15 * L} % schneller`], max: 2, h: 1 },
   { k: 'more', n: ['Hordes', 'Horden'], d: (L) => [`${25 * L}% more monsters, less XP each`, `${25 * L} % mehr Monster, je weniger XP`], max: 2, h: 1 },
-  { k: 'elite', n: ['Chosen Foes', 'Erlesene Feinde'], d: (L) => (L > 1 ? ['Many elites, two traits each', 'Viele Elite, je zwei Eigenschaften'] : ['More elites, from floor 1', 'Mehr Elite, ab Etage 1']), max: 2, h: 1 },
+  { k: 'elite', n: ['Chosen Foes', 'Erlesene Feinde'], d: (L) => (L > 1 ? ['Many elites, two traits each', 'Viel Elite, je zwei Eigenschaften'] : ['More elites, from floor 1', 'Mehr Elite, ab Etage 1']), max: 2, h: 1 },
   { k: 'boss', n: ['Exalted Bosses', 'Erhabene Bosse'], d: () => ['Bosses: +50% life, 25% faster', 'Bosse: +50 % Leben, 25 % schneller'], max: 1, h: 2 },
   { k: 'heal', n: ['Scarce Healing', 'Karge Heilung'], d: () => ['Healing heals half', 'Heilung heilt nur halb'], max: 1, h: 1 },
   { k: 'price', n: ['Usury', 'Wucher'], d: (L) => [`Merchant ${40 * L}% dearer`, `Händler ${40 * L} % teurer`], max: 2, h: 1 },
@@ -30045,7 +30048,7 @@ const NK_ = Object.keys(NPCS);
  
 const WISH = {
   mira: [
-    ['gold', 80, 30, 'Collect gold', 'Gold sammeln'], ['act', 3, 30, 'Use items', 'Items benutzen'], ['chest', 4, 40, 'Open chests', 'Kisten öffnen'],
+    ['gold', 80, 30, 'Collect gold', 'Gold sammeln'], ['act', 3, 30, 'Use items', 'Gegenstände'], ['chest', 4, 40, 'Open chests', 'Kisten öffnen'],
     ['gold', 160, 45, 'Collect gold', 'Gold sammeln'], ['enc', 1, 45, 'Win encounters', 'Begegnungen'],
   ],
   hilde: [
@@ -30430,7 +30433,7 @@ function featMenu(a, camp) {
     if (towerOpen()) add.push({ l: _('PRINCE TOWER', 'FÜRSTENTURM') + (!touch && sv.tw && sv.tw[CHAR] ? ' ' + fmtT(sv.tw[CHAR]) : ''), f: towerStart, c: '#c084fc', ic: 'stairs' });
     a.splice(at, 0, ...add);
   }
-  if (s) a[1].l = !camp && titleSure() ? _('DROP SAVED RUN?', 'LAUF VERWERFEN?') : _('NEW RUN', 'NEUER RUN');
+  if (s) a[1].l = !camp && titleSure() ? _('DROP SAVED RUN?', 'LAUF VERWERFEN?') : _('NEW RUN', 'NEUER LAUF');
   return a;
 }
 function featTitleInfo(y) {
@@ -31024,7 +31027,7 @@ const ACT = {
   hourglass: { n: ['Hourglass', 'Sanduhr'], c: 3, ic: 'a_hour', cost: 90, d: ['Freezes all monsters', 'Lässt Monster erstarren'] },
   thunder: { n: ['Thunderbolt', 'Donnerkeil'], c: 3, ic: 'a_thu', cost: 110, d: ['Strikes all monsters near', 'Trifft alle Monster nah'] },
   shadow: { n: ['Shadow Cloak', 'Schattenmantel'], c: 2, ic: 'a_sha', cost: 80, d: ['3s untouchable', '3 s unverwundbar'] },
-  blood: { n: ['Blood Chalice', 'Blutkelch'], c: 1, ic: 'a_blood', cost: 100, d: ['Half a heart: a level-up', 'Halbes Herz: ein Level-up'] },
+  blood: { n: ['Blood Chalice', 'Blutkelch'], c: 1, ic: 'a_blood', cost: 100, d: ['Half a heart: a level-up', 'Halbes Herz: eine Stufe'] },
   dice: { n: ['Lucky Die', 'Glückswürfel'], c: 6, ic: 'dice', cost: 70, d: ['Next 2 levels are strong', 'Nächste 2 Stufen stark'] },
 };
 const ACT_SHOP = ['hourglass', 'shadow', 'thunder', 'blood', 'dice'];
@@ -32089,7 +32092,7 @@ const TREE_H = {
     [['Tough Heart', 'Zähes Herz'], ['+1 heart', '+1 Herz'], { hp: 1 }, 'hp', 2],
     [['War Cry', 'Kriegsschrei'], ['The ultimate fills 20% faster', 'Die Ultimate lädt 20 % schneller'], { smash: 0.2 }, 'nova'],
     [['Charge', 'Sturmlauf'], ['+4% speed', '+4 % Tempo'], { sp: 0.04 }, 'spd'],
-    [['Frenzy', 'Raserei'], ['Each kill makes your weapons 3% faster for 3 seconds, up to 15%', 'Jeder Kill macht deine Waffen 3 Sekunden lang 3 % schneller, höchstens 15 %'], { frenzy: 1 }, 'haste'],
+    [['Frenzy', 'Raserei'], ['Each kill makes your weapons 3% faster for 3 seconds, up to 15%', 'Jeder Besiegte macht deine Waffen 3 Sekunden lang 3 % schneller, höchstens 15 %'], { frenzy: 1 }, 'haste'],
     [['Blood Price', 'Blutzoll'], ['Every lost heart gives +6% damage instead of +4%', 'Jedes verlorene Herz gibt +6 % statt +4 % Schaden'], { furyMore: 0.5 }, 'regen'],
     [['Hellish Rage', 'Höllische Wut'], ['The ultimate lasts 25% longer, sets all ablaze and gives 5 seconds of full rage', 'Die Ultimate dauert 25 % länger, setzt alles in Brand und gibt 5 Sekunden volle Wut'], { smashFire: 1, smashR: 0.25, furySmash: 1 }, 'trophy'],
   ],
@@ -33522,13 +33525,13 @@ const TREE_P = {
     ]],
     [['Festive Table', 'Festtafel'], [
       [['Tough Hide', 'Dickes Fell'], ['Blocks 12% of all hits', 'Wehrt 12 % der Treffer ab'], { pk_arm: 1 }, 'arm'],
-      [['Table Talk', 'Tischgespräche'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Table Talk', 'Tischgespräche'], ['+10% experience in a run', '+10 % Erfahrung im Lauf'], { pk_xp: 0.67 }, 'xp'],
       [['Belly Charge', 'Bauchrammer'], ['Your dash deals 35 damage', 'Dein Dash macht 35 Schaden'], { pk_dashx: 1 }, 'dashx'],
-      [['Leftovers', 'Reste'], ['3% of kills heal half a heart', '3 % der Kills heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
+      [['Leftovers', 'Reste'], ['3% of kills heal half a heart', '3 % der Besiegten heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
       [['Collection Plate', 'Zeche geprellt'], ['+30% coins, merchants 5% cheaper', '+30 % Münzen, Händler 5 % billiger'], { pk_greed: 0.5 }, 'greed'],
       [['Heavyweight', 'Schwergewicht'], ['Dash +15 damage and ready 10% sooner', 'Dash +15 Schaden und 10 % früher bereit'], { pk_dashx: 1 }, 'dashx'],
       [['Scales', 'Schuppenpanzer'], ['Blocks 12% more hits, heavy blows hurt less', 'Wehrt weitere 12 % ab, schwere Treffer tun weniger weh'], { pk_arm: 1 }, 'arm'],
-      [['Too Hungry to Die', 'Zu hungrig zum Sterben'], ['Once per run you rise again with 2 hearts, sated for 12 seconds', 'Einmal pro Run stehst du mit 2 Herzen wieder auf und bist 12 Sekunden satt'], { pk_phoenix: 1 }, 'phoenix'],
+      [['Too Hungry to Die', 'Zu hungrig zum Sterben'], ['Once per run you rise again with 2 hearts, sated for 12 seconds', 'Einmal pro Lauf stehst du mit 2 Herzen wieder auf und bist 12 Sekunden satt'], { pk_phoenix: 1 }, 'phoenix'],
     ]],
     [['Larder', 'Vorratskammer'], tArs('bow', 'cinder', ['Throwing Axe', 'Wurfaxt'], ['Burning Grease', 'Brennendes Fett'], [
       ['Throwing Axe', 'Wurfaxt'], ['Good Steel', 'Guter Stahl'],
@@ -33545,14 +33548,14 @@ const TREE_P = {
       [['Sharp Edge', 'Scharfe Schneide'], ['+12% critical hits', '+12 % kritische Treffer'], { pk_crit: 1 }, 'crit'],
       [['Thorn Mail', 'Dornenpanzer'], ['When you are hit: 27 damage to all around you', 'Wirst du getroffen: 27 Schaden an allen um dich herum'], { pk_thorns: 1 }, 'thorns'],
       [['Blast Death', 'Sprengtod'], ['12% of the fallen explode', '12 % der Gefallenen explodieren'], { pk_boom: 1 }, 'boom'],
-      [['Vampire Fang', 'Vampirzahn'], ['3% of kills heal half a heart', '3 % der Kills heilen ein halbes Herz'], { pk_regen: 1 }, 'regen'],
+      [['Vampire Fang', 'Vampirzahn'], ['3% of kills heal half a heart', '3 % der Besiegten heilen ein halbes Herz'], { pk_regen: 1 }, 'regen'],
       [['White Rage', 'Weiße Wut'], ['+9% damage with everything', '+9 % Schaden mit allem'], { pk_dmg: 0.6 }, 'dmg'],
-      [['Bloodbath', 'Blutbad'], ['+12% explosions and +3% healing kills', '+12 % Explosionen und +3 % heilende Kills'], { pk_boom: 1, pk_regen: 1 }, 'regen'],
-      [['Rage Beyond Death', 'Zorn über den Tod'], ['Once per run you rise again with 2 hearts and 5 seconds of full rage', 'Einmal pro Run stehst du mit 2 Herzen wieder auf, mit 5 Sekunden voller Wut'], { pk_phoenix: 1 }, 'phoenix'],
+      [['Bloodbath', 'Blutbad'], ['+12% explosions and +3% healing kills', '+12 % Explosionen und +3 % heilende Besiegte'], { pk_boom: 1, pk_regen: 1 }, 'regen'],
+      [['Rage Beyond Death', 'Zorn über den Tod'], ['Once per run you rise again with 2 hearts and 5 seconds of full rage', 'Einmal pro Lauf stehst du mit 2 Herzen wieder auf, mit 5 Sekunden voller Wut'], { pk_phoenix: 1 }, 'phoenix'],
     ]],
     [['Stage', 'Bühne'], [
       [['Quicker Beat', 'Schnellerer Takt'], ['Weapons 5% faster', 'Waffen 5 % schneller'], { pk_haste: 0.5 }, 'haste'],
-      [['Audience', 'Publikum'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Audience', 'Publikum'], ['+10% experience in a run', '+10 % Erfahrung im Lauf'], { pk_xp: 0.67 }, 'xp'],
       [['Echo', 'Nachhall'], ['+6% area for all weapons', '+6 % Fläche für alle Waffen'], { pk_area: 0.5 }, 'area'],
       [['Full Hall', 'Voller Saal'], ['+12% area for all weapons', '+12 % Fläche für alle Waffen'], { pk_area: 1 }, 'area'],
       [['Wages', 'Gage'], ['+30% coins, merchants 5% cheaper', '+30 % Münzen, Händler 5 % billiger'], { pk_greed: 0.5 }, 'greed'],
@@ -33582,13 +33585,13 @@ const TREE_P = {
     ]],
     [['Chassis', 'Fahrwerk'], [
       [['Crystal Magnet', 'Kristallmagnet'], ['Crystals and coins fly to you from further away', 'Kristalle und Münzen fliegen von weiter her zu dir'], { pk_mag: 1 }, 'mag'],
-      [['Memory Bank', 'Datenspeicher'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Memory Bank', 'Datenspeicher'], ['+10% experience in a run', '+10 % Erfahrung im Lauf'], { pk_xp: 0.67 }, 'xp'],
       [['Grippy Wheels', 'Griffige Räder'], ['+4% speed', '+4 % Tempo'], { sp: 0.04 }, 'spd'],
       [['Ram', 'Rammbock'], ['Your dash deals 35 damage', 'Dein Dash macht 35 Schaden'], { pk_dashx: 1 }, 'dashx'],
       [['Scrap Collector', 'Schrottsammler'], ['+60% coins, merchants 10% cheaper', '+60 % Münzen, Händler 10 % billiger'], { pk_greed: 1 }, 'greed'],
       [['Armour Plates', 'Panzerplatten'], ['Blocks 12% of all hits', 'Wehrt 12 % der Treffer ab'], { pk_arm: 1 }, 'arm'],
       [['Turbo Ram', 'Turborammer'], ['Dash +15 damage and ready 10% sooner', 'Dash +15 Schaden und 10 % früher bereit'], { pk_dashx: 1 }, 'dashx'],
-      [['Emergency Power', 'Notstrom'], ['Once per run you start up again with 2 hearts and a full battery', 'Einmal pro Run startest du mit 2 Herzen und vollem Akku neu'], { pk_phoenix: 1 }, 'phoenix'],
+      [['Emergency Power', 'Notstrom'], ['Once per run you start up again with 2 hearts and a full battery', 'Einmal pro Lauf startest du mit 2 Herzen und vollem Akku neu'], { pk_phoenix: 1 }, 'phoenix'],
     ]],
     [['Lab', 'Labor'], tArs('chain', 'orbit', ['Tesla Coil', 'Teslaspule'], ['Moon Satellites', 'Mondsatelliten'], [
       ['Tesla Coil', 'Teslaspule'], ['High Voltage', 'Hochspannung'],
@@ -33612,13 +33615,13 @@ const TREE_P = {
     ]],
     [['Tracker', 'Fährtenleser'], [
       [['Keen Nose', 'Feine Nase'], ['Crystals and coins fly to you from further away', 'Kristalle und Münzen fliegen von weiter her zu dir'], { pk_mag: 1 }, 'mag'],
-      [['Read the Tracks', 'Spuren lesen'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Read the Tracks', 'Spuren lesen'], ['+10% experience in a run', '+10 % Erfahrung im Lauf'], { pk_xp: 0.67 }, 'xp'],
       [['Shadow Step', 'Schattenschritt'], ['Your dash cuts for 35 damage', 'Dein Dash schneidet für 35 Schaden'], { pk_dashx: 1 }, 'dashx'],
-      [['Healing Hands', 'Heilende Pfoten'], ['3% of kills heal half a heart', '3 % der Kills heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
+      [['Healing Hands', 'Heilende Pfoten'], ['3% of kills heal half a heart', '3 % der Besiegten heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
       [['Light Fingers', 'Langfinger'], ['+60% coins, merchants 10% cheaper', '+60 % Münzen, Händler 10 % billiger'], { pk_greed: 1 }, 'greed'],
       [['Sidestep', 'Ausweichschritt'], ['You dodge 12% of all hits', 'Du weichst 12 % der Treffer aus'], { pk_arm: 1 }, 'arm'],
       [['Hit and Run', 'Zuschlagen und weg'], ['+20% damage for 2 seconds after a dash', 'Nach einem Dash 2 Sekunden lang +20 % Schaden'], { dashDmg: 0.2 }, 'haste'],
-      [["Hare's Luck", 'Hasenglück'], ['Once per run you rise again with 2 hearts, your scarf ready', 'Einmal pro Run stehst du mit 2 Herzen wieder auf, der Schal ist sofort bereit'], { pk_phoenix: 1 }, 'phoenix'],
+      [["Hare's Luck", 'Hasenglück'], ['Once per run you rise again with 2 hearts, your scarf ready', 'Einmal pro Lauf stehst du mit 2 Herzen wieder auf, der Schal ist sofort bereit'], { pk_phoenix: 1 }, 'phoenix'],
     ]],
     [['Hunting Gear', 'Jagdzeug'], tArs('bow', 'cinder', ['Throwing Stick', 'Wurfholz'], ['Snap Traps', 'Schnappfallen'], [
       ['Throwing Stick', 'Wurfholz'], ['Hard Wood', 'Hartes Holz'],
@@ -33635,7 +33638,7 @@ const TREE_P = {
       [['Thorn Mail', 'Dornenkleid'], ['When you are hit: +12 thorn damage around you', 'Wirst du getroffen: +12 Dornenschaden um dich herum'], { pk_thorns: 1 }, 'thorns'],
       [['Runners', 'Ausläufer'], ['+6% area for all weapons', '+6 % Fläche für alle Waffen'], { pk_area: 0.5 }, 'area'],
       [['Spring Awakening', 'Frühlingserwachen'], ['Weapons 9% faster', 'Waffen 9 % schneller'], { pk_haste: 1 }, 'haste'],
-      [['Nourishing Soil', 'Nährboden'], ['3% of kills heal half a heart', '3 % der Kills heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
+      [['Nourishing Soil', 'Nährboden'], ['3% of kills heal half a heart', '3 % der Besiegten heilen ein halbes Herz'], { pk_regen: 1 }, 'heal'],
       [['Second Whip', 'Zweite Ranke'], ['A second thorn whip strikes along', 'Eine zweite Dornenpeitsche schlägt mit'], { pk_multi: 1 }, 'multi'],
       [['Thicket', 'Dickicht'], ['+12% area for all weapons', '+12 % Fläche für alle Waffen'], { pk_area: 1 }, 'area'],
       [['Queen of Thorns', 'Dornenkönigin'], ['+24 thorn damage when hit, +12% damage with everything', '+24 Dornenschaden bei Treffern, +12 % Schaden mit allem'], { pk_thorns: 2, dmg: 0.12 }, 'trophy'],
@@ -33645,10 +33648,10 @@ const TREE_P = {
       [['Call of the Forest', 'Ruf des Waldes'], ['Crystals and coins fly to you from further away', 'Kristalle und Münzen fliegen von weiter her zu dir'], { pk_mag: 1 }, 'mag'],
       [['Antler Thrust', 'Geweihstoß'], ['Your dash deals 35 damage', 'Dein Dash macht 35 Schaden'], { pk_dashx: 1 }, 'dashx'],
       [['Bark Skin', 'Rindenhaut'], ['Blocks 12% of all hits', 'Wehrt 12 % der Treffer ab'], { pk_arm: 1 }, 'arm'],
-      [['Old Knowledge', 'Altes Wissen'], ['+10% experience in a run', '+10 % Erfahrung im Run'], { pk_xp: 0.67 }, 'xp'],
+      [['Old Knowledge', 'Altes Wissen'], ['+10% experience in a run', '+10 % Erfahrung im Lauf'], { pk_xp: 0.67 }, 'xp'],
       [['Sharp Antlers', 'Spitzes Geweih'], ['Dash +15 damage and ready 10% sooner', 'Dash +15 Schaden und 10 % früher bereit'], { pk_dashx: 1 }, 'dashx'],
       [['Thick Bark', 'Dicke Borke'], ['Blocks 12% more hits, heavy blows hurt less', 'Wehrt weitere 12 % ab, schwere Treffer tun weniger weh'], { pk_arm: 1 }, 'arm'],
-      [['Rebirth', 'Wiedergeburt'], ['Once per run you bloom again with 2 hearts, roots hold all monsters for 3 seconds', 'Einmal pro Run blühst du mit 2 Herzen neu auf, Wurzeln halten alle Monster 3 Sekunden fest'], { pk_phoenix: 1 }, 'phoenix'],
+      [['Rebirth', 'Wiedergeburt'], ['Once per run you bloom again with 2 hearts, roots hold all monsters for 3 seconds', 'Einmal pro Lauf blühst du mit 2 Herzen neu auf, Wurzeln halten alle Monster 3 Sekunden fest'], { pk_phoenix: 1 }, 'phoenix'],
     ]],
     [['Seedlings', 'Setzlinge'], tArs('orbit', 'cinder', ['Dancing Leaves', 'Tanzende Blätter'], ['Thorn Seeds', 'Dornensaat'], [
       ['Dancing Leaves', 'Tanzende Blätter'], ['Razor Leaves', 'Scharfe Blätter'],
@@ -33888,7 +33891,7 @@ const FDRAW = { pact: drawPact, npc: drawNpc, hist: drawHist, tree: drawTree, ke
 const FEAT_ACH = [
   { k: 'evo', n: ['Evolution', 'Evolution'], d: ['Evolve a weapon', 'Entwickle eine Waffe weiter'], goal: 1, rew: 30, cur: () => sv.st.evo | 0 },
   { k: 'items', n: ['Tinkerer', 'Bastler'], d: ['Use 25 items', 'Benutze 25 Gegenstände'], goal: 25, rew: 25, cur: () => sv.st.acts | 0 },
-  { k: 'afx', n: ['Elite Hunter', 'Elitejäger'], d: ['Defeat 50 elites with traits', 'Besiege 50 Elite mit Eigenschaft'], goal: 50, rew: 30, cur: () => sv.st.afx | 0 },
+  { k: 'afx', n: ['Elite Hunter', 'Elitejäger'], d: ['Defeat 50 elites with traits', '50 Elitegegner mit Eigenschaft'], goal: 50, rew: 30, cur: () => sv.st.afx | 0 },
   { k: 'bio', n: ['Wanderer', 'Weltenwanderer'], d: ['Visit five biomes', 'Besuche fünf Gebiete'], goal: 5, rew: 40, cur: () => Object.keys(sv.bio || {}).length },
   { k: 'camp', n: ['Full Camp', 'Volles Lager'], d: ['Free all camp folk', 'Befreie alle Bewohner'], goal: 4, rew: 60, cur: () => NK_.filter((k) => sv.npc[k]).length },
   { k: 'allwin', n: ['Everyone a Hero', 'Jeder ein Held'], d: ['Win with every hero', 'Gewinne mit allen Figuren'], goal: 5, rew: 150, cur: () => CK_.filter((k) => (sv.cw || {})[k]).length },
@@ -34823,7 +34826,7 @@ const A_ = [
   {
     k: 'l10',
     n: ['Seasoned', 'Erfahren'],
-    d: ['Reach level 5', 'Erreiche Level 5'],
+    d: ['Reach level 5', 'Erreiche Stufe 5'],
     goal: 5,
     rew: 15,
     cur: () => Math.max(sv.st.maxLvl | 0, live() ? lvl : 0),
@@ -34831,7 +34834,7 @@ const A_ = [
   {
     k: 'l20',
     n: ['Veteran', 'Veteran'],
-    d: ['Reach level 6', 'Erreiche Level 6'],
+    d: ['Reach level 6', 'Erreiche Stufe 6'],
     goal: 6,
     rew: 40,
     cur: () => Math.max(sv.st.maxLvl | 0, live() ? lvl : 0),
@@ -34847,7 +34850,7 @@ const A_ = [
   {
     k: 'rich',
     n: ['Rich Fox', 'Reicher Fuchs'],
-    d: ['300 gold in one run', '300 Gold in einem Run'],
+    d: ['300 gold in one run', '300 Gold in einem Lauf'],
     goal: 300,
     rew: 15,
     cur: () => Math.max(sv.st.maxGold | 0, live() ? gold : 0),
@@ -34855,7 +34858,7 @@ const A_ = [
   {
     k: 'runs',
     n: ['Regular', 'Stammgast'],
-    d: ['Play 10 runs', 'Spiele 10 Runs'],
+    d: ['Play 10 runs', 'Spiele 10 Läufe'],
     goal: 10,
     rew: 20,
     cur: () => sv.st.runs | 0,
@@ -41696,7 +41699,7 @@ let ret = 'title',
  
 const ITEMS = [
   { k: 'luck', ic: 'luck', n: ['Lucky Coin', 'Glücksmünze'], d: ['+6% odds of big level-ups', '+6 % Chance: starker Aufstieg'], p: 250 },
-  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3 % der Kills heilen ½ Herz'], p: 400 },
+  { k: 'regen', ic: 'regen', n: ['Vampire Fang', 'Vampirzahn'], d: ['3% of kills heal ½ heart', '3 % der Toten heilen ½ Herz'], p: 400 },
   { k: 'arm', ic: 'arm', n: ['Iron Shield', 'Eisenschild'], d: ['Blocks 12% of all hits', 'Blockt 12 % der Treffer'], p: 400 },
   { k: 'mag', ic: 'mag', n: ['Magnet Ring', 'Magnetring'], d: ['Gems and coins from further', 'Kristalle, Gold von weiter weg'], p: 300 },
   { k: 'crit', ic: 'dice', n: ['D20 Die', 'W20-Würfel'], d: ['+12% critical hits', '+12 % kritische Treffer'], p: 350 },
@@ -41704,9 +41707,9 @@ const ITEMS = [
   { k: 'hp', ic: 'heal', n: ['Heart Potion', 'Heiltrank'], d: ['+1 heart', '+1 Herz'], p: 600 },
   { k: 'dmg', ic: 'blade', n: ['Rune Blade', 'Runenklinge'], d: ['+15% damage', '+15 % Schaden'], p: 500 },
   { k: 'thorns', ic: 'thorns', n: ['Thorn Crown', 'Dornenkrone'], d: ['When hit: thorn burst', 'Bei Treffer: Dornenring'], p: 550 },
-  { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Run aufstehen'], p: 900 },
+  { k: 'phoenix', ic: 'phoenix', n: ['Phoenix Plume', 'Phönixfeder'], d: ['Rise again once a run', 'Einmal pro Lauf aufstehen'], p: 900 },
   { k: 'multi', ic: 'multi', n: ['Echo String', 'Echo-Saite'], get d() { return CHAR == 'brutus' ? ['Every axe blow echoes', 'Jeder Axthieb hallt nach'] : ['+1 shot (Lux: +1 whip)', '+1 Schuss (Lux: +1 Peitsche)']; }, p: 700 },
-  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12 % der Kills explodieren'], p: 500 },
+  { k: 'boom', ic: 'boom', n: ['Powder Horn', 'Pulverhorn'], d: ['12% of kills explode', '12 % der Toten explodieren'], p: 500 },
 ];
  
 for (const [k, c, w] of [['reroll', 120], ['ban', 100], ['hp', 80], ['dmg', 80], ['luck', 80], ['mag', 60], ['dash', 90], ['gold', 50], ['whet', 120], ['band', 100], ['slot', 300, 2]]) {
@@ -42944,7 +42947,7 @@ function titleExtra() {
   return a;
 }
 const TM = () => featMenu([
-  { l: _('START RUN', 'RUN STARTEN'), f: () => ((FEAT.towerNext = 0), titleStart()), c: '#ffe14d', ic: 'play' },
+  { l: _('START RUN', 'LAUF STARTEN'), f: () => ((FEAT.towerNext = 0), titleStart()), c: '#ffe14d', ic: 'play' },
   { l: _('SKILL TREE', 'SKILLBAUM') + (trFree(CHAR) > 0 ? ' (' + trFree(CHAR) + ')' : ''), f: () => openTree(CHAR, 'title'), c: '#34d399', ic: 'tree' },
   ...titleExtra(),
   {
@@ -42979,7 +42982,7 @@ const TM = () => featMenu([
   { l: _('ENGLISH', 'DEUTSCH'), f: togLang, c: '#7dff8a', ic: 'globe' },
 ], 0);
 const CM = () => featMenu([
-  { l: _('NEXT RUN', 'NÄCHSTER RUN'), f: () => ((FEAT.towerNext = 0), tryStart()), c: '#ffe14d', ic: 'play' },
+  { l: _('NEXT RUN', 'NÄCHSTER LAUF'), f: () => ((FEAT.towerNext = 0), tryStart()), c: '#ffe14d', ic: 'play' },
   {
     l: _('SHOP', 'SHOP'),
     f: () => {
@@ -43033,7 +43036,7 @@ function statStrip(y) {
   for (const [ic, v, c] of [
     ['mp', sv.pts + ' MP', '#4de3ff'],
     ['clock', _('Best ', 'Rekord ') + fmtT(best), '#fff'],
-    ['skull', _('Runs ', 'Runs ') + sv.st.runs, '#fff'],
+    ['skull', _('Runs ', 'Läufe ') + sv.st.runs, '#fff'],
     ['trophy', _('Wins ', 'Siege ') + sv.st.wins, '#ffe14d'],
     ...(deepOf(CHAR) ? [['stairs', _('Depth ', 'Tiefe ') + deepOf(CHAR), hc(2)]] : []),
   ]) {
@@ -43582,7 +43585,7 @@ function drawCamp() {
     [
       ['clock', _('Time', 'Zeit'), fmtT(r.time)],
       ['stairs', _('Floor', 'Etage'), '' + (r.floor || 1)],
-      ['skull', 'Kills', '' + r.kills],
+      ['skull', _('Kills', 'Besiegt'), '' + r.kills],
       ['coin', 'Gold', '' + r.gold],
     ].forEach(([ic, l, v], i) => {
       const x = 28 + i * 72,
@@ -43635,7 +43638,7 @@ function drawCamp() {
   campShelfTip(keep);
   mpFly();
   if (sv.st.runs < 3 && trFree(CHAR) > 0) footer(trFree(CHAR) > 1 ? trFree(CHAR) + _(' points wait in the skill tree', ' Punkte warten im Skillbaum') : _('A point waits in the skill tree', 'Im Skillbaum wartet ein Punkt auf dich'));
-  else footer(_('Runs ', 'Runs ') + sv.st.runs + '   ' + _('Wins ', 'Siege ') + sv.st.wins + '   ' + _('Best ', 'Rekord ') + fmtT(best));
+  else footer(_('Runs ', 'Läufe ') + sv.st.runs + '   ' + _('Wins ', 'Siege ') + sv.st.wins + '   ' + _('Best ', 'Rekord ') + fmtT(best));
 }
  
 const optRows = () => optAll().filter((q) => (!q.tc || touch || coarse()) && !(q.kb && (touch || coarse())));
@@ -44317,7 +44320,7 @@ function psvRows() {
     ['spd', _('Speed', 'Lauftempo'), pct(P.sp / (70 * h.sp) - 1)],
     ['clock', _('Dash every', 'Dash alle'), dashCd().toFixed(1).replace('.', _('.', ',')) + ' s'],
     ['arm', _('Block', 'Abwehr'), sure(blk)],
-    ['regen', _('Heal on kill', 'Kill heilt'), sure(0.03 * pl('regen'))],
+    ['regen', _('Heal on kill', 'Heilt bei Sieg'), sure(0.03 * pl('regen'))],
     ['xp', _('Experience', 'Erfahrung'), pct(0.15 * pl('xp') + (bioOf().xp || 0))],
     ['coin', _('Coins', 'Münzen'), pct(0.6 * pl('greed') + 0.04 * pl('luck') + (bioOf().gold || 0))],
   ];
@@ -44386,7 +44389,7 @@ function drawPause() {
         [klWalk(), _('walk', 'laufen')],
         [kl('dash') + (padOn ? ' / ' + pn('RB') : ''), _('dash', 'Dash')],
         [kl('smash') + (padOn ? ' / ' + pn('LB') : ''), _('ultimate, when full', 'Ultimate, wenn voll')],
-        [kl('item'), _('item, when charged', 'Item, wenn geladen')],
+        [kl('item'), _('item, when charged', 'Gegenstand, wenn geladen')],
         [padOn ? pn('BACK') : 'M', _('map of the floor', 'Karte der Etage')],
         ...(padOn
           ? [
@@ -44706,7 +44709,7 @@ function endBoard(X, hx) {
   [
     ['clock', fmtT(time * endK(0)), _('Time', 'Zeit')],
     ['stairs', '' + Math.round(floorNo() * endK(1)), floorWord().trim()],
-    ['skull', '' + Math.round(kills * endK(2)), 'Kills'],
+    ['skull', '' + Math.round(kills * endK(2)), _('Kills', 'Besiegt')],
     ['coin', '' + Math.round(gold * endK(3)), 'Gold'],
     ['crit', '' + Math.round((DG ? DG.stars : 0) * endK(4)), _('Stars', 'Sterne')],
   ].forEach(([ic, v, l], i) => {
