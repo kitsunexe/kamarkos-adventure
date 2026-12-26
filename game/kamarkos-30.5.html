@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 30.3</title>
+<title>Kamarkos' Adventures 30.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5443,7 +5443,7 @@ function update(dt) {
           if (m) {
             m.sum = 0.15;
             m.mimCoin = 1;
-            num(p.x, p.y - 14, _('MIMIC!', 'MIMIK!'), '#ff4d4d', true);
+            num(p.x, p.y - 36, _('MIMIC!', 'MIMIK!'), '#ff4d4d', true);
             sfx.roar();
           }
           continue;
@@ -15602,7 +15602,7 @@ function drawRiftHold(X0, Y0) {
   const inR = d < RIFT_R;
   T(inR ? _('STAND STILL', 'STEHEN BLEIBEN') : _('STEP INTO THE RIFT', 'IN DEN RISS TRETEN'), x, y + 18, 8, inR ? '#fff6c8' : '#c9bfe0', 'center');
  
-  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - 66, 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
+  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - Math.max(66, 44 + (ROOM.route ? Math.max(...ROOM.route.map((k) => linesOf(tl(BIOMES[k].n), 100).length)) : 1) * 11), 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
   g.fillStyle = '#07050e';
   g.fillRect(x - 25, y, 50, 8);
   for (let n = 0; n < 8; n++) {
@@ -24088,6 +24088,13 @@ function blockHit(e, src) {
   const a = Math.atan2(P.y - e.y, P.x - e.x), r = Math.min(16, e.w / 2);
   spark(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, '#a8bccf', 2);
 }
+ 
+function numTafel() {
+  const b = EVOB.list[0], R = roomBanner, o = [];
+  if (b && !FIGHT && !INTRO && st == 'play') o.push([W / 2, Math.max(tl(eDesc(b.id)).length * 8, tl(eName(b.id)).length * 16) / 2 + 18, 62, 106, (z) => Math.max(26 + z, 58)]);
+  else if (R && R.gd && R.t > 0) o.push([W / 2, Math.max(R.s.length, ...R.dl.map((q) => q.length)) * 4 + 31, 38, 40 + Math.max(38, 24 + R.dl.length * 11), (z) => 42 + Math.max(38, 24 + R.dl.length * 11) + z]);
+  return o;
+}
 function numDraw(ox, oy, top) {
   const L = [];
   for (const n of NUM) if (n.a) {
@@ -24123,6 +24130,18 @@ function numDraw(ox, oy, top) {
       let y = on ? 65 + z : Y;
       for (const b of put) if (Math.abs(X - b.X) < (w + b.w) / 2 && y > b.y - b.z && y - z < b.y) y = b.y + z + 2;
       if (!on && y == Y) continue;
+      put.push({ X, w, z, y });
+      a.n.up = a.y - ((y - H / 2) / Z + H / 2);
+    }
+  }
+ 
+  for (const [mx, hw, y0, y1, to] of numTafel()) {
+    const Z = ZOOM(), put = [];
+    for (const a of [...L].sort((a, b) => a.y - a.n.up - b.y + b.n.up)) {
+      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2, w = a.w * Z, z = a.z * Z;
+      if (Y <= y0 || Y - z >= y1 || Math.abs(X - mx) >= hw + w / 2) continue;
+      let y = to(z);
+      for (const b of put) if (Math.abs(X - b.X) < (w + b.w) / 2 && y > b.y - b.z && y - z < b.y) y = b.y + z + 2;
       put.push({ X, w, z, y });
       a.n.up = a.y - ((y - H / 2) / Z + H / 2);
     }
@@ -28881,17 +28900,18 @@ function drawStarBanner() {
     y = 26 - Math.round((1 - Math.min(1, (5 - b.t) * 4)) * 10);
   g.save();
   g.globalAlpha = Math.max(0, a);
-  box(W / 2 - 150, y, 300, 58, '#ffe14d', 'rgba(13,10,26,.92)');
-  T(_('FLOOR CLEARED', 'ETAGE GESCHAFFT'), W / 2 - 138, y + 24, 8, '#ffe14d');
+  const zt = _('Time ', 'Zeit ') + fmt(b.time) + ' / ' + fmt(b.par), hz = _('Hearts lost ', 'Herzen verloren ') + b.lost, hw = Math.max(138, Math.ceil(((zt.length + hz.length) * 8 + 24) / 2));
+  box(W / 2 - hw - 12, y, hw * 2 + 24, 58, '#ffe14d', 'rgba(13,10,26,.92)');
+  T(_('FLOOR CLEARED', 'ETAGE GESCHAFFT'), W / 2 - hw, y + 24, 8, '#ffe14d');
   for (let i = 0; i < 3; i++) {
  
     const on = i < b.s && 5 - b.t > 0.4 + i * 0.25;
     g.globalAlpha = Math.max(0, a) * (on ? 1 : 0.22);
-    icon('crit', W / 2 + 38 + i * 32, y + 8, 2);
+    icon('crit', W / 2 + hw - 100 + i * 32, y + 8, 2);
   }
   g.globalAlpha = Math.max(0, a);
-  T(_('Time ', 'Zeit ') + fmt(b.time) + ' / ' + fmt(b.par), W / 2 - 138, y + 47, 8, b.time <= b.par ? '#7dff8a' : '#8d99ae');
-  T(_('Hearts lost ', 'Herzen verloren ') + b.lost, W / 2 + 138, y + 47, 8, b.lost <= 2 ? '#7dff8a' : '#8d99ae', 'right');
+  T(zt, W / 2 - hw, y + 47, 8, b.time <= b.par ? '#7dff8a' : '#8d99ae');
+  T(hz, W / 2 + hw, y + 47, 8, b.lost <= 2 ? '#7dff8a' : '#8d99ae', 'right');
   g.restore();
 }
 
@@ -31782,7 +31802,7 @@ function drawEvoB() {
   if (b.t > 4) return void EVOB.list.shift();
   if (FIGHT) {
     if (b.t > 2.4) return void EVOB.list.shift();
-    const N = tl(eName(b.id)), Y = (touch ? (E.some((e) => e.a && e.boss) ? 104 : 60) : H - 40) + Math.round((touch ? -10 : 10) * Math.max(0, 1 - b.t * 6) ** 2);
+    const N = tl(eName(b.id)), Y = (touch ? (E.some((e) => e.a && e.boss) ? 104 : 60) : H - 40 - tipLift()) + Math.round((touch ? -10 : 10) * Math.max(0, 1 - b.t * 6) ** 2);
     g.save();
     g.globalAlpha = Math.min(1, b.t * 6, (2.4 - b.t) * 3);
     for (const [i, j] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) T(N, W / 2 + i, Y + j, 16, '#0d0a1a', 'center');
@@ -31878,6 +31898,7 @@ function firstDone(s) {
   if (!s.cage && CUR && CUR.cage && CUR.cage.free) tipDone('cage');
   if (!s.rift && DG.fl > 0) tipDone('rift');
   if (TIP.k == 'cage' && !cageOpen()) TIP.k = null;
+  if (!FIGHT && ['near', 'pool', 'smash', 'item', CUR === DG.bossRoom && 'dash'].includes(TIP.k)) TIP.k = null;
 }
  
 const MAP_WORD = { boss: ['BOSS', 'BOSS'], shop: ['SHOP', 'HÄNDLER'], mini: ['GUARD', 'WÄCHTER'], altar: ['ALTAR', 'ALTAR'], fountain: ['SPRING', 'QUELLE'], elite: ['ELITE', 'ELITE'], check: ['SHRINE', 'SCHREIN'], cage: ['CAGE', 'KÄFIG'] };
@@ -31915,6 +31936,8 @@ function updTips(dt) {
   else if (!s.quick && TIP.qn > 1 && TIP.qd === DG && !FIGHT && mapCan()) show('quick', 9);
   else firstTips(s, show);
 }
+ 
+const tipLift = () => (TIP.k && TIP.k != 'rift' && !PRAC ? lines(TIP_TX[TIP.k](), 56).length * 12 + 8 : 0);
 function drawTip() {
   if (PRAC) return;
   if (!TIP.k || st != 'play' || INTRO) return;
