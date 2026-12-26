@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 32.7</title>
+<title>Kamarkos' Adventures 32.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -18767,6 +18767,20 @@ function puddle(h, x, y, c, n) {
     g.fillRect(a, b, 1, 1);
   }
 }
+ 
+const WEB_T = ['w......w.......w', '.w.....w......w.', '..w...lwl....w..', '...wll.w.ll.w...', '...lw..w...wl...', '..l..w.w..w..l..', '..l...lwlw...l..', 'wwwwwwwwwwww.www', '..l...lwlw...l..', '..l..w.w..w..l..', '...lw..w...w....', '...w.l.w.ll.w...', '..w...lwl....w..', '.w.....w......w.', 'w......w.......w', '.......w........'], WEB_TC = new Map();
+function webTile(col, v) {
+  col = hexCol(col);
+  let c = WEB_TC.get(col + v);
+  if (c) return c;
+  if (WEB_TC.size > 40) WEB_TC.clear();
+  const C = { w: mixC(col, '#ffffff', 0.6), l: mixC(col, '#4a4458', 0.2) }, X = (v & 1) * 8, Y = (v >> 1) * 8, at = (i, j) => { const q = WEB_T[(Y + j + 16) % 16][X + i]; return q != '.' && q; };
+  c = ulGross(mk(8, 8, (x, r) => {
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) at(i, j) ? r(C[at(i, j)], i, j, 1, 1) : at(i, j - 1) && r('rgba(13,10,26,.55)', i, j, 1, 1);
+  }));
+  WEB_TC.set(col + v, c);
+  return c;
+}
 function drawBossZones(ox, oy) {
   const X0 = Math.round(-ox + W / 2),
     Y0 = Math.round(-oy + H / 2);
@@ -18783,17 +18797,8 @@ function drawBossZones(ox, oy) {
         Y = Y0 + ((i / RW) | 0) * RT;
       if (X < -RT || Y < -RT || X > W || Y > H) continue;
       if (z.web && on) {
- 
-        g.globalAlpha = 0.75 * end;
-        for (let k = 0; k < RT; k += 2) {
-          g.fillRect(X + k, Y + k, 2, 1);
-          g.fillRect(X + RT - 2 - k, Y + k, 2, 1);
-        }
-        g.globalAlpha = 0.3 * end;
-        g.fillRect(X + 4, Y + 4, 8, 1);
-        g.fillRect(X + 4, Y + 11, 8, 1);
-        g.fillRect(X + 4, Y + 4, 1, 8);
-        g.fillRect(X + 11, Y + 4, 1, 8);
+        g.globalAlpha = 0.95 * end;
+        g.drawImage(webTile(z.col, (x & 1) + (((i / RW) | 0) & 1) * 2), X, Y);
         continue;
       }
       g.globalAlpha = on ? 0.3 * end : 0.1 + 0.08 * p + 0.04 * Math.sin(P.t * 22);
@@ -28451,6 +28456,49 @@ function drawLights(ox, oy) {
   if (BRL.k > 1) bossSparks(X0, Y0);
 }
  
+ 
+const WF = {
+  stein: [[['........', '.lla....', '.laad.l.', 'laaddlaa', 'aaddkaad', '.ddk.ddk'], ['........', '........', '.l...ll.', '.aa.laad', '.dd.adk.', '..k..k..']], [['....ll..', '...laad.', '.l.aadk.', 'laa.ddk.', 'aadk.la.', '.dk..dk.'], ['........', '........', '...ll...', '.l.aad..', '.adkdk..', '..k.....']]],
+  glut: [[['...a....', '..al..a.', '.dalaad.', '.alwlal.', 'dalwwlad', '.dalladd'], ['........', '........', '..a...a.', '.dal.ad.', '.alwlad.', '..daad..']], [['.a...a..', '.la.al..', '.aldalad', 'dalwlwla', 'dalwwlad', '.ddaald.'], ['........', '........', '.a..a...', '.ladal..', '.alwlad.', '..dadd..']]],
+  eis: [[['..w.....', '..wl..w.', 'w.lad.la', 'lalad.ad', 'adladlad', '.dadd.d.'], ['........', '........', '..w...l.', 'l.la..a.', 'a.ad.lad', '.d.d..d.']], [['.....w..', '.w..wl..', '.la.la.l', '.ad.ladl', 'ladladda', '.d.dd.d.'], ['........', '........', '.l...w..', '.a..la.l', 'lad.ad.a', '.d...d..']]],
+  dorn: [[['..l.....', '..al..l.', 'l.ad.la.', 'aadda.d.', '.dkaddad', '..dd.kd.'], ['........', '........', '..l...l.', 'l.a..a..', '.addada.', '..k.dk..']], [['.....l..', '.l..la..', '.al.ad.l', '..adadda', 'laddkad.', '.d.kd...'], ['........', '........', '.l...l..', '..a.a..l', '.dadada.', '..kd.k..']]],
+};
+const WF_K = new Map(), WF_C = new Map();
+function wfKind(col) {
+  let k = WF_K.get(col);
+  if (k) return k;
+  const n = parseInt(hexCol(col).slice(1), 16), a = n >> 16, b = (n >> 8) & 255, c = n & 255, M = Math.max(a, b, c), m = Math.min(a, b, c), d = M - m;
+  if (d < 60) k = 'stein';
+  else {
+    const h = (M == a ? ((b - c) / d + 6) % 6 : M == b ? (c - a) / d + 2 : (a - b) / d + 4) * 60;
+    k = h < 42 || h > 348 ? 'glut' : h > 80 && h < 160 ? 'dorn' : h >= 175 && h < 225 ? 'eis' : 'stein';
+  }
+  WF_K.set(col, k);
+  return k;
+}
+function wfPic(col, v, low) {
+  const key = col + v + low;
+  let c = WF_C.get(key);
+  if (c) return c;
+  if (WF_C.size > 160) WF_C.clear();
+  const k = wfKind(col), S = k == 'stein', q = S ? mixC(hexCol(col), '#6a6478', 0.55) : hexCol(col),
+    C = { w: mixC(q, '#ffffff', 0.8), l: mixC(q, '#ffffff', 0.4), a: q, d: mixC(q, '#1a0c22', 0.45), k: '#140c1c' };
+  c = ulGross(ol(mk(10, 8, (x, r) => WF[k][v][low].forEach((z, j) => [...z].forEach((p, i) => p != '.' && r(C[p], i + 1, j + 1, 1, 1))))));
+  WF_C.set(key, c);
+  return c;
+}
+function wfFront(w, tx, ty, k, ox, oy, al) {
+  const X0 = Math.round(W / 2 - ox), Y0 = Math.round(H / 2 - oy), col = w.col || '#ffffff';
+  for (let q = Math.max(1, k - 1); q <= k; q++) for (let y = ty - q; y <= ty + q; y++) for (let x = tx - q; x <= tx + q; x += Math.abs(y - ty) == q ? 1 : q * 2) {
+    if (x < 0 || y < 0 || x >= RW || y >= WH || ZW[y * RW + x]) continue;
+    const X = X0 + x * RT, Y = Y0 + y * RT;
+    if (X < -RT || Y < -RT || X > W || Y > H) continue;
+    const im = wfPic(col, (x * 7 + y * 5) & 1, q < k ? 1 : 0);
+    g.globalAlpha = q < k ? al * 0.42 : al;
+    g.drawImage(im, X + ((RT - im.width) >> 1), Y + RT + 1 - im.height);
+  }
+  g.globalAlpha = 1;
+}
 function drawWaves(ox, oy, over) {
   for (const w of WAVES) {
     if (w.r < 0) continue;
@@ -28463,7 +28511,7 @@ function drawWaves(ox, oy, over) {
       continue;
     }
     tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.38 * a, 0.95 * a);
-    if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a);
+    if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a), wfFront(w, tx, ty, k, ox, oy, w.hit ? a * 0.6 : 1);
   }
 }
  
