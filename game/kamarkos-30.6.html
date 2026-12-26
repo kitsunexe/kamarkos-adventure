@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 30.4</title>
+<title>Kamarkos' Adventures 30.6</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -5443,7 +5443,7 @@ function update(dt) {
           if (m) {
             m.sum = 0.15;
             m.mimCoin = 1;
-            num(p.x, p.y - 14, _('MIMIC!', 'MIMIK!'), '#ff4d4d', true);
+            num(p.x, p.y - 36, _('MIMIC!', 'MIMIK!'), '#ff4d4d', true);
             sfx.roar();
           }
           continue;
@@ -15602,7 +15602,7 @@ function drawRiftHold(X0, Y0) {
   const inR = d < RIFT_R;
   T(inR ? _('STAND STILL', 'STEHEN BLEIBEN') : _('STEP INTO THE RIFT', 'IN DEN RISS TRETEN'), x, y + 18, 8, inR ? '#fff6c8' : '#c9bfe0', 'center');
  
-  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - 66, 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
+  if (PK.some((o) => o.a && o.t == 'chest' && CUR && roomAt(Math.floor(o.x / RT), Math.floor(o.y / RT)) === CUR)) T(_('The chest is still here!', 'Die Truhe liegt noch da!'), x, y - Math.max(66, 44 + (ROOM.route ? Math.max(...ROOM.route.map((k) => linesOf(tl(BIOMES[k].n), 100).length)) : 1) * 11), 8, Math.sin(P.t * 6) > -0.4 ? '#ffd34d' : '#c98a2a', 'center');
   g.fillStyle = '#07050e';
   g.fillRect(x - 25, y, 50, 8);
   for (let n = 0; n < 8; n++) {
@@ -23466,6 +23466,8 @@ function lvGlow(ox, oy) {
   }
   g.globalAlpha = 1;
 }
+ 
+const lvOben = () => (EVOB.list.length && !FIGHT ? 112 : 102);
 function lvPlates() {
   if (st != 'play' || INTRO || sogAway()) return;
   for (let i = LVF.list.length - 1; i >= 0; i--) if ((LVF.list[i].t += FDT) > 3.2) LVF.list.splice(i, 1);
@@ -23474,7 +23476,7 @@ function lvPlates() {
       w = Math.max(n.length * 8 + (p ? p.length * 8 + 10 : 0), 8 * 9) + 40,
       a = Math.min(1, o.t * 6, (3.2 - o.t) * 3),
       x = 6 - Math.round((1 - Math.min(1, o.t * 6)) * 24),
-      y = touch ? 102 + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
+      y = touch ? lvOben() + i * 36 : H - 46 - (PRAC ? 56 : DG && ROOM.portal2 && CUR === DG.bossRoom && !finOn() ? 76 : TIP.k || GQ_TIP.t > 0 ? 34 : 0) - (LVF.list.length - 1 - i) * 36;
     g.save();
  
     const V = seeThru('lv' + i, x, y, w, 30);
@@ -24088,6 +24090,16 @@ function blockHit(e, src) {
   const a = Math.atan2(P.y - e.y, P.x - e.x), r = Math.min(16, e.w / 2);
   spark(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, '#a8bccf', 2);
 }
+ 
+function numTafel() {
+  const b = EVOB.list[0], R = roomBanner, o = [];
+  if (b && !FIGHT && !INTRO && st == 'play') {
+    const L = evoZeilen(b.id), y = 62 - (L.length - 1) * 12;
+    o.push([W / 2, Math.max(...L.map((q) => q.length * 8), tl(eName(b.id)).length * 16) / 2 + 18, y, 106, (z) => Math.max(26 + z, y - 4)]);
+  }
+  else if (R && R.gd && R.t > 0) o.push([W / 2, Math.max(R.s.length, ...R.dl.map((q) => q.length)) * 4 + 31, 38, 40 + Math.max(38, 24 + R.dl.length * 11), (z) => 42 + Math.max(38, 24 + R.dl.length * 11) + z]);
+  return o;
+}
 function numDraw(ox, oy, top) {
   const L = [];
   for (const n of NUM) if (n.a) {
@@ -24123,6 +24135,18 @@ function numDraw(ox, oy, top) {
       let y = on ? 65 + z : Y;
       for (const b of put) if (Math.abs(X - b.X) < (w + b.w) / 2 && y > b.y - b.z && y - z < b.y) y = b.y + z + 2;
       if (!on && y == Y) continue;
+      put.push({ X, w, z, y });
+      a.n.up = a.y - ((y - H / 2) / Z + H / 2);
+    }
+  }
+ 
+  for (const [mx, hw, y0, y1, to] of numTafel()) {
+    const Z = ZOOM(), put = [];
+    for (const a of [...L].sort((a, b) => a.y - a.n.up - b.y + b.n.up)) {
+      const Y = (a.y - a.n.up - H / 2) * Z + H / 2, X = (a.x - W / 2) * Z + W / 2, w = a.w * Z, z = a.z * Z;
+      if (Y <= y0 || Y - z >= y1 || Math.abs(X - mx) >= hw + w / 2) continue;
+      let y = to(z);
+      for (const b of put) if (Math.abs(X - b.X) < (w + b.w) / 2 && y > b.y - b.z && y - z < b.y) y = b.y + z + 2;
       put.push({ X, w, z, y });
       a.n.up = a.y - ((y - H / 2) / Z + H / 2);
     }
@@ -24748,7 +24772,8 @@ function bigTag(e, s, col) {
   atkTag(e, s, col);
   ATAG[ATAG.length - 1].m = 2.4;
 }
-function atkTags(ox, oy, top) {
+function atkTags(ox, oy, top0) {
+  const uhrTop = Math.ceil((28 - H / 2) / ZOOM() + H / 2); 
   const D = [];
   for (let i = ATAG.length - 1; i >= 0; i--) {
     const q = ATAG[i], e = q.e;
@@ -24757,6 +24782,7 @@ function atkTags(ox, oy, top) {
  
     const k = Math.min(1, q.t / 0.1, (q.m - q.t) / 0.12), w = q.s.length * 8 + 14, W2 = Math.max(6, Math.round((w * k) / 2) * 2),
       x = Math.round(Math.max(W2 / 2 + 4, Math.min(W - W2 / 2 - 4, e.x - ox + W / 2))),
+      top = Math.abs(x - W / 2) * ZOOM() < 42 + (w / 2) * ZOOM() ? Math.max(top0, uhrTop) : top0,
       yh = e.y + e.foot + 3 - e.h - (e.mini ? 11 : 4) - (e.hop || 0) - oy + H / 2,
  
  
@@ -31791,16 +31817,20 @@ function drawEvoB() {
     g.restore();
     return;
   }
-  const d = tl(eDesc(b.id)),
-    w = Math.max(d.length * 8, tl(eName(b.id)).length * 16) + 36,
+  const d = evoZeilen(b.id), ex = (d.length - 1) * 12,
+    w = Math.max(...d.map((q) => q.length * 8), tl(eName(b.id)).length * 16) + 36,
     x = Math.round(W / 2 - w / 2),
-    y = FIGHT && touch ? (E.some((e) => e.a && e.boss) ? 84 : 30) : FIGHT ? H - 92 + Math.round(10 * Math.max(0, 1 - b.t * 6) ** 2) : 62 - Math.round(10 * Math.max(0, 1 - b.t * 6) ** 2); 
+    y = 62 - ex - Math.round(10 * Math.max(0, 1 - b.t * 6) ** 2);
   g.save();
   g.globalAlpha = Math.min(1, b.t * 6, (4 - b.t) * 3);
-  box(x, y, w, 44, hc(), 'rgba(13,10,26,.9)');
+  box(x, y, w, 44 + ex, hc(), 'rgba(13,10,26,.9)');
   T(tl(eName(b.id)), W / 2, y + 20, 16, b.t < 0.5 && ((b.t * 16) | 0) & 1 ? '#ffffff' : hc(2), 'center');
-  T(d, W / 2, y + 35, 8, '#fff6c8', 'center');
+  d.forEach((q, i) => T(q, W / 2, y + 35 + i * 12, 8, '#fff6c8', 'center'));
   g.restore();
+}
+function evoZeilen(id) {
+  const t = tl(eDesc(id)), L = linesOf(t, 440), M = L.length > 1 ? linesOf(t, t.length * 4 + 40) : L;
+  return M.length == L.length ? M : L; 
 }
 function evoMark(w, x, y) {
   if (!w.evo) return;
@@ -41781,6 +41811,7 @@ function drawHUD() {
   T(kills + '', 22, 95, 8, '#fff');
   icon('skull', 7, 85, 1);
   let sy = wpCol(104) + 12;
+  if (touch && LVF.list.length) sy = Math.max(sy, lvOben() + LVF.list.length * 36 + 8);
   if (P.stB > 0) (T(_('BURN', 'BRAND'), 8, sy, 8, '#ff7a2a'), (sy += 12));
   if (P.stP > 0) (T(_('POISON', 'GIFT'), 8, sy, 8, '#7dff8a'), (sy += 12));
   if (P.stW > 0) (T(_('WEAK', 'SCHWACH'), 8, sy, 8, '#b48cff'), (sy += 12));
