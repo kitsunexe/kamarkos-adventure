@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 29.3</title>
+<title>Kamarkos' Adventures 29.5</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -15490,15 +15490,48 @@ function updateRoom(dt) {
  
  
 const RIFT = { at: null, t: 0, out: false, i: -1, k: 0 },
-  RIFT_OPEN = 1.2,
+  RIFT_OPEN = 2.4, 
   RIFT_HOLD = 1,
   RIFT_R = 18; 
 Object.assign(SD, Object.fromEntries([0, 1, 2, 3].map((n) => ['rift_' + n, [['s', 260 + n * 90, 300 + n * 100, 0.16, 0.06, 0, 0.02, 0.1]]])));
 const riftDist = (p) => (p ? Math.hypot(P.x - p[0], P.y + 6 - p[1]) : 1e9);
 const riftOn = () => RIFT.t >= RIFT_OPEN && RIFT.out;
+SD.rift_auf = [['s', 90, 220, 0.5, 0.12, 0, 0.1, 0.3], ['s', 140, 420, 0.3, 0.05, 0.25, 0.05, 0.2]];
+ 
+const riftAuf = () => (RIFT.at === ROOM.portal ? Math.min(1, (RIFT.t - 1.5) / (RIFT_OPEN - 1.6)) : -1);
+function riftSpalt(x, y, q, pal, rgb) {
+  x = Math.round(x), y = Math.round(y);
+  if (q < 0) {
+    if (RIFT.t < 1.1) return;
+ 
+    g.fillStyle = 'rgba(200,190,220,.5)';
+    for (let i = 0; i < 5; i++) g.fillRect(x - 16 + ((i * 7 + ((P.t * 14) | 0) * 5) % 33), y - 4 + ((i * 5 + ((P.t * 14) | 0) * 3) % 7), 2, 1);
+    return;
+  }
+  if (q < 0.3) {
+ 
+    const n = Math.round((q / 0.3) * 9);
+    for (const [c, w] of [['#0b0d12', 1], ['rgb(' + rgb + ')', 0]]) {
+      g.fillStyle = c;
+      for (let i = -n; i <= n; i++) g.fillRect(x + i * 2 - w, y - 4 + [0, 1, 2, 1, -1, 0, -2, -1, 1][(i + 90) % 9] - w, 2 + 2 * w, (Math.abs(i) < n / 2 ? 2 : 1) + 2 * w);
+    }
+    return;
+  }
+ 
+  const h = Math.min(16, 3 + Math.floor(((q - 0.3) / 0.7) * 6) * 2.6 | 0);
+  g.save();
+  g.beginPath();
+  g.rect(x - 24, y - 4 - h, 48, h * 2);
+  g.clip();
+  drawRift(x, y, 1, pal);
+  g.restore();
+  g.fillStyle = 'rgb(' + rgb + ')';
+  if (h < 15) for (let i = -9; i < 9; i++) if ((i + h) & 1) g.fillRect(x + i * 2, y - 5 - h + (Math.abs(i) >> 2), 2, 1), g.fillRect(x + i * 2, y - 4 + h - (Math.abs(i) >> 2), 2, 1);
+}
 function riftStep(S, dt) {
   if (RIFT.at !== S.portal) Object.assign(RIFT, { at: S.portal, t: 0, out: false, i: -1, k: 0 });
   if (!S.portal || TRANS || DG.winT > 0) return;
+  if (RIFT.t < 1.5 && RIFT.t + dt >= 1.5) snd('rift_auf', S.portal[0], S.portal[1]);
   RIFT.t += dt;
   const a = riftDist(S.portal), b = riftDist(S.portal2), i = b < a ? 1 : 0, d = Math.min(a, b);
   if (d > RIFT_R + 6) RIFT.out = true;
@@ -27751,8 +27784,12 @@ function drawRoom(ox, oy) {
       }
     }
   }
-  if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
-  if (ROOM.portal2) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
+  const ra = riftAuf(), rgbOf = (i) => (ROOM.route ? BIOMES[ROOM.route[i]].rgb : '192,132,252');
+  if (ROOM.portal && ra < 1) {
+    riftSpalt(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], ra, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal], rgbOf(0));
+    if (ROOM.portal2) riftSpalt(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], ra, riftPal(ROOM.route[1]), rgbOf(1));
+  } else if (ROOM.portal) drawRift(X0 + ROOM.portal[0], Y0 + ROOM.portal[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, ROOM.route ? riftPal(ROOM.route[0]) : BMD_PALS[DG.bossRoom.pal]);
+  if (ROOM.portal2 && ra >= 1) drawRift(X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], RIFT.at === ROOM.portal && riftOn() ? 1 : 0.5, riftPal(ROOM.route[1]));
   
 }
  
@@ -28044,13 +28081,17 @@ function drawLights(ox, oy) {
       }
     }
   finLight(Ls, CS, X0, Y0);
-  if (ROOM.portal) Ls.push([X0 + ROOM.portal[0], Y0 + ROOM.portal[1], 90]);
+  const ra = ROOM.portal ? riftAuf() : 0;
+  if (ROOM.portal && ra > 0) Ls.push([X0 + ROOM.portal[0], Y0 + ROOM.portal[1], 30 + 60 * ra]);
   golemLight(Ls, CS, X0, Y0);
  
   for (const h of BMH) if (h.kind == 'fire' && (h.tx + h.ty) % 2 == 0) Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 40 * Math.min(1, h.t * 2)]), CS.push(['255,110,40', X0 + h.tx * RT + 8, Y0 + h.ty * RT + 6, 44, 0.3 * Math.min(1, h.t * 2) * (1 + 0.2 * Math.sin(P.t * 9 + h.tx))]);
+  for (const f of FTILE) if ((f.tx + f.ty) % 2 == 0) Ls.push([X0 + f.tx * RT + 8, Y0 + f.ty * RT + 8, 40]), CS.push(['255,110,40', X0 + f.tx * RT + 8, Y0 + f.ty * RT + 6, 34, 0.3]);
+ 
+  for (const h of BMH) if (h.kind != 'fire' && h.kind != 'ice') Ls.push([X0 + h.tx * RT + 8, Y0 + h.ty * RT + 8, 26 * Math.min(1, h.t * 2)]);
   tiLight(CS, X0, Y0);
   swLights(Ls, X0, Y0);
-  if (ROOM.portal2) Ls.push([X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], 90]);
+  if (ROOM.portal2 && ra > 0) Ls.push([X0 + ROOM.portal2[0], Y0 + ROOM.portal2[1], 30 + 60 * ra]);
   for (const z of VR) if (z.cage) Ls.push([X0 + z.cx, Y0 + z.cy, 70]);
   for (const z of VR) {
     if (z.rift) Ls.push([X0 + z.rift[0], Y0 + z.rift[1], 60]);
@@ -28108,10 +28149,10 @@ function drawLights(ox, oy) {
   if (lowLv() < 2) blitLight(GC);
  
   for (const [pp, k] of [[ROOM.portal, 0], [ROOM.portal2, 1]]) {
-    if (!pp) continue;
+    if (!pp || ra <= 0.05) continue;
     const x = X0 + pp[0],
       y = Y0 + pp[1] - 4,
-      r = 64 + 4 * Math.sin(P.t * 3 + k),
+      r = (64 + 4 * Math.sin(P.t * 3 + k)) * ra,
       rgb = ROOM.route ? BIOMES[ROOM.route[k]].rgb : '192,132,252',
       gr = g.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, 'rgba(' + rgb + ',.34)');
@@ -29436,7 +29477,7 @@ function spotNear(x, y) {
   return [x, y];
 }
 function drawRouteLabels(X0, Y0) {
-  if (!ROOM.route) return;
+  if (!ROOM.route || riftAuf() < 0.9) return; 
   [ROOM.portal, ROOM.portal2].forEach((pp, i) => {
     if (!pp) return;
     const b = BIOMES[ROOM.route[i]];
@@ -31630,21 +31671,10 @@ function drawFire(ox, oy) {
     const x = Math.round(f.tx * RT - ox + W / 2),
       y = Math.round(f.ty * RT - oy + H / 2);
     if (x < -RT || y < -RT || x > W || y > H) continue;
-    const a = Math.min(1, f.t / 0.5),
-      ph = f.tx * 3 + f.ty * 7;
-    g.save();
-    g.globalAlpha = a * 0.85;
-    g.fillStyle = 'rgba(120,20,8,.55)';
-    g.fillRect(x + 1, y + 1, RT - 2, RT - 2);
-    for (let i = 0; i < 4; i++) {
-      const fx = x + 2 + i * 3 + ((ph + i) % 2),
-        h = 4 + Math.round(3 + 3 * Math.sin(P.t * 11 + ph + i * 1.7));
-      g.fillStyle = '#d9431a';
-      g.fillRect(fx, y + RT - 2 - h, 3, h);
-      g.fillStyle = '#ffb347';
-      g.fillRect(fx + 1, y + RT - 1 - h + 2, 1, h - 3);
-    }
-    g.restore();
+ 
+    g.globalAlpha = Math.min(1, 0.45 + f.t * 2);
+    g.drawImage(groundPic('#e8501c', (((P.t * 9) | 0) + f.tx * 7 + f.ty * 13) % 4, (f.tx * 7 + f.ty * 13) & 1, 'feuer'), x, y - 2);
+    g.globalAlpha = 1;
   }
 }
 
