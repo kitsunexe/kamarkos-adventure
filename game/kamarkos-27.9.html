@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.7</title>
+<title>Kamarkos' Adventures 27.9</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -7112,8 +7112,7 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
         g.fillStyle = pal.runes; G3.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') g.fillRect(X + 4 + i, Y + 4 + j, 1, 1); }); }
       if (false && pal.bones && c === '.' && hs(x, y, 111) < (hs(x >> 2, y >> 2, 67) < 0.3 ? 0.16 : 0.012)) { const sx = X + 2 + Math.floor(hs(x, y, 112) * 9), sy = Y + 4 + Math.floor(hs(x, y, 113) * 8); P(sx, sy, 6, 1, '#d8ccb0'); P(sx - 1, sy - 1, 1, 1, '#d8ccb0'); P(sx + 6, sy + 1, 1, 1, '#d8ccb0'); P(sx + 2, sy + 2, 4, 1, '#c8bca0'); } }
     if (pal.web && FLOORISH_BMD(c)) { 
-      const web = (ox, d) => { g.strokeStyle = pal.web; g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 4 * Math.PI / 2; g.moveTo(ox, Y); g.lineTo(ox + d * Math.cos(a) * 12, Y + Math.sin(a) * 12); }
-        for (const r of [4, 7, 10]) { g.moveTo(ox + d * r, Y); for (let i = 1; i <= 4; i++) { const a = i / 4 * Math.PI / 2; g.lineTo(ox + d * Math.cos(a) * r * (i % 2 ? 0.92 : 1), Y + Math.sin(a) * r * (i % 2 ? 0.92 : 1)); } } g.stroke(); };
+      const web = (ox, d) => { const w = WEB_PIC[Math.floor(hs(x, y, 60) * 3)]; for (let j = 0; j < w.length; j++) for (let i = 0; i < w[j].length; i++) { const q = w[j][i]; if (q != '.') P(d > 0 ? ox + i : ox - 1 - i, Y + j, 1, 1, q == 'x' ? '#0d0a1a' : q == 'r' ? '#d83a44' : pal.web); } };
       if (wall(tile(x, y - 1)) && wall(tile(x - 1, y)) && hs(x, y, 61) < 0.75) web(X, 1);
       else if (wall(tile(x, y - 1)) && wall(tile(x + 1, y)) && hs(x, y, 62) < 0.75) web(X + 16, -1);
       const b = hs(x >> 2, y >> 2, 64) < 0.24 ? hs(x, y, 63) / 1.4 : hs(x, y, 63) * 8;
@@ -7125,6 +7124,12 @@ function bmdGround(g, tile, W, H, palArg, dirAt, yA, yB) {
 function bmdVoidMask(g, tile, W, H, palArg) { const PF = typeof palArg === 'function' ? palArg : () => palArg; const wall = c => c === '#' || c === 't', open = (x, y) => !wall(tile(x, y));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!wall(tile(x, y))) continue; let n = false; for (let j = -1; j <= 1 && !n; j++) for (let i = -1; i <= 1; i++) if ((i || j) && open(x + i, y + j)) { n = true; break; }
     if (!n && !(open(x, y + 2) && wall(tile(x, y + 1)))) { g.fillStyle = PF(x, y).void; g.fillRect(x * 16, y * 16, 16, 16); } } }
+ 
+const WEB_PIC = [
+  ['##########.#', '##..#...#...', '#.#.#...#...', '#..##..#....', '#####..#....', '#...#.#.....', '#....##.....', '#..##.#.....', '###....#....', '#...........', '............', '#...........'],
+  ['#########', '##.#..#..', '#.##..#..', '####.#...', '#..##....', '#..###...', '###...#..', '#........', '#........'],
+  ['###########', '##...#...#.', '#.#..#..#..', '#..#.#..#..', '#...##.#...', '######.#...', '#...x.x#...', '#..xxrxx...', '###.xxx....', '#..x...x...', '#..........'],
+];
 function FLOORISH_BMD(c) { return c === '.' || c === ':'; }
  
 const BMD_PARTS = { wall: ['void', 'out', 'top', 'rim', 'face', 'faceHi', 'mortar', 'ore', 'chains', 'ws', 'crystals', 'vein'], floor: ['floor', 'seam', 'checker', 'planks', 'marble', 'fp'], water: ['water', 'liq'], deco: ['web', 'dirt', 'moss', 'puddle', 'shroom', 'blood', 'embers', 'grass', 'runes', 'bones', 'glowshroom'] };
@@ -23639,7 +23644,7 @@ const big2 = (im) => (im._b2 = im._b2 || mk(im.width * 2, im.height * 2, (x) => 
 function fundGet(im, x, y, col) {
   if (!im) return;
   const wait = FUND.reduce((a, f) => Math.max(a, 0.75 - f.t), 0);
-  if (FUND.length < 4) FUND.push({ im: im.width < 14 ? big2(im) : im, x, y: y - 12, t: -Math.max(0, wait), col: col || '#ffe14d', dg: DG });
+  if (FUND.length < 4) FUND.push({ im: im.width < 14 ? big2(im) : im, dbl: im.width < 14, x, y: y - 12, t: -Math.max(0, wait), col: col || '#ffe14d', dg: DG });
 }
 function fundPay(n, x, y) {
   for (let i = 0; i < Math.min(9, n); i++) FCOIN.push({ x: P.x, y: P.y - 6, tx: x + (Math.random() - 0.5) * 18, ty: y, t: -i * 0.05, h: 22 + Math.random() * 18, dg: DG });
@@ -23662,7 +23667,7 @@ function fundDraw(ox, oy) {
     const u = Math.min(1, f.t / 0.28), e = 1 - (1 - u) * (1 - u), o = Math.max(0, (f.t - 1.02) / 0.23),
       x = Math.round(f.x + (P.x - f.x) * e - ox + W / 2),
       y = Math.round(f.y + (P.y - 50 - f.y) * e + o * o * 42 - oy + H / 2 + (u >= 1 && !o ? Math.sin(f.t * 9) * 1.5 : 0)),
-      s = (0.5 + 0.5 * e) * (1 - o * 0.7), w = Math.round(f.im.width * s), h = Math.round(f.im.height * s);
+      s = f.dbl && (0.5 + 0.5 * e) * (1 - o * 0.7) < 0.75 ? 0.5 : 1, w = Math.round(f.im.width * s), h = Math.round(f.im.height * s);
     if (u >= 1 && !o)
       for (let k = 0; k < 8; k++) {
  
@@ -27331,23 +27336,37 @@ function fmRoom() {
     }
   }
 }
-let FM_SL = null;
+ 
+const FM_SM = {};
+function fmSlime(m, v) {
+  return FM_SM[m * 3 + v] || (FM_SM[m * 3 + v] = mk(16, 16, (x, r) => {
+    const G = [];
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        const q = [j, 7 - i, 7 - j, i], open = (n) => m & (1 << n);
+        let on = 1;
+        for (let n = 0; n < 4; n++) {
+          if (!open(n) && q[n] < 1 + (h01(n & 1 ? j : i, v * 4 + n, 51) < 0.4 ? 1 : 0)) on = 0;
+          if (!open(n) && !open((n + 1) & 3) && q[n] + q[(n + 1) & 3] < 4) on = 0;
+        }
+        G.push(on);
+      }
+    const at = (i, j) => (i < 0 ? m & 8 : i > 7 ? m & 2 : j < 0 ? m & 1 : j > 7 ? m & 4 : G[j * 8 + i]);
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        if (!at(i, j)) continue;
+        const rim = !at(i - 1, j) || !at(i + 1, j) || !at(i, j - 1) || !at(i, j + 1), h = h01(i, j + v * 9, 53);
+        r(rim ? '#4e6e34' : h < 0.1 ? '#a8c86a' : h < 0.38 ? '#7da552' : '#6f9446', i * 2, j * 2, 2, 2);
+      }
+  }));
+}
 function fmGround(ox, oy) {
   if (!FMS.length) return;
-  FM_SL = FM_SL || [0, 1, 2].map((v) => mk(18, 16, (x, r) => {
-    for (let j = 0; j < 16; j++) {
-      const c = Math.round(Math.max(0, 4 - j, j - 11) * 1.3), a = c + Math.round(bedRnd(j >> 1, v, 51) * 3), b = 18 - c - Math.round(bedRnd(j >> 1, v, 52) * 3);
-      r('#4e6e34', a, j, b - a, 1);
-      if (j && j < 15) r('#6f9446', a + 1, j, b - a - 2, 1);
-    }
-    for (let i = 0; i < 4; i++) {
-      const X = 4 + Math.floor(bedRnd(i, v, 53) * 9), Y = 3 + Math.floor(bedRnd(i, v, 54) * 10);
-      r('#a8c86a', X, Y, 2, 1), r('#d8f0a0', X, Y - 1, 1, 1);
-    }
-  }));
+  const S = new Set(FMS.map((q) => q.y * RW + q.x));
   for (const q of FMS) {
+    const i = q.y * RW + q.x, m = (S.has(i - RW) ? 1 : 0) | (S.has(i + 1) ? 2 : 0) | (S.has(i + RW) ? 4 : 0) | (S.has(i - 1) ? 8 : 0);
     g.globalAlpha = 0.6 * Math.min(1, q.t / 1.2);
-    g.drawImage(FM_SL[(q.x * 7 + q.y * 5) % 3], Math.round(q.x * RT - ox + W / 2) - 1, Math.round(q.y * RT - oy + H / 2));
+    g.drawImage(fmSlime(m, (q.x * 7 + q.y * 5) % 3), Math.round(q.x * RT - ox + W / 2), Math.round(q.y * RT - oy + H / 2));
   }
   g.globalAlpha = 1;
 }
@@ -27859,6 +27878,20 @@ function bossNight(rgb) {
   return !k || !BRL.rgb ? rgb : rgb.split(',').map((v, i) => Math.round(+v + (BRL.rgb[i] - v) * k)).join(',');
 }
  
+const DIM = {};
+function dimFoe(k) {
+  if (DIM[k] != null) return DIM[k];
+  const im = MONK[k] && monFrame(k, 0);
+  if (!im || !im.width) return 0;
+  const d = mk(im.width, im.height, (x) => x.drawImage(im, 0, 0)).getContext('2d').getImageData(0, 0, im.width, im.height).data;
+  let a = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+    if (d[i + 3] > 200 && l > 18) (a += l), n++;
+  }
+  return (DIM[k] = n ? Math.max(0, Math.min(1, (112 - a / n) / 45)) : 0);
+}
+ 
 const LC = mk(W / 2, H / 2, () => {});
 const lg = LC.getContext('2d');
 function drawLights(ox, oy) {
@@ -27924,6 +27957,9 @@ function drawLights(ox, oy) {
   }
  
   for (const e of E) if (e.a && !e.dy && !e.under && !(e.fade > 0.5)) Ls.push([X0 + e.x, Y0 + e.y, e.elite || e.boss || e.mini ? Math.max(40, e.h * 0.8) : 32]);
+  if (ROOM.darkA > 0.4)
+    for (const e of E)
+      if (e.a && !e.dy && !e.under && !(e.sum > 0) && !(e.fade > 0.5) && dimFoe(e.k) > 0.2) CS.push(['200,190,230', X0 + e.x, Y0 + e.y + e.h * 0.2, Math.max(26, e.h * 0.9), 0.34 * dimFoe(e.k) * Math.min(1, ROOM.darkA * 1.4)]);
   for (const p of PR)
     if (p.a && (p.src == 'fire' || p.src == 'ruby' || p.col)) {
       Ls.push([p.x + X0, p.y + Y0, 34]);
