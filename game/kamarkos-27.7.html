@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 27.5</title>
+<title>Kamarkos' Adventures 27.7</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -1119,11 +1119,13 @@ const mf = (n) => 440 * Math.pow(2, (n - 69) / 12),
     [44, 47, 50],
   ];
 let sndT = -1;
-function hitSnd(crit) {
+function hitSnd(crit, art) {
  
   if (!AC || AC.currentTime - sndT < 0.045) return;
   sndT = AC.currentTime;
-  (crit ? sfx.crit : sfx.hit)();
+  if (crit) sfx.crit();
+  if (art) snd('ht_' + art, null, null, crit ? 0.6 : 1);
+  else if (!crit) sfx.hit();
 }
  
  
@@ -1318,7 +1320,7 @@ const SD = {
   gulp: [['s', 130, 330, 0.16, 0.04, 0, 0.03, 0.5], ['s', 260, 120, 0.2, 0.03, 0.17, 0.03, 0.5]],
 };
  
-const SGAP = { hit: 0.045, crit: 0.06, spit: 0.09, summon: 0.25, coin: 0.05, gem: 0.03, dig: 0.4, freeze: 0.12, trap: 0.15, boom: 0.08, tick: 0.02, slash: 0.05, fire: 0.05 };
+const SGAP = { hit: 0.045, ht_cut: 0.04, ht_glut: 0.04, ht_zack: 0.04, ht_split: 0.04, ht_dorn: 0.04, ht_wucht: 0.04, crit: 0.06, spit: 0.09, summon: 0.25, coin: 0.05, gem: 0.03, dig: 0.4, freeze: 0.12, trap: 0.15, boom: 0.08, tick: 0.02, slash: 0.05, fire: 0.05 };
 function snd(k, x, y, vol, pit) {
   if (!AC || opt.vs <= 0 || !SD[k]) return;
   sndBus();
@@ -1344,6 +1346,15 @@ function snd(k, x, y, vol, pit) {
 const sfx = {};
 for (const k in SD) sfx[k] = (x, y, v) => snd(k, x, y, v);
 sfx.boss = sfx.boom;
+ 
+Object.assign(SD, {
+  ht_cut: [['n', 5200, 1900, 0.06, 0.1, 0, 0.002, 0, 'highpass'], ['n', 1500, 520, 0.05, 0.12], ['t', 190, 85, 0.07, 0.12]],
+  ht_glut: [['n', 520, 1500, 0.1, 0.17, 0, 0.012], ['n', 2600, 1500, 0.05, 0.05, 0.02], ['t', 170, 80, 0.07, 0.11]],
+  ht_zack: [['w', 1700, 260, 0.05, 0.035], ['n', 4300, 2900, 0.05, 0.12, 0, 0.002], ['t', 215, 90, 0.06, 0.1]],
+  ht_split: [['t', 1250, 620, 0.035, 0.06], ['n', 2400, 1100, 0.04, 0.14], ['t', 240, 110, 0.06, 0.11]],
+  ht_dorn: [['n', 2900, 1500, 0.04, 0.13], ['n', 900, 420, 0.06, 0.11, 0.015], ['t', 330, 140, 0.05, 0.08]],
+  ht_wucht: [['s', 130, 48, 0.12, 0.24], ['n', 700, 240, 0.08, 0.18], ['t', 105, 60, 0.1, 0.1]],
+});
  
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 sfx.gem = () => {
@@ -2583,6 +2594,7 @@ function layTick(now) {
  
  
 const SVOL = {
+  ht_cut: 1.7, ht_glut: 1.7, ht_zack: 2.1, ht_split: 1.9, ht_dorn: 2.4, ht_wucht: 0.9,
   hit: 1.7, crit: 1.3, hurt: 1.5, block: 1.25, thorn: 2, blaster: 1.7, pipe: 1.3, fire: 1.25, toss: 1.2, spit: 1.6, freeze: 1.4, trap: 1.6, zing: 1.6, keg: 1.6,
   dHumanoid: 1.7, dInsect: 1.6, dAnimal: 1.7, dWinged: 1.7, dConstruct: 1.2, dDemon: 1.2, dReptile: 1.2,
   gInsect: 1.5, gWinged: 1.4, gHumanoid: 1.3, gInsect2: 1.2, gWinged2: 1.2, afxWard: 1.6, shieldTick: 1.7, roll_thr: 1.5, clank: 1.4,
@@ -3532,6 +3544,9 @@ function num(x, y, v, col, big) {
     }
 }
  
+ 
+const DOT_C = ['#ff8a3a', '#ff5a68', '#7dea6a', '#d4f04a'];
+let dotC = '';
 function hitNum(e, d, crit) {
   if (!opt.num) return;
   const o = NUM.find((n) => n.a && n.own == e && n.t > 0.25);
@@ -3540,6 +3555,7 @@ function hitNum(e, d, crit) {
     o.v = Math.round(o.sum);
     o.t = 0.6;
     if (crit) ((o.b = true), (o.c = '#ffa030'));
+    else if (!dotC && !o.b) o.c = '#fff';
     return;
   }
   let x = e.x,
@@ -3553,7 +3569,7 @@ function hitNum(e, d, crit) {
     dy = y - (P.y - 8),
     q = Math.hypot(dx, dy) || 1;
   if (q < 28) ((x = P.x + (dx / q) * 28), (y = P.y - 8 + (dy / q) * 28));
-  num(x, y, Math.round(d), crit ? '#ffa030' : '#fff', crit);
+  num(x, y, Math.round(d), crit ? '#ffa030' : dotC || '#fff', crit);
   const n = NUM.find((n) => n.a && !n.own && n.t == 0.6 && n.x == x && n.y == y);
   if (n) ((n.own = e), (n.sum = d));
 }
@@ -3609,8 +3625,8 @@ function hitE(e, d, src, kx, ky, elem) {
       hs = 2;
       hsCd = 0.25;
     }
-    hitSnd(1);
-  } else hitSnd(0);
+    hitSnd(1, impArt(src, e.bz));
+  } else hitSnd(0, impArt(src, e.bz));
   if (e.hp <= 0) {
     if (!((e.bm || e.k == 'bm_alb') && bmDown(e, src))) killE(e);
   } else if (e.bm) bmAfter(e);
@@ -5520,7 +5536,9 @@ function burnTick(e, dt) {
     e.bt = (e.bt || 0) - dt;
     if (e.bt <= 0) {
       e.bt = 0.5;
+      dotC = DOT_C[e.bz | 0];
       hitE(e, e.bd || 1, 'ruby');
+      dotC = '';
     }
   }
 }
