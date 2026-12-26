@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Kamarkos' Adventures 32.6</title>
+<title>Kamarkos' Adventures 32.8</title>
 <meta name="claude:search" content="A pixel-art action roguelite in the browser. You walk through branching dungeon rooms while your weapons strike and grow by themselves, fight bosses on four floors, and grow your hero in a skill tree between runs. Dark crypt look with fire and torchlight, German and English, for keyboard, gamepad and touch. In the vein of Vampire Survivors and The Binding of Isaac.">
 <style>
 /* Press Start 2P, Copyright 2012 The Press Start 2P Project Authors, SIL Open Font License 1.1 */
@@ -28451,6 +28451,49 @@ function drawLights(ox, oy) {
   if (BRL.k > 1) bossSparks(X0, Y0);
 }
  
+ 
+const WF = {
+  stein: [[['........', '.lla....', '.laad.l.', 'laaddlaa', 'aaddkaad', '.ddk.ddk'], ['........', '........', '.l...ll.', '.aa.laad', '.dd.adk.', '..k..k..']], [['....ll..', '...laad.', '.l.aadk.', 'laa.ddk.', 'aadk.la.', '.dk..dk.'], ['........', '........', '...ll...', '.l.aad..', '.adkdk..', '..k.....']]],
+  glut: [[['...a....', '..al..a.', '.dalaad.', '.alwlal.', 'dalwwlad', '.dalladd'], ['........', '........', '..a...a.', '.dal.ad.', '.alwlad.', '..daad..']], [['.a...a..', '.la.al..', '.aldalad', 'dalwlwla', 'dalwwlad', '.ddaald.'], ['........', '........', '.a..a...', '.ladal..', '.alwlad.', '..dadd..']]],
+  eis: [[['..w.....', '..wl..w.', 'w.lad.la', 'lalad.ad', 'adladlad', '.dadd.d.'], ['........', '........', '..w...l.', 'l.la..a.', 'a.ad.lad', '.d.d..d.']], [['.....w..', '.w..wl..', '.la.la.l', '.ad.ladl', 'ladladda', '.d.dd.d.'], ['........', '........', '.l...w..', '.a..la.l', 'lad.ad.a', '.d...d..']]],
+  dorn: [[['..l.....', '..al..l.', 'l.ad.la.', 'aadda.d.', '.dkaddad', '..dd.kd.'], ['........', '........', '..l...l.', 'l.a..a..', '.addada.', '..k.dk..']], [['.....l..', '.l..la..', '.al.ad.l', '..adadda', 'laddkad.', '.d.kd...'], ['........', '........', '.l...l..', '..a.a..l', '.dadada.', '..kd.k..']]],
+};
+const WF_K = new Map(), WF_C = new Map();
+function wfKind(col) {
+  let k = WF_K.get(col);
+  if (k) return k;
+  const n = parseInt(hexCol(col).slice(1), 16), a = n >> 16, b = (n >> 8) & 255, c = n & 255, M = Math.max(a, b, c), m = Math.min(a, b, c), d = M - m;
+  if (d < 60) k = 'stein';
+  else {
+    const h = (M == a ? ((b - c) / d + 6) % 6 : M == b ? (c - a) / d + 2 : (a - b) / d + 4) * 60;
+    k = h < 42 || h > 348 ? 'glut' : h > 80 && h < 160 ? 'dorn' : h >= 175 && h < 225 ? 'eis' : 'stein';
+  }
+  WF_K.set(col, k);
+  return k;
+}
+function wfPic(col, v, low) {
+  const key = col + v + low;
+  let c = WF_C.get(key);
+  if (c) return c;
+  if (WF_C.size > 160) WF_C.clear();
+  const k = wfKind(col), S = k == 'stein', q = S ? mixC(hexCol(col), '#6a6478', 0.55) : hexCol(col),
+    C = { w: mixC(q, '#ffffff', 0.8), l: mixC(q, '#ffffff', 0.4), a: q, d: mixC(q, '#1a0c22', 0.45), k: '#140c1c' };
+  c = ulGross(ol(mk(10, 8, (x, r) => WF[k][v][low].forEach((z, j) => [...z].forEach((p, i) => p != '.' && r(C[p], i + 1, j + 1, 1, 1))))));
+  WF_C.set(key, c);
+  return c;
+}
+function wfFront(w, tx, ty, k, ox, oy, al) {
+  const X0 = Math.round(W / 2 - ox), Y0 = Math.round(H / 2 - oy), col = w.col || '#ffffff';
+  for (let q = Math.max(1, k - 1); q <= k; q++) for (let y = ty - q; y <= ty + q; y++) for (let x = tx - q; x <= tx + q; x += Math.abs(y - ty) == q ? 1 : q * 2) {
+    if (x < 0 || y < 0 || x >= RW || y >= WH || ZW[y * RW + x]) continue;
+    const X = X0 + x * RT, Y = Y0 + y * RT;
+    if (X < -RT || Y < -RT || X > W || Y > H) continue;
+    const im = wfPic(col, (x * 7 + y * 5) & 1, q < k ? 1 : 0);
+    g.globalAlpha = q < k ? al * 0.42 : al;
+    g.drawImage(im, X + ((RT - im.width) >> 1), Y + RT + 1 - im.height);
+  }
+  g.globalAlpha = 1;
+}
 function drawWaves(ox, oy, over) {
   for (const w of WAVES) {
     if (w.r < 0) continue;
@@ -28463,7 +28506,7 @@ function drawWaves(ox, oy, over) {
       continue;
     }
     tileSq(tx, ty, k, k, ox, oy, w.col || '#ffffff', 0.38 * a, 0.95 * a);
-    if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a);
+    if (k > 0) tileSq(tx, ty, k - 1, k - 1, ox, oy, w.col || '#ffffff', 0.14 * a, 0.35 * a), wfFront(w, tx, ty, k, ox, oy, w.hit ? a * 0.6 : 1);
   }
 }
  
@@ -41559,30 +41602,34 @@ const SHOT = {
   bolzen: { dir: 1, r: [['.ddd......', 'dalad.....', 'dalaaaaaa.', 'dawllllllw', 'dalaaaaaa.', 'daaad.....', '.ddd......']] },
   auge: { r: [['..wwwww..', '.wwwwwww.', 'wwaaaaww.', 'wwakkaaww', 'wwakkaaww', 'wwaaaawwl', '.wwwwwwl.', '..wlwll..']] },
   schaedel: { r: [['..wwwww..', '.wwwwwww.', 'wwwwwwwww', 'wakwwwakw', 'wkkwwwkkw', 'lwwwkwwwl', '.lwwwwwl.', '..wkwkw..', '..lklkl..']] },
+  messer: { dir: 1, r: [['....llllllll.', '.rrdwwwwwwwwl', 'rrrdwwwwwwwl.', '....aaaaaad..', '....aaaadd...']] },
+  korken: { dir: 1, r: [['.lllll...', 'lllllaaa.', 'lldllaala', 'llllladaa', 'laallaaad', 'aaaaaddd.', '.aaddd...']] },
   brocken: { t: 5, r: [['..aaaa...', '.allaaad.', 'alllaadda', 'aalaadaad', 'aaaaddaad', '.adaaadd.', '..dddd...'], ['...aaa...', '.aallaad.', '.alllaadd', 'aaalaadad', 'adaaaddad', '.aadaadd.', '...ddd...']] },
 };
 const SHOT_OF = {
-  feuer: 'ka_dragon wr_beetle wr_imp wk_gremlin glut_cook bm_diabolus bm_molten bm_rufer bm_blasebalg bm_lantern pr_bat',
-  tropfen: 'nb_candle nb_hydra bm_sirrush bm_courtier bm_neidhart bm_sommelier',
-  muenze: 'ch_mimic bm_coinling bm_muenzgolem bm_scale bm_belial bm_tuersteher',
+  feuer: 'old_Imp old_Gremlin old_Bat@Fiend ka_dragon wr_beetle wr_imp wk_gremlin glut_cook bm_diabolus bm_molten bm_rufer bm_blasebalg bm_lantern pr_bat',
+  tropfen: 'taster bm_graefin nb_candle nb_hydra bm_sirrush bm_courtier bm_neidhart bm_sommelier',
+  muenze: 'foreman ch_mimic bm_coinling bm_muenzgolem bm_scale bm_belial bm_tuersteher',
   zettel: 'bm_iou bm_einnehmer bm_billboard bm_stamper',
-  stern: 'ka_lich bm_astaroth bm_djinn bm_moth kam_caller pr_wisp bm_lichttrinker',
+  stern: 'bm_jack ka_lich bm_astaroth bm_djinn bm_moth kam_caller pr_wisp bm_lichttrinker',
   kristall: 'nb_witch nb_abbot bm_cryo bm_shamir bm_schamirmutter bm_baal',
-  blase: 'bm_koenig bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
+  blase: 'bm_badeoberin bm_krebs bm_koenig bm_leviathan bm_ertrunken bm_sack bm_wanst bm_boiler',
   spore: 'nb_mold gl_fly gg_grub bm_pilgrim wc_fume',
   netz: 'nb_spider bm_mummy',
   blitz: 'nb_golem bm_halfbot bm_drone bm_support',
   fliege: 'bm_beelzebub bm_fliegenkoenigin',
   herz: 'bm_asmodi bm_muse bm_schwester siren peacock',
-  feder: 'bm_samael',
-  pfeil: 'ka_arch bm_nimrod',
+  feder: 'old_Chimaera bm_lamassupaar bm_samael',
+  pfeil: 'bm_taucher ka_arch bm_nimrod',
   bolzen: 'bm_riveter bm_ketten bm_bearer bm_nurse',
   auge: 'ka_cycking bm_lidless bm_doorwatcher bm_thrall bm_unfinished bm_babbler',
-  schaedel: 'bm_mephisto',
+  schaedel: 'bm_sargwaechter bm_mephisto',
+  messer: 'gristle',
+  korken: 'bm_tin',
   brocken: 'bm_behemoth ka_minotaur nb_digger',
 };
 const SHOT_K = {};
-for (const f in SHOT_OF) for (const k of SHOT_OF[f].split(' ')) SHOT_K[k] = f;
+for (const f in SHOT_OF) for (const k of SHOT_OF[f].split(' ')) SHOT_K[k.replace('@', ' ')] = f;
 const SHOT_C = new Map();
  
  
